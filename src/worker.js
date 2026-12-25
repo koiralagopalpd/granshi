@@ -552,6 +552,9 @@ function makeLinkThumbnailSvg(title, domain) {
 
 async function allPublic(env) {
   const settings = await getSettings(env);
+  if (!settings.contact_email || settings.contact_email === "hello@gopalkoirala.com.np") {
+    settings.contact_email = "info@gopalkoirala.com.np";
+  }
   let pages = await safeAll(
     env,
     `SELECT p.slug,p.title_en,p.title_ne,p.description_en,p.description_ne,p.thumbnail_image,p.thumbnail_title_en,p.thumbnail_title_ne,p.thumbnail_summary_en,p.thumbnail_summary_ne,p.thumbnail_alt,p.thumbnail_focal_x,p.thumbnail_focal_y,p.updated_at,p.department_id,p.is_popular,CASE WHEN (p.thumbnail_summary_en='' OR p.thumbnail_summary_en IS NULL) AND (p.description_en='' OR p.description_en IS NULL) THEN p.content ELSE '' END AS content,d.name_en AS dept_en,d.name_ne AS dept_ne,d.slug AS dept_slug FROM pages p LEFT JOIN departments d ON d.id=p.department_id WHERE p.published=1 ORDER BY p.updated_at DESC LIMIT 300`
@@ -589,6 +592,9 @@ async function allPublic(env) {
 
 async function publicHome(env) {
   const settings = await getSettings(env);
+  if (!settings.contact_email || settings.contact_email === "hello@gopalkoirala.com.np") {
+    settings.contact_email = "info@gopalkoirala.com.np";
+  }
   const pageCols = "p.slug,p.title_en,p.title_ne,p.description_en,p.description_ne,p.thumbnail_image,p.thumbnail_title_en,p.thumbnail_title_ne,p.thumbnail_summary_en,p.thumbnail_summary_ne,p.thumbnail_alt,p.thumbnail_focal_x,p.thumbnail_focal_y,p.updated_at,p.department_id,p.is_popular,d.name_en AS dept_en,d.name_ne AS dept_ne,d.slug AS dept_slug";
   let pages = await safeAll(
     env,

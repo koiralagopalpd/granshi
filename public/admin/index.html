@@ -22,21 +22,36 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .btn{background:#172640;color:#fff;border:0;border-radius:9px;padding:10px 14px;font-weight:750;cursor:pointer;font-size:13px}
 .gold{background:#d8b46a;color:#182338}.danger{background:#a83333}.muted{color:#68758a;font-size:13px}
 .shell{display:block;min-height:100vh;width:100%}
-.side{position:sticky;top:0;z-index:80;min-height:58px;display:flex;align-items:center;justify-content:space-between;padding:7px 16px;background:#101a2c;border-bottom:1px solid #d8b46a55;overflow:visible}.brand-menu{position:relative;display:flex;align-items:center;gap:0}.brand-home,.brand-trigger{background:transparent;border:0;color:#f2d99e;font-size:16px;letter-spacing:2px;padding:10px 5px;cursor:pointer}.brand-home{font-weight:900;padding-left:10px}.brand-trigger{padding-right:12px}.brand-dropdown{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:230px;max-height:75vh;overflow:auto;padding:7px;background:#142238;border:1px solid #d8b46a66;border-radius:10px;z-index:100}.brand-dropdown.open{display:block}.brand-dropdown button{display:block;width:100%;text-align:left;padding:11px 12px;margin:2px 0;border:0;border-radius:7px;background:transparent;color:#e6edf7;font:600 13px system-ui}.brand-dropdown button:hover,.brand-dropdown button.active{background:#d8b46a;color:#182338}
-.main{padding:16px clamp(12px,2.4vw,30px);min-width:0;width:100%;max-width:none}
-#tabTitle{font-size:17px!important;color:#25344d!important;margin:0 0 8px!important}
-
-
-
+.side{position:sticky;top:0;z-index:80;background:#101a2c;border-bottom:1px solid #d8b46a44}
+.side-top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:8px}
+.brand-home{background:transparent;border:0;color:#f5e4ba;font-size:15px;font-weight:800;letter-spacing:.4px;padding:6px 4px;cursor:pointer;white-space:nowrap}
+.admin-tabs{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:0 12px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.admin-tabs::-webkit-scrollbar{display:none}
+.admin-tabs button{background:transparent;border:1px solid transparent;color:#cbd5e1;font:600 13px system-ui;padding:7px 12px;border-radius:8px;white-space:nowrap;flex-shrink:0;cursor:pointer;min-height:36px;transition:background .15s,color .15s}
+.admin-tabs button:hover{color:#fff;background:#1b2c47}
+.admin-tabs button.active{background:#d8b46a;color:#101a2c;font-weight:700}
+.main{padding:14px clamp(12px,2.4vw,28px) 36px;min-width:0;width:100%;max-width:1180px;margin:0 auto}
+#tabTitle{font-size:18px!important;color:#172640!important;margin:2px 0 10px!important}
+.ov-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.ov-stat{background:#fff;border:1px solid #e2e7ef;border-radius:12px;padding:14px 16px;text-align:left;cursor:pointer;color:#182338;display:flex;flex-direction:column;gap:3px;transition:border-color .15s,transform .15s}
+.ov-stat:hover{border-color:#b8862d;transform:translateY(-1px)}
+.ov-stat small{font-size:12px;color:#5c6b82;font-weight:600}
+.ov-stat strong{font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums;color:#101a2c}
+.ov-tools-fold{background:#fff;border:1px solid #e2e7ef;border-radius:12px;padding:12px 16px;margin-top:12px}
+.ov-tools-fold>summary{cursor:pointer;font-weight:700;font-size:14px;color:#1e2d45;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:36px}
+.ov-tools-fold>summary::-webkit-details-marker{display:none}
+.ov-tools-fold>summary::after{content:"▾";color:#68758a;font-size:13px}
+.ov-tools-fold[open]>summary::after{content:"▴"}
+.admin-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2000;background:#101a2c;color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(16,26,44,.28);max-width:92vw;text-align:center}
+.admin-toast.err{background:#991b1b}
+.admin-toast.ok{background:#166534}
 .diag-live-metrics{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:#65748a}
 .diag-live-metrics b{color:#1c2d43;margin-left:3px}
-
-.diag-signal{display:flex;align-items:center;gap:9px;background:#f1f5f9;border:1px solid #dbe3ed;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px;font-weight:800;color:#26364c}
+.diag-signal{display:flex;align-items:center;gap:9px;background:#f1f5f9;border:1px solid #dbe3ed;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px;font-weight:700;color:#26364c}
 .diag-signal.is-running{background:#eaf4ff;border-color:#8fc6ff;color:#07569b}
-.signal-dot{width:10px;height:10px;border-radius:50%;background:#8995a5;display:inline-block;flex:0 0 auto}
-.diag-signal.is-running .signal-dot{background:#1685e8;box-shadow:0 0 0 0 #1685e855;animation:diagPulse 1.5s infinite}
-@keyframes diagPulse{70%{box-shadow:0 0 0 9px #1685e800}100%{box-shadow:0 0 0 0 #1685e800}}
-.diag-progress{height:7px;border-radius:99px;background:#e8edf3;overflow:hidden;margin-top:9px}
+.signal-dot{width:8px;height:8px;border-radius:50%;background:#64748b;display:inline-block;flex:0 0 auto}
+.diag-signal.is-running .signal-dot{background:#1685e8}
+.diag-progress{height:6px;border-radius:99px;background:#e8edf3;overflow:hidden;margin-top:9px}
 .diag-progress i{display:block;height:100%;width:0;background:#2684d9;transition:width .25s}
 .diag-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
 .diag-card{border:1px solid #dfe5ed;background:#fff;border-radius:12px;padding:13px;text-align:left;min-width:0;cursor:pointer;color:#1d2b40}
@@ -70,14 +85,14 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tabs button{background:#eef1f6;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
 .tabs button.on{background:#172640;color:#fff}
-#app.focus-mode .side{display:flex!important}
+#app.focus-mode .side{display:block!important}
 #app.focus-mode{display:block!important;min-height:100vh;width:100%}
-#app.focus-mode .main{display:block!important;position:relative!important;inset:auto!important;z-index:auto!important;overflow:visible!important;min-height:100vh;width:100%;background:#f0f2f7;padding:16px}
+#app.focus-mode .main{display:block!important;position:relative!important;inset:auto!important;z-index:auto!important;overflow:visible!important;min-height:100vh;width:100%;max-width:1180px;margin:0 auto;background:#f0f2f7;padding:14px clamp(12px,2.4vw,28px) 36px}
 #app.focus-mode #view{display:block!important;visibility:visible!important;min-height:200px}
 #app.focus-mode #view>.box,#app.focus-mode #view .box{display:block!important;visibility:visible!important}
 #exitFocus{display:none;margin:0 0 12px}
 #app.focus-mode #exitFocus{display:none!important}
-#deptHub.workspace-active,#deptEd.workspace-active,#pageEd.workspace-active{position:fixed!important;inset:66px 0 0!important;z-index:40!important;display:block!important;overflow:auto!important;background:#f0f2f7!important;padding:16px!important;margin:0!important;border-radius:0!important}
+#deptHub.workspace-active,#deptEd.workspace-active,#pageEd.workspace-active{position:fixed!important;inset:98px 0 0!important;z-index:40!important;display:block!important;overflow:auto!important;background:#f0f2f7!important;padding:14px clamp(12px,2.4vw,28px) 48px!important;margin:0!important;border-radius:0!important}
 #pageEd .editor-mode-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 #pageEd .editor-mode-tabs button{min-height:44px;font-size:13px;background:#eef1f6;color:#172640}
 #pageEd .editor-mode-tabs button.on{background:#172640;color:#fff;outline:2px solid #d8b46a;outline-offset:1px}
@@ -127,14 +142,27 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 </div>
 
 <div id="app" class="shell hidden">
-  <aside class="side">
-    <div class="brand-menu"><button type="button" class="brand-home" id="brandHome" aria-label="Granshi Admin Home">GRA</button><button type="button" class="brand-trigger" id="brandMenuBtn">NSHI ▾</button><nav class="brand-dropdown" id="brandDropdown"><button data-tab="departments">Departments &amp; Content</button><button data-tab="messages">Inbox</button><button data-tab="comments">Comments &amp; Feedback</button><button data-tab="menus">Menus</button><button data-tab="usefulLinks">Useful Links</button><button data-tab="settings">Settings</button><button data-tab="security">Security</button></nav></div>
-    <div class="row" style="gap:6px">
-      <button type="button" class="btn gold hidden" id="adminInstallBtn" style="padding:7px 10px;font-size:12px">＋ App</button>
-      <button type="button" class="btn" id="adminAlertBtn" style="background:#1c2d4b;border:1px solid #d8b46a55;padding:7px 10px;font-size:12px" title="Inbox &amp; Email Notifications">🔔 <span id="adminNotifCount" class="hidden">0</span></button>
-      <button id="logout" class="btn danger">Logout</button>
+  <header class="side">
+    <div class="side-top">
+      <button type="button" class="brand-home" id="brandHome" aria-label="Granshi Admin Home">Granshi Admin</button>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">
+        <a href="/" target="_blank" rel="noopener" class="btn" style="background:#1c2d4b;border:1px solid #d8b46a44;padding:6px 10px;font-size:12px;text-decoration:none;white-space:nowrap">↗ Site</a>
+        <button type="button" class="btn gold hidden" id="adminInstallBtn" style="padding:6px 10px;font-size:12px;white-space:nowrap">＋ App</button>
+        <button type="button" class="btn" id="adminAlertBtn" style="background:#1c2d4b;border:1px solid #d8b46a44;padding:6px 9px;font-size:12px" title="Inbox &amp; Email Notifications">🔔 <span id="adminNotifCount" class="hidden">0</span></button>
+        <button id="logout" class="btn danger" style="padding:6px 10px;font-size:12px;white-space:nowrap">Logout</button>
+      </div>
     </div>
-  </aside>
+    <nav class="admin-tabs" id="adminNavTabs" aria-label="Admin sections">
+      <button type="button" data-tab="overview">Home</button>
+      <button type="button" data-tab="departments">Content</button>
+      <button type="button" data-tab="messages">Inbox</button>
+      <button type="button" data-tab="comments">Comments</button>
+      <button type="button" data-tab="menus">Menus</button>
+      <button type="button" data-tab="usefulLinks">Links</button>
+      <button type="button" data-tab="settings">Settings</button>
+      <button type="button" data-tab="security">Security</button>
+    </nav>
+  </header>
   <main class="main">
     <div id="adminOfflineNotice" class="notice hidden">Offline mode — reconnect to save changes or load Inbox.</div>
     <button class="btn" id="exitFocus" type="button">← Back to Admin menu</button>
@@ -142,6 +170,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
     <div id="view"></div>
   </main>
 </div>
+<div id="adminToast" class="admin-toast hidden" role="status" aria-live="polite"></div>
 
 <script>
 const $=(s,el=document)=>el.querySelector(s);
@@ -327,7 +356,7 @@ function initAdminPwa(){
     alertBtn.onclick=async()=>{
       if('Notification' in window&&Notification.permission!=='granted'){
         const res=await requestAdminNotifications();
-        if(!res.ok)alert(res.reason);
+        if(!res.ok)showToast(res.reason,'err');
       }
       tab('messages');
     };
@@ -425,23 +454,31 @@ function bindBilingualAutoTranslate(root,pairs,opts={}){
   };
 }
 
+let _toastTimer=0;
+function showToast(msg,type=''){
+  const el=$('#adminToast');if(!el)return;
+  el.textContent=String(msg||'');
+  el.className='admin-toast'+(type?' '+type:'');
+  el.classList.remove('hidden');
+  clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>el.classList.add('hidden'),3200);
+}
 function showApp(email){
   $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
-  const menu=$('#brandDropdown'),brand=$('#brandMenuBtn'),home=$('#brandHome');
-  brand.onclick=()=>menu.classList.toggle('open');
-  home.onclick=()=>{menu.classList.remove('open');$$('#brandDropdown button').forEach(x=>x.classList.remove('active'));setRoute({tab:'overview',deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab('overview')};
-  document.addEventListener('click',ev=>{if(!ev.target.closest('.brand-menu'))menu.classList.remove('open')});
-  $$('#brandDropdown button[data-tab]').forEach(btn=>btn.onclick=()=>{menu.classList.remove('open');$$('#brandDropdown button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');setRoute({tab:btn.dataset.tab,deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab(btn.dataset.tab)});
+  const home=$('#brandHome');
+  home.onclick=()=>{setRoute({tab:'overview',deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab('overview')};
+  $$('#adminNavTabs button[data-tab]').forEach(btn=>btn.onclick=()=>{setRoute({tab:btn.dataset.tab,deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab(btn.dataset.tab)});
   initAdminPwa();
   const saved=getRoute();
   const h=location.hash;
   const initialTab=h==='#messages'?'messages':h==='#comments'?'comments':h==='#security'?'security':(saved.tab||'overview');
   tab(initialTab);
 }
-const titles={overview:'',departments:'Departments & content',messages:'Inbox',comments:'Comments / Feedback',menus:'Menus',usefulLinks:'Useful Links',settings:'Settings',security:'Security'};
+const titles={overview:'',departments:'Content & Departments',messages:'Inbox',comments:'Comments',menus:'Menus',usefulLinks:'Useful Links',settings:'Settings',security:'Security'};
 
 async function tab(name){
   setRoute({tab:name});
+  $$('#adminNavTabs button[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
   $('#app').classList.toggle('focus-mode',name!=='overview');
   $('#tabTitle').textContent=titles[name]||name;$('#tabTitle').style.display=name==='overview'?'none':'block';
   const v=$('#view');v.innerHTML='<div class="box"><p class="muted">Loading…</p></div>';
@@ -522,75 +559,81 @@ async function renderSecurity(v){
   };
   $('#copyVapidPub',v).onclick=()=>navigator.clipboard?.writeText($('#genPubVal',v).value).then(()=>{$('#copyVapidPub',v).textContent='Copied ✓';});
   $('#copyVapidPriv',v).onclick=()=>navigator.clipboard?.writeText($('#genPrivVal',v).value).then(()=>{$('#copyVapidPriv',v).textContent='Copied ✓';});
-  $('#chp').onclick=async()=>{try{await api('/admin/password',{method:'POST',body:JSON.stringify({currentPassword:$('#oldp').value,newPassword:$('#newp').value})});alert('Password changed. Please log in again.');location.reload()}catch(e){alert(e.message)}};
-  $('#revokeAll').onclick=async()=>{if(!confirm('Revoke all active Admin sessions and log out everywhere?'))return;try{await api('/admin/security/revoke-sessions',{method:'POST',body:'{}'});location.reload()}catch(e){alert(e.message)}};
+  $('#chp').onclick=async()=>{try{await api('/admin/password',{method:'POST',body:JSON.stringify({currentPassword:$('#oldp').value,newPassword:$('#newp').value})});showToast('Password changed. Reloading…','ok');setTimeout(()=>location.reload(),900)}catch(e){showToast(e.message,'err')}};
+  $('#revokeAll').onclick=async()=>{if(!confirm('Revoke all active Admin sessions and log out everywhere?'))return;try{await api('/admin/security/revoke-sessions',{method:'POST',body:'{}'});location.reload()}catch(e){showToast(e.message,'err')}};
 }
 
 
 /* ---- Footer useful links ---- */
 
 async function renderAdminOverview(v){
- const [d,push]=await Promise.all([api('/admin/overview'),api('/admin/push/status').catch(()=>({configured:false,subscriptionCount:0}))]);
+ const d=await api('/admin/overview');
  const pages=d.pages||[],depts=d.departments||[];
  const newMessages=Number(d.new_messages||0),newEmails=Number(d.unread_emails||0),totalNew=newMessages+newEmails;
  v.innerHTML=`
- <div class="box">
-  <div class="row" style="justify-content:space-between"><div><h2>Granshi Admin Control Center</h2><p class="muted">Operational dashboard and diagnostics</p></div><button class="btn gold" id="runDiagnosis">▶ Run Website Diagnosis</button></div>
-  <div id="diagSummary" class="diag-signal"><span class="signal-dot"></span><span id="diagSignalText">Checking saved scan status…</span><span id="diagProgressText" style="margin-left:auto">—</span></div>
-  <div class="diag-progress"><i id="diagProgressBar"></i></div>
-  <div id="diagCurrent" class="muted" style="font-size:12px;margin-top:6px">Progress and last checkpoint will appear here.</div><div class="diag-live-metrics"><span>Health <b id="diagMetricHealth">—</b></span><span>Issues <b id="diagMetricIssues">—</b></span><span>Solution coverage <b id="diagMetricSolutions">—</b></span></div>
+ <div class="ov-stats">
+   <button type="button" class="ov-stat" data-go="departments"><small>Published Pages</small><strong>${pages.length}</strong></button>
+   <button type="button" class="ov-stat" data-go="messages"><small>Unread Inbox</small><strong>${totalNew}</strong></button>
+   <button type="button" class="ov-stat" data-go="departments"><small>Categories</small><strong>${depts.length}</strong></button>
  </div>
- <div class="diag-cards">
-  <button class="diag-card" id="diagOpenRun"><small>LIVE DIAGNOSIS</small><strong id="diagCardRun">Not scanned</strong><span id="diagCardRunSub">Tap for scan controls</span></button>
-  <button class="diag-card" id="diagOpenHealth"><small>WEBSITE HEALTH</small><strong id="diagCardHealth">—</strong><span id="diagCardHealthSub">Waiting for completed scan</span></button>
-  <button class="diag-card" id="diagOpenReport"><small>LATEST REPORT</small><strong id="diagCardReport">No report</strong><span id="diagCardReportSub">No completed report saved</span></button>
-  <button class="diag-card" id="diagOpenStorage"><small>R2 + D1 STORAGE</small><strong id="diagCardStorage">Tap to inspect</strong><span id="diagCardStorageSub">R2 object inventory · D1 connection</span></button>
- </div>
- <div id="diagDetails" class="box hidden"></div>
- <div class="grid2">
-  <div class="box"><h3>Content Overview</h3><div>Published pages: <b>${pages.length}</b></div><div>Departments: <b>${depts.length}</b></div><div>Knowledge Q&amp;As: <b id="qaCountVal">${Number(d.qa_count||0)}</b></div><div class="row" style="margin-top:10px"><button class="btn" id="rebuildQa" type="button">↻ Rebuild Q&amp;A Index</button><span id="qaRebuildStatus" class="muted"></span></div></div>
-  <div class="box"><h3>New Messages & Email</h3><div>Messages: <b>${newMessages}</b></div><div>Unread Email: <b>${newEmails}</b></div><p>Total New: <b>${totalNew}</b> · Push devices: <b>${Number(push.subscriptionCount||0)}</b></p><div class="row"><button class="btn" data-go="messages">Open Inbox</button><button class="btn gold" id="ovEnableAlerts" type="button">${('Notification' in window && Notification.permission==='granted')?'✓ Alerts Enabled':'🔔 Enable Alerts'}</button><button class="btn" data-go="security" type="button" style="background:#eef1f6;color:#172640">${push.configured?'Push Ready ✓':'⚙ VAPID Setup'}</button></div><div id="ovAlertStatus" class="muted" style="margin-top:6px;font-size:12px"></div></div>
-  <div class="box"><h3>Quick Actions</h3><div class="row"><button class="btn" data-go="departments">Manage Content</button><button class="btn" data-go="comments">Comments</button><button class="btn" data-go="menus">Menus</button><button class="btn" data-go="settings">Settings</button><a class="btn" href="/" target="_blank" rel="noopener">Website Preview ↗</a></div></div>
-  <div class="box">
-   <div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Pending Work</h3><p class="muted" style="margin:5px 0">Saved in D1 · available across devices</p></div><button class="btn gold" id="togglePending">Open Pending Work ▾</button></div>
-   <div class="pending-stats"><span>Total <b id="pwTotal">—</b></span><span>Success <b id="pwSuccess">—</b></span><span>Remaining <b id="pwRemaining">—</b></span><span>Complete <b id="pwPercent">—</b></span></div>
-   <div class="diag-progress"><i id="pwProgress"></i></div>
-   <div id="pendingPanel" class="hidden" style="margin-top:12px">
-    <div class="box" style="background:#fff">
-      <b>Other Pending Tasks</b>
-      <div class="row" style="margin-top:8px"><input id="pendingNewTitle" placeholder="Add a separate future task…" style="flex:1;min-width:180px;margin:0"><button class="btn" id="pendingAdd">+ Add</button></div>
-      <div id="pendingItems" style="margin-top:10px"></div>
-    </div>
+ <div class="box" style="margin-top:0">
+   <div class="row" style="justify-content:space-between;margin-bottom:10px">
+     <div><h2 style="margin:0;font-size:18px">Quick Actions</h2><p class="muted" style="margin:2px 0 0">Manage tools, messages &amp; site settings</p></div>
+     <button class="btn gold" data-go="departments">＋ Add / Edit Content</button>
    </div>
-  </div>
- </div>`;
+   <div class="row">
+     <button class="btn" data-go="messages">Inbox (${newMessages} msg · ${newEmails} mail)</button>
+     <button class="btn" data-go="comments">Comments</button>
+     <button class="btn" data-go="menus">Menus</button>
+     <button class="btn" data-go="settings">Settings</button>
+     <a class="btn" href="/" target="_blank" rel="noopener" style="text-decoration:none">Open Website ↗</a>
+   </div>
+ </div>
+ <details class="ov-tools-fold" id="ovDiagFold">
+   <summary>Site Health, Storage &amp; Pending Work</summary>
+   <div style="margin-top:12px">
+     <div class="row" style="justify-content:space-between">
+       <div class="muted">Optional diagnostics &amp; D1 task checklist</div>
+       <button class="btn gold" id="runDiagnosis">▶ Run Diagnosis</button>
+     </div>
+     <div id="diagSummary" class="diag-signal"><span class="signal-dot"></span><span id="diagSignalText">Checking saved scan status…</span><span id="diagProgressText" style="margin-left:auto">—</span></div>
+     <div class="diag-progress"><i id="diagProgressBar"></i></div>
+     <div id="diagCurrent" class="muted" style="font-size:12px;margin-top:6px">Tap below for details.</div>
+     <div class="diag-live-metrics"><span>Health <b id="diagMetricHealth">—</b></span><span>Issues <b id="diagMetricIssues">—</b></span><span>Solutions <b id="diagMetricSolutions">—</b></span></div>
+     <div class="diag-cards">
+       <button class="diag-card" id="diagOpenRun"><small>LIVE DIAGNOSIS</small><strong id="diagCardRun">Not scanned</strong><span id="diagCardRunSub">Tap for controls</span></button>
+       <button class="diag-card" id="diagOpenHealth"><small>HEALTH</small><strong id="diagCardHealth">—</strong><span id="diagCardHealthSub">Latest scan</span></button>
+       <button class="diag-card" id="diagOpenReport"><small>REPORT</small><strong id="diagCardReport">No report</strong><span id="diagCardReportSub">Saved report</span></button>
+       <button class="diag-card" id="diagOpenStorage"><small>STORAGE</small><strong id="diagCardStorage">Inspect</strong><span id="diagCardStorageSub">R2 &amp; D1</span></button>
+     </div>
+     <div id="diagDetails" class="box hidden"></div>
+     <div class="box" style="background:#fafbfd">
+       <div class="row" style="justify-content:space-between;align-items:center">
+         <div><h3 style="margin:0;font-size:15px">Pending Work</h3></div>
+         <button class="btn" id="togglePending">Open ▾</button>
+       </div>
+       <div class="pending-stats"><span>Total <b id="pwTotal">—</b></span><span>Done <b id="pwSuccess">—</b></span><span>Left <b id="pwRemaining">—</b></span><span>Progress <b id="pwPercent">—</b></span></div>
+       <div class="diag-progress"><i id="pwProgress"></i></div>
+       <div id="pendingPanel" class="hidden" style="margin-top:10px">
+         <div class="row"><input id="pendingNewTitle" placeholder="Add a future task…" style="flex:1;min-width:160px;margin:0"><button class="btn" id="pendingAdd">+ Add</button></div>
+         <div id="pendingItems" style="margin-top:10px"></div>
+       </div>
+     </div>
+   </div>
+ </details>`;
  $$('[data-go]',v).forEach(x=>x.onclick=()=>tab(x.dataset.go));
- $('#ovEnableAlerts',v).onclick=async()=>{
-   const btn=$('#ovEnableAlerts',v),st=$('#ovAlertStatus',v);
-   const res=await requestAdminNotifications();
-   if(res.ok){
-     btn.textContent='✓ Alerts Enabled';
-     st.textContent=res.pushSubscribed
-       ?'Background Web Push active on this device ✓'
-       :'Alerts allowed. Add VAPID keys in Security tab for closed-app background push.';
-   }else{st.textContent=res.reason;}
- };
- $('#rebuildQa',v).onclick=async()=>{
-   const btn=$('#rebuildQa',v),st=$('#qaRebuildStatus',v);
-   btn.disabled=true;st.textContent='Rebuilding…';
-   try{const res=await api('/admin/qa/rebuild',{method:'POST',body:'{}'});$('#qaCountVal',v).textContent=res.total_qa||0;st.textContent='Indexed '+(res.total_qa||0)+' Q&As from '+(res.pages||0)+' pages.';}
-   catch(e){st.textContent=e.message;}
-   finally{btn.disabled=false;}
- };
  $('#runDiagnosis',v).onclick=()=>startOrResumeDiagnosis(v);
- $('#diagOpenRun',v).onclick=()=>{$('#diagDetails',v).classList.remove('hidden');$('#diagDetails',v).innerHTML='<h3>Website Diagnosis Control</h3><p class="muted">Scan दसवटा जाँच प्रति चरणमा चल्छ। Refresh वा network interruption भए D1 checkpoint बाट जारी हुन्छ।</p><button class="btn gold" id="diagRunAgain">Run / Resume Diagnosis</button><div id="diagRunNote" class="muted" style="margin-top:8px"></div>';$('#diagRunAgain',v).onclick=()=>startOrResumeDiagnosis(v)};
+ $('#diagOpenRun',v).onclick=()=>{$('#diagDetails',v).classList.remove('hidden');$('#diagDetails',v).innerHTML='<h3>Website Diagnosis Control</h3><p class="muted">Scan runs in steps and resumes cleanly from D1.</p><button class="btn gold" id="diagRunAgain">Run / Resume Diagnosis</button><div id="diagRunNote" class="muted" style="margin-top:8px"></div>';$('#diagRunAgain',v).onclick=()=>startOrResumeDiagnosis(v)};
  $('#diagOpenHealth',v).onclick=()=>showDiagnosisDetails(v,'health');
  $('#diagOpenReport',v).onclick=()=>showDiagnosisDetails(v,'report');
  $('#diagOpenStorage',v).onclick=()=>showStorageDetails(v);
- $('#togglePending',v).onclick=()=>{const p=$('#pendingPanel',v);p.classList.toggle('hidden');$('#togglePending',v).textContent=p.classList.contains('hidden')?'Open Pending Work ▾':'Hide Pending Work ▴'};
- $('#pendingAdd',v).onclick=async()=>{const input=$('#pendingNewTitle',v),title=input.value.trim();if(!title)return;try{await api('/admin/pending-work',{method:'POST',body:JSON.stringify({title})});input.value='';await loadPendingWork(v)}catch(e){alert(e.message)}};
+ $('#togglePending',v).onclick=()=>{const p=$('#pendingPanel',v);p.classList.toggle('hidden');$('#togglePending',v).textContent=p.classList.contains('hidden')?'Open ▾':'Hide ▴'};
+ $('#pendingAdd',v).onclick=async()=>{const input=$('#pendingNewTitle',v),title=input.value.trim();if(!title)return;try{await api('/admin/pending-work',{method:'POST',body:JSON.stringify({title})});input.value='';showToast('Task added','ok');await loadPendingWork(v)}catch(e){showToast(e.message,'err')}};
  $('#pendingNewTitle',v).onkeydown=e=>{if(e.key==='Enter')$('#pendingAdd',v).click()};
- await Promise.all([loadPendingWork(v),loadDiagnosisState(v)]);
+ let diagLoaded=false;
+ $('#ovDiagFold',v).addEventListener('toggle',async function(){
+   if(this.open&&!diagLoaded){diagLoaded=true;await Promise.all([loadPendingWork(v),loadDiagnosisState(v)]);}
+ });
 }
 function diagnosisSummaryMarkup(report){
  if(!report)return '<p class="muted">अहिलेसम्म कुनै completed report छैन।</p>';
@@ -666,8 +709,8 @@ async function loadPendingWork(v){
   const x=await api('/admin/pending-work'),total=Number(x.total||0),success=Number(x.success||0),remaining=Number(x.remaining||0),pct=total?Math.round(success/total*100):0;
   $('#pwTotal',v).textContent=total;$('#pwSuccess',v).textContent=success;$('#pwRemaining',v).textContent=remaining;$('#pwPercent',v).textContent=pct+'%';$('#pwProgress',v).style.width=pct+'%';
   $('#pendingItems',v).innerHTML=(x.items||[]).map(t=>`<div class="diag-report-row"><div class="row" style="justify-content:space-between"><b>${esc(t.title)}</b><span class="badge ${t.status==='success'?'published':'draft'}">${t.status==='success'?'SUCCESS':'PENDING'}</span></div><div class="row" style="margin-top:8px">${t.status!=='success'?'<button class="btn" data-pwcomplete="'+t.id+'">✓ Mark Success</button>':'<button class="btn danger" data-pwdelete="'+t.id+'">Delete completed task</button>'}</div></div>`).join('')||'<p class="muted">No tasks yet. Add a future task above.</p>';
-  $$('[data-pwcomplete]',v).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/admin/pending-work/'+b.dataset.pwcomplete+'/complete',{method:'POST',body:'{}'});await loadPendingWork(v)}catch(e){alert(e.message);b.disabled=false}});
-  $$('[data-pwdelete]',v).forEach(b=>b.onclick=async()=>{if(!confirm('Delete this completed task?'))return;b.disabled=true;try{await api('/admin/pending-work/'+b.dataset.pwdelete,{method:'DELETE'});await loadPendingWork(v)}catch(e){alert(e.message);b.disabled=false}});
+  $$('[data-pwcomplete]',v).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/admin/pending-work/'+b.dataset.pwcomplete+'/complete',{method:'POST',body:'{}'});showToast('Marked done','ok');await loadPendingWork(v)}catch(e){showToast(e.message,'err');b.disabled=false}});
+  $$('[data-pwdelete]',v).forEach(b=>b.onclick=async()=>{if(!confirm('Delete this completed task?'))return;b.disabled=true;try{await api('/admin/pending-work/'+b.dataset.pwdelete,{method:'DELETE'});showToast('Deleted','ok');await loadPendingWork(v)}catch(e){showToast(e.message,'err');b.disabled=false}});
  }catch(e){$('#pendingItems',v).textContent='Pending Work unavailable: '+e.message}
 }
 
@@ -942,12 +985,12 @@ function openPageEditor(page,dept,cats,restoring=false,deptMedia=[]){
     </div>
 
     <details class="box" style="background:#f8f9fc;margin:10px 0" ${page?.thumbnail_image?'open':''}>
-      <summary style="cursor:pointer"><b>Thumbnail &amp; Card Options</b> <span class="muted">(auto-picked if empty)</span></summary>
+      <summary style="cursor:pointer"><b>Thumbnail &amp; Short Tile Name</b> <span class="muted">(homepage shows only image + short name)</span></summary>
       <div class="thumb-preview-row">
         <div class="thumb-preview-box" id="thumbPrevBox">${page?.thumbnail_image?`<img src="${esc(page.thumbnail_image)}" alt="">`:'No thumb'}</div>
         <div style="flex:1;min-width:200px">
           <label style="margin-top:0">Thumbnail URL</label>
-          <input id="p_thumb" value="${esc(page?.thumbnail_image||'')}" placeholder="/media/... or https://...">
+          <input id="p_thumb" value="${esc(page?.thumbnail_image||'')}" placeholder="/land-converter-thumb.jpg or https://...">
           <div class="row">
             <label class="btn" style="cursor:pointer">Upload Thumbnail<input type="file" id="p_thumb_file" accept="image/*" hidden></label>
             <button type="button" class="btn" id="pickThumbMedia">Pick from Media</button>
@@ -957,15 +1000,17 @@ function openPageEditor(page,dept,cats,restoring=false,deptMedia=[]){
         </div>
       </div>
       <div class="grid2">
-        <div><label>Card title EN (optional)</label><input id="p_ttitle_en" value="${esc(page?.thumbnail_title_en||'')}"></div>
-        <div><label>Card title NE (optional)</label><input id="p_ttitle_ne" value="${esc(page?.thumbnail_title_ne||'')}"></div>
-        <div><label>Card summary EN</label><textarea id="p_tsum_en" rows="2">${esc(page?.thumbnail_summary_en||'')}</textarea></div>
-        <div><label>Card summary NE</label><textarea id="p_tsum_ne" rows="2">${esc(page?.thumbnail_summary_ne||'')}</textarea></div>
+        <div><label>Short tile name EN (optional)</label><input id="p_ttitle_en" value="${esc(page?.thumbnail_title_en||'')}" placeholder="e.g. Land Measurement"></div>
+        <div><label>Short tile name NE (optional)</label><input id="p_ttitle_ne" value="${esc(page?.thumbnail_title_ne||'')}" placeholder="e.g. जग्गा नाप"></div>
       </div>
-      <div class="grid2">
-        <div><label>Image alt text</label><input id="p_talt" value="${esc(page?.thumbnail_alt||'')}"></div>
-        <div class="grid2"><div><label>Focus X (0–100)</label><input id="p_fx" type="number" min="0" max="100" value="${Number(page?.thumbnail_focal_x??50)}"></div><div><label>Focus Y (0–100)</label><input id="p_fy" type="number" min="0" max="100" value="${Number(page?.thumbnail_focal_y??50)}"></div></div>
-      </div>
+      <details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-weight:600">Advanced SEO &amp; crop options</summary>
+        <div class="grid2" style="margin-top:8px">
+          <div><label>Card summary EN</label><textarea id="p_tsum_en" rows="2">${esc(page?.thumbnail_summary_en||'')}</textarea></div>
+          <div><label>Card summary NE</label><textarea id="p_tsum_ne" rows="2">${esc(page?.thumbnail_summary_ne||'')}</textarea></div>
+          <div><label>Image alt text</label><input id="p_talt" value="${esc(page?.thumbnail_alt||'')}"></div>
+          <div class="grid2"><div><label>Focus X (0–100)</label><input id="p_fx" type="number" min="0" max="100" value="${Number(page?.thumbnail_focal_x??50)}"></div><div><label>Focus Y (0–100)</label><input id="p_fy" type="number" min="0" max="100" value="${Number(page?.thumbnail_focal_y??50)}"></div></div>
+        </div>
+      </details>
     </details>
 
     <div id="blocksWrap" class="editor-panel" hidden>
@@ -1620,13 +1665,13 @@ async function renderMessages(v){
       if(section==='messages'){
         const data=await api('/admin/messages?kind=contact'),list=Array.isArray(data)?data:[];
         v.innerHTML='<div class="box mail-app"><div class="mail-top"><h3>Messages</h3><div class="row" style="gap:6px"><button class="btn gold" id="msgEnableAlerts" type="button">'+('Notification' in window && Notification.permission==='granted'?'✓ Alerts On':'🔔 Enable Alerts')+'</button><button class="btn" id="showEmail">✉ Email</button></div></div><p class="muted">Contact Us form बाट आएका सन्देशहरू। Reply गर्दा noreply@ बाट जान्छ (Reply-To: info@)।</p><div class="mail-list">'+(list.map(m=>'<article class="mail-row '+(!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main"><div class="mail-sender"><b>'+esc(m.name)+'</b><span>'+esc(m.email)+'</span><small>'+date(m.created_at)+'</small></div><b class="mail-subject">'+esc(m.subject||'(no subject)')+'</b><p>'+esc(String(m.body||'').slice(0,130))+'</p></div><div class="mail-row-actions"><span class="badge '+(m.status==='replied'?'replied':'new')+'">'+esc(m.status)+'</span><button class="btn" data-open-message="'+m.id+'">Open</button><button class="btn danger" data-delete-message="'+m.id+'">Delete</button></div></article>').join('')||'<p class="muted">No contact messages yet.</p>')+'</div><div id="mailDetail"></div></div>';
-         $('#msgEnableAlerts').onclick=async()=>{const res=await requestAdminNotifications();if(res.ok){$('#msgEnableAlerts').textContent='✓ Alerts On';}else{alert(res.reason);}};
+         $('#msgEnableAlerts').onclick=async()=>{const res=await requestAdminNotifications();if(res.ok){$('#msgEnableAlerts').textContent='✓ Alerts On';showToast('Alerts enabled','ok');}else{showToast(res.reason,'err');}};
          $('#showEmail').onclick=()=>{section='email';folder='inbox';window.__granshiInboxSynced=false;draw()};
         $$('[data-delete-message]').forEach(btn=>btn.onclick=async()=>{
           if(!confirm('यो Contact Us message स्थायी रूपमा Delete गर्ने? यो कार्य उल्ट्याउन मिल्दैन।'))return;
           btn.disabled=true;
           try{await api('/admin/messages/'+btn.dataset.deleteMessage,{method:'DELETE'});await draw()}
-          catch(err){alert('Message Delete असफल: '+err.message);btn.disabled=false}
+          catch(err){showToast('Delete failed: '+err.message,'err');btn.disabled=false}
         });
         $$('[data-open-message]').forEach(btn=>btn.onclick=async()=>{
           const m=list.find(x=>String(x.id)===btn.dataset.openMessage);if(!m)return;
@@ -1639,7 +1684,7 @@ async function renderMessages(v){
             if(!confirm('यो Contact Us message स्थायी रूपमा Delete गर्ने? यो कार्य उल्ट्याउन मिल्दैन।'))return;
             const b=$('#deleteOpenMessage');b.disabled=true;
             try{await api('/admin/messages/'+m.id,{method:'DELETE'});await draw()}
-            catch(err){alert('Message Delete असफल: '+err.message);b.disabled=false}
+            catch(err){showToast('Delete failed: '+err.message,'err');b.disabled=false}
           };
           $('#replyContact').onclick=()=>compose('contact',m.id,m.email,'Re: '+(m.subject||'Your message to Granshi'));
         });
@@ -1651,7 +1696,7 @@ async function renderMessages(v){
          const list=Array.isArray(data)?data:[];
          v.innerHTML='<div class="box mail-app"><div class="mail-top"><h3>Email</h3><button class="btn" id="showMessages">💬 Messages</button></div><div class="mail-toolbar"><div class="mail-folders"><button class="btn '+(folder==='inbox'?'gold':'')+'" data-folder="inbox">Inbox</button><button class="btn '+(folder==='sent'?'gold':'')+'" data-folder="sent">Sent</button><button class="btn '+(folder==='drafts'?'gold':'')+'" data-folder="drafts">Drafts</button></div><button class="btn gold" id="newEmail">＋ Compose</button></div><div class="muted" role="status">'+esc(syncStatus)+'</div><div class="mail-list compact">'+(list.map(m=>'<article class="mail-row '+(folder==='inbox'&&!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main" '+(folder==='drafts'?'':'data-open-email="'+m.id+'"')+'><div class="mail-sender"><b>'+esc(folder==='sent'?'To: '+m.email:folder==='drafts'?(m.to?'Draft → '+m.to:'Draft'):(m.name||m.email))+'</b><span>'+esc(m.subject||'(no subject)')+'</span></div><small class="muted">'+date(m.created_at||m.saved_at||'')+'</small></div><div class="mail-row-actions">'+(folder==='drafts'?'<button class="btn" data-edit-draft="'+esc(m.id)+'">Edit</button>':'')+'<button class="btn danger" data-delete-email="'+esc(m.id)+'">Delete</button></div></article>').join('')||'<p class="muted">No emails in this folder.</p>')+'</div><div id="mailDetail"></div></div>';
          $('#showMessages').onclick=()=>{section='messages';draw()};
-         Array.from(document.querySelectorAll('[data-delete-email]')).forEach(btn=>btn.onclick=async()=>{if(!confirm('यो इमेल स्थायी रूपमा Delete गर्ने?'))return;btn.disabled=true;try{if(folder==='drafts'){try{await api('/admin/email/drafts/'+encodeURIComponent(btn.dataset.deleteEmail),{method:'DELETE'})}catch{localStorage.setItem('granshi_email_drafts',JSON.stringify(list.filter(x=>String(x.id)!==btn.dataset.deleteEmail)))}draw()}else{await api('/admin/email/'+btn.dataset.deleteEmail,{method:'DELETE'});draw()}}catch(err){alert('Delete असफल: '+err.message);btn.disabled=false}});
+         Array.from(document.querySelectorAll('[data-delete-email]')).forEach(btn=>btn.onclick=async()=>{if(!confirm('यो इमेल स्थायी रूपमा Delete गर्ने?'))return;btn.disabled=true;try{if(folder==='drafts'){try{await api('/admin/email/drafts/'+encodeURIComponent(btn.dataset.deleteEmail),{method:'DELETE'})}catch{localStorage.setItem('granshi_email_drafts',JSON.stringify(list.filter(x=>String(x.id)!==btn.dataset.deleteEmail)))}draw()}else{await api('/admin/email/'+btn.dataset.deleteEmail,{method:'DELETE'});draw()}}catch(err){showToast('Delete failed: '+err.message,'err');btn.disabled=false}});
          $$('[data-edit-draft]').forEach(btn=>btn.onclick=()=>{const d=list.find(x=>String(x.id)===btn.dataset.editDraft);if(d)compose('draft',d.id,d.to,d.subject,d.body)});
          Array.from(document.querySelectorAll('[data-folder]')).forEach(btn=>btn.onclick=()=>{folder=btn.dataset.folder;draw()});
          $('#newEmail').onclick=()=>compose('new',null,'','');
@@ -1663,7 +1708,7 @@ async function renderMessages(v){
            $('#mailDetail').innerHTML='<div class="mail-detail-full"><div class="mail-detail-actions"><button class="btn" id="backEmail">← Back to '+(folder==='sent'?'Sent':'Inbox')+'</button><span style="flex:1"></span><button class="btn gold" id="replyEmail" '+(folder==='sent'?'disabled':'')+'>Reply</button><button class="btn" id="forwardEmail">Forward</button><button class="btn danger" id="deleteOpenEmail">Delete</button></div><h2>'+esc(m.subject||'(no subject)')+'</h2><div class="mail-meta"><b>'+esc(folder==='sent'?'Granshi':(m.name||m.email))+'</b> &lt;'+esc(m.email)+'&gt;<small>'+date(m.created_at)+'</small></div><div class="mail-body">'+esc(m.body||'')+'</div>'+atts.map(x=>'<p>📎 <a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.name||'Attachment')+'</a></p>').join('')+'</div>';
            $('#backEmail').onclick=()=>draw();
           $('#replyEmail').onclick=()=>compose('reply',m.id,m.email,/^re:/i.test(m.subject||'')?m.subject:'Re: '+(m.subject||''));$('#forwardEmail').onclick=()=>compose('new',null,'','Fwd: '+(m.subject||''));
-          $('#deleteOpenEmail').onclick=async()=>{if(!confirm('यो इमेल स्थायी रूपमा Delete गर्ने?'))return;try{await api('/admin/email/'+m.id,{method:'DELETE'});draw()}catch(err){alert('Delete असफल: '+err.message)}};
+          $('#deleteOpenEmail').onclick=async()=>{if(!confirm('यो इमेल स्थायी रूपमा Delete गर्ने?'))return;try{await api('/admin/email/'+m.id,{method:'DELETE'});draw()}catch(err){showToast('Delete failed: '+err.message,'err')}};
         });
       }
     }catch(err){v.innerHTML='<div class="box">Error: '+esc(err.message)+'</div>'}
@@ -1735,26 +1780,31 @@ function editMenu(m){
 }
 async function renderSettings(v){
   const d=await api('/admin/overview');const s=d.settings||{};
-  v.innerHTML=`<div class="box"><h3>Site settings</h3>
+  v.innerHTML=`<div class="box"><h3 style="margin-top:0">Site Settings</h3>
     <div class="grid2">
       <div><label>Brand</label><input id="s_b" value="${esc(s.brand_name||'')}"></div>
       <div><label>Tagline</label><input id="s_t" value="${esc(s.tagline||'')}"></div>
-      <div><label>Contact email</label><input id="s_m" value="${esc(s.contact_email||'')}"></div>
-      <div><label>Security alert email</label><input id="s_sec_email" type="email" value="${esc(s.security_alert_email||s.contact_email||'')}" placeholder="Email for failed login alerts"></div>
-      <div><label>Hero image URL</label><div class="row" style="align-items:center"><input id="s_h" value="${esc(s.hero_image||'')}" style="flex:1;margin:0"><label class="btn" style="cursor:pointer;white-space:nowrap">Upload<input type="file" id="s_h_file" accept="image/*" hidden></label></div><span id="s_h_st" class="muted"></span></div>
-      <div><label>Hero title EN</label><input id="s_hte" value="${esc(s.hero_title_en||'')}"></div>
-      <div><label>Hero title NE</label><input id="s_htn" value="${esc(s.hero_title_ne||'')}"></div>
+      <div><label>Contact email (matches Resend)</label><input id="s_m" value="${esc(s.contact_email||'info@gopalkoirala.com.np')}"></div>
+      <div><label>Security alert email</label><input id="s_sec_email" type="email" value="${esc(s.security_alert_email||s.contact_email||'info@gopalkoirala.com.np')}" placeholder="Email for failed login alerts"></div>
       <div><label>Primary color</label><input id="s_p" value="${esc(s.primary_color||'#101a2c')}"></div>
       <div><label>Accent color</label><input id="s_a" value="${esc(s.accent_color||'#e5c77e')}"></div>
     </div>
-    <label>Hero desc EN</label><textarea id="s_hde">${esc(s.hero_desc_en||'')}</textarea>
-    <label>Hero desc NE</label><textarea id="s_hdn">${esc(s.hero_desc_ne||'')}</textarea>
-    <label>About EN</label><textarea id="s_ae">${esc(s.about_en||'')}</textarea>
-    <label>About NE</label><textarea id="s_an">${esc(s.about_ne||'')}</textarea>
-    <label>Footer</label><input id="s_f" value="${esc(s.footer_text||'')}">
-    <label style="display:block;margin-top:12px"><input type="checkbox" id="s_comments" ${s.comments_enabled==='0'?'':'checked'}> Enable page comments / feedback</label>
+    <label>Footer text</label><input id="s_f" value="${esc(s.footer_text||'')}">
+    <label style="display:block;margin-top:6px"><input type="checkbox" id="s_comments" ${s.comments_enabled==='0'?'':'checked'} style="width:auto;margin-right:6px">Enable page comments / feedback</label>
+    <details style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary style="cursor:pointer;font-weight:600">Optional Hero &amp; About text</summary>
+      <div class="grid2" style="margin-top:8px">
+        <div><label>Hero image URL</label><div class="row" style="align-items:center"><input id="s_h" value="${esc(s.hero_image||'')}" style="flex:1;margin:0"><label class="btn" style="cursor:pointer;white-space:nowrap">Upload<input type="file" id="s_h_file" accept="image/*" hidden></label></div><span id="s_h_st" class="muted"></span></div>
+        <div><label>Hero title EN</label><input id="s_hte" value="${esc(s.hero_title_en||'')}"></div>
+        <div><label>Hero title NE</label><input id="s_htn" value="${esc(s.hero_title_ne||'')}"></div>
+      </div>
+      <label>Hero desc EN</label><textarea id="s_hde" rows="2">${esc(s.hero_desc_en||'')}</textarea>
+      <label>Hero desc NE</label><textarea id="s_hdn" rows="2">${esc(s.hero_desc_ne||'')}</textarea>
+      <label>About EN</label><textarea id="s_ae" rows="2">${esc(s.about_en||'')}</textarea>
+      <label>About NE</label><textarea id="s_an" rows="2">${esc(s.about_ne||'')}</textarea>
+    </details>
     <div class="row" style="margin-top:10px"><button class="btn gold" id="ss">Save site settings</button><span id="ssStatus" class="muted"></span></div></div>
-    <div class="box"><h3>Public information &amp; policies</h3><p class="muted">यी सामग्री वेबसाइटको Footer मा देखिने सार्वजनिक पेजमा प्रकाशित हुन्छन्।</p><details style="margin:12px 0;padding:12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>About Granshi / ग्रान्शीको बारेमा</b></summary><label>English</label><textarea id="legal_about_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_about_ne" rows="5"></textarea></details><details style="margin:12px 0;padding:12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Contact / सम्पर्क</b></summary><label>English</label><textarea id="legal_contact_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_contact_ne" rows="5"></textarea></details><details style="margin:12px 0;padding:12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Privacy Policy / गोपनीयता नीति</b></summary><label>English</label><textarea id="legal_privacy_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_privacy_ne" rows="5"></textarea></details><details style="margin:12px 0;padding:12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Terms & Conditions / प्रयोगका सर्तहरू</b></summary><label>English</label><textarea id="legal_terms_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_terms_ne" rows="5"></textarea></details><details style="margin:12px 0;padding:12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Disclaimer / अस्वीकरण</b></summary><label>English</label><textarea id="legal_disclaimer_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_disclaimer_ne" rows="5"></textarea></details><details style="margin:12px 0;padding:12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Cookie Policy / कुकी नीति</b></summary><label>English</label><textarea id="legal_cookies_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_cookies_ne" rows="5"></textarea></details><details style="margin:12px 0;padding:12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Copyright Policy / प्रतिलिपि अधिकार नीति</b></summary><label>English</label><textarea id="legal_copyright_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_copyright_ne" rows="5"></textarea></details><button class="btn gold" id="saveLegal">Save public pages</button><span class="muted" id="legalStatus"></span></div><div class="box"><h3>Email branding</h3><p>Outgoing emails use a short Granshi footer with the About Granshi link.</p></div><div class="box"><h3>Advertising readiness</h3><p>Ads remain off until AdSense approval and applicable consent configuration are complete.</p><label>AdSense Publisher ID</label><input id="adsPublisher" value="${esc(s.adsense_publisher_id||'')}" placeholder="ca-pub-..."><button class="btn" id="saveAds">Save Publisher ID</button><span id="adsStatus" class="muted"></span></div><div class="box"><h3>Launch checklist</h3><ul><li>Check contact inbox regularly.</li><li>Keep policy text consistent with actual services.</li><li>Before ads, complete publisher approval and Google-certified consent setup for applicable EEA/UK/Swiss visitors.</li></ul></div>`;
+    <details class="ov-tools-fold"><summary>Public Information &amp; Policy Pages (7)</summary><div style="margin-top:10px"><p class="muted" style="margin-top:0">Shown in footer links.</p><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>About Granshi / ग्रान्शीको बारेमा</b></summary><label>English</label><textarea id="legal_about_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_about_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Contact / सम्पर्क</b></summary><label>English</label><textarea id="legal_contact_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_contact_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Privacy Policy / गोपनीयता नीति</b></summary><label>English</label><textarea id="legal_privacy_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_privacy_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Terms &amp; Conditions / प्रयोगका सर्तहरू</b></summary><label>English</label><textarea id="legal_terms_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_terms_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Disclaimer / अस्वीकरण</b></summary><label>English</label><textarea id="legal_disclaimer_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_disclaimer_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Cookie Policy / कुकी नीति</b></summary><label>English</label><textarea id="legal_cookies_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_cookies_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Copyright Policy / प्रतिलिपि अधिकार नीति</b></summary><label>English</label><textarea id="legal_copyright_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_copyright_ne" rows="5"></textarea></details><button class="btn gold" id="saveLegal">Save public pages</button><span class="muted" id="legalStatus"></span></div></details>
+    <details class="ov-tools-fold"><summary>AdSense Readiness</summary><div style="margin-top:10px"><p class="muted" style="margin-top:0">Ads remain off until approval and consent setup are complete.</p><label>AdSense Publisher ID</label><input id="adsPublisher" value="${esc(s.adsense_publisher_id||'')}" placeholder="ca-pub-..."><button class="btn" id="saveAds">Save Publisher ID</button><span id="adsStatus" class="muted"></span></div></details>`;
   $('#s_h_file').onchange=async(ev)=>{
     const file=ev.target.files?.[0];if(!file)return;
     const st=$('#s_h_st');st.textContent='Uploading…';

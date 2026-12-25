@@ -146,7 +146,7 @@ INSERT OR IGNORE INTO settings(key, value) VALUES
   ('hero_desc_en', 'Knowledge, learning, creativity and technology — connected in one place. Welcome to Granshi.'),
   ('hero_desc_ne', 'ज्ञान, सिकाइ, सिर्जनशीलता र प्रविधि — सबै एउटै ठाउँमा। Granshi मा स्वागत छ।'),
   ('hero_image', '/assets-brand.png'),
-  ('contact_email', 'hello@gopalkoirala.com.np'),
+  ('contact_email', 'info@gopalkoirala.com.np'),
   ('language_default', 'en'),
   ('footer_text', '© Granshi — Our Digital World. Learn Together · Explore Freely · Grow Together.'),
   ('primary_color', '#101a2c'),
