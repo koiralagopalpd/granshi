@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f172a">
-<title>Granshi — Personal Digital Archive &amp; Ideas</title>
-<meta name="description" content="Writing, practical tools, learning resources and independent projects by Gopal Koirala.">
-<meta property="og:title" content="Granshi — Personal Digital Archive &amp; Ideas">
-<meta property="og:description" content="Writing, practical tools, learning resources and independent projects by Gopal Koirala.">
+<title>Granshi — Digital Archive &amp; Tools</title>
+<meta name="description" content="Practical digital tools, clear guides and independent projects by Gopal Koirala.">
+<meta property="og:title" content="Granshi — Digital Archive &amp; Tools">
+<meta property="og:description" content="Practical digital tools, clear guides and independent projects by Gopal Koirala.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -17,20 +17,20 @@
 <meta name="apple-mobile-web-app-title" content="Granshi">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --navy:#0f172a;
-  --gold:#b8862d;
-  --gold-soft:#f6efe0;
+  --gold:#a87b22;
+  --gold-soft:#f5eedc;
   --paper:#faf9f6;
   --surface:#ffffff;
-  --surface-alt:#f3f1ec;
+  --surface-alt:#f1efe9;
   --ink:#111827;
   --muted:#525d70;
-  --line:#e5e7eb;
-  --line-strong:#d1d5db;
-  --radius:14px;
+  --line:#e5e3dc;
+  --line-strong:#cfccc3;
+  --radius:12px;
   --font-sans:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,-apple-system,sans-serif;
   --font-serif:"Fraunces","Noto Sans Devanagari",Georgia,serif;
 }
@@ -41,28 +41,29 @@ body{
   font-family:var(--font-sans);
   color:var(--ink);
   background:var(--paper);
-  font-size:15.5px;
-  line-height:1.65;
+  font-size:15px;
+  line-height:1.6;
   -webkit-font-smoothing:antialiased;
 }
 img{display:block;max-width:100%}
-a{text-decoration:none;color:inherit}
+a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer}
-:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
-.wrap{width:min(1160px,92%);margin:0 auto}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.wrap{width:min(1120px,92%);margin:0 auto}
+.hidden{display:none!important}
 
-/* Top Navigation Bar (3-zone contract) */
+/* Header: clean 3-zone bar */
 .site-header{
   position:sticky;
   top:0;
   z-index:40;
-  background:rgba(250,249,246,0.92);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
+  background:rgba(250,249,246,0.94);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
   border-bottom:1px solid var(--line);
 }
 .nav{
-  height:68px;
+  height:60px;
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -71,65 +72,58 @@ button{font:inherit;cursor:pointer}
 .brand{
   display:flex;
   align-items:center;
-  gap:10px;
-  min-width:0;
+  gap:9px;
   white-space:nowrap;
   flex-shrink:0;
 }
 .brand-mark{
-  width:32px;
-  height:32px;
-  border-radius:8px;
+  width:28px;
+  height:28px;
+  border-radius:7px;
   background:var(--navy);
   color:#f5e4ba;
   display:grid;
   place-items:center;
   font-family:var(--font-serif);
   font-weight:700;
-  font-size:17px;
-  flex-shrink:0;
+  font-size:15px;
 }
 .brand-wordmark{
   font-family:var(--font-serif);
   font-size:18px;
   font-weight:700;
   letter-spacing:-0.02em;
-  color:var(--ink);
-  max-width:210px;
-  overflow:hidden;
-  text-overflow:ellipsis;
 }
 .navlinks{
   display:flex;
   align-items:center;
-  gap:28px;
-  min-width:0;
+  gap:26px;
 }
 .navlinks a{
   font-size:14px;
-  font-weight:500;
+  font-weight:600;
   color:var(--muted);
   white-space:nowrap;
   flex-shrink:0;
-  padding:6px 0;
+  padding:4px 0;
   position:relative;
-  transition:color .18s cubic-bezier(.16,1,.3,1);
+  transition:color .16s cubic-bezier(.16,1,.3,1);
 }
 .navlinks a::after{
   content:"";
   position:absolute;
   left:0;
   right:0;
-  bottom:2px;
+  bottom:0;
   height:1.5px;
   background:var(--ink);
   transform:scaleX(0);
   transform-origin:left;
-  transition:transform .18s cubic-bezier(.16,1,.3,1);
+  transition:transform .16s cubic-bezier(.16,1,.3,1);
 }
 .navlinks a:hover{color:var(--ink)}
 .navlinks a:hover::after{transform:scaleX(1)}
-.tools{
+.nav-actions{
   display:flex;
   align-items:center;
   gap:8px;
@@ -139,7 +133,7 @@ button{font:inherit;cursor:pointer}
   border:1px solid var(--line-strong);
   background:var(--surface);
   color:var(--ink);
-  padding:8px 13px;
+  padding:7px 14px;
   border-radius:8px;
   font-size:13px;
   font-weight:600;
@@ -147,377 +141,161 @@ button{font:inherit;cursor:pointer}
   transition:background .15s,border-color .15s;
 }
 .btn-lang:hover{background:var(--surface-alt);border-color:var(--ink)}
-.btn-search-cta{
-  border:0;
-  background:var(--navy);
-  color:#fff;
-  padding:8px 15px;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:600;
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  white-space:nowrap;
-  transition:opacity .15s,transform .15s;
-}
-.btn-search-cta:hover{opacity:.92}
-.btn-search-cta kbd{
-  font-family:inherit;
-  font-size:11px;
-  padding:1px 5px;
-  border-radius:4px;
-  background:rgba(255,255,255,.16);
-  color:#e5e7eb;
-}
 .btn-install{
   border:1px solid var(--gold);
   background:var(--gold-soft);
   color:var(--navy);
-  padding:7px 11px;
+  padding:7px 12px;
   border-radius:8px;
   font-size:12.5px;
   font-weight:700;
   white-space:nowrap;
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  transition:background .15s,transform .15s;
 }
-.btn-install:hover{background:#efe1c0}
-.btn-install.hidden{display:none!important}
-.offline-badge{
-  position:fixed;
-  left:14px;
-  bottom:14px;
-  z-index:95;
-  background:#7c2d12;
-  color:#fff;
-  padding:7px 12px;
-  border-radius:8px;
-  font-size:12px;
-  font-weight:600;
-  box-shadow:0 8px 24px rgba(15,23,42,.22);
-}
-.offline-badge.hidden{display:none!important}
+.btn-install:hover{background:#ece1c3}
 .hamb{
   display:none;
   border:1px solid var(--line-strong);
   background:var(--surface);
   color:var(--ink);
-  width:42px;
-  height:42px;
+  width:40px;
+  height:40px;
   border-radius:8px;
-  font-size:18px;
+  font-size:17px;
   align-items:center;
   justify-content:center;
 }
 
-/* Split-Screen Editorial Hero */
+/* Compact Hero + Inline Search */
 .hero{
-  padding:48px 0 36px;
+  padding:32px 0 22px;
+  border-bottom:1px solid var(--line);
 }
-.hero-split{
-  display:grid;
-  grid-template-columns:1.15fr .85fr;
-  gap:40px;
-  align-items:stretch;
-}
-.hero-copy{
+.hero-inner{
   display:flex;
   flex-direction:column;
-  justify-content:center;
-  padding:8px 0;
+  align-items:flex-start;
+  max-width:720px;
 }
 .hero-kicker{
   font-size:12.5px;
   font-weight:600;
-  letter-spacing:.08em;
   color:var(--gold);
-  margin-bottom:14px;
+  letter-spacing:.03em;
+  margin-bottom:8px;
 }
 .hero h1{
   font-family:var(--font-serif);
-  font-size:clamp(2.2rem,4.1vw,3.4rem);
+  font-size:clamp(1.75rem,3.6vw,2.65rem);
   font-weight:700;
-  line-height:1.1;
+  line-height:1.12;
   letter-spacing:-0.025em;
-  color:var(--ink);
-  margin:0 0 18px;
+  margin:0 0 8px;
   text-wrap:balance;
 }
-.hero h1 span{color:var(--navy);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:6px}
 .hero-lead{
-  font-size:16.5px;
-  line-height:1.7;
+  margin:0 0 18px;
+  font-size:15px;
+  line-height:1.6;
   color:var(--muted);
-  max-width:54ch;
-  margin:0 0 28px;
+  max-width:58ch;
 }
-.hero-actions{
+.search-bar{
+  width:100%;
   display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:14px;
-}
-.cta-primary{
-  display:inline-flex;
   align-items:center;
   gap:8px;
-  padding:12px 22px;
+}
+.search-input-wrap{
+  position:relative;
+  flex:1;
+  min-width:0;
+}
+.search-input-wrap input{
+  width:100%;
+  height:44px;
+  padding:0 38px 0 14px;
+  border-radius:9px;
+  border:1px solid var(--line-strong);
+  background:var(--surface);
+  color:var(--ink);
+  font:inherit;
+  font-size:14.5px;
+  transition:border-color .15s;
+}
+.search-input-wrap input:focus{border-color:var(--navy);outline:none}
+.search-clear{
+  position:absolute;
+  right:6px;
+  top:50%;
+  transform:translateY(-50%);
+  width:30px;
+  height:30px;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  border-radius:6px;
+  font-size:14px;
+  display:grid;
+  place-items:center;
+}
+.search-clear:hover{color:var(--ink);background:var(--surface-alt)}
+.btn-ask{
+  height:44px;
+  padding:0 18px;
+  border:0;
   border-radius:9px;
   background:var(--navy);
   color:#fff;
-  font-size:14px;
-  font-weight:600;
-  border:0;
-  white-space:nowrap;
-  transition:transform .16s cubic-bezier(.16,1,.3,1),opacity .16s;
-}
-.cta-primary:hover{transform:translateY(-1px);opacity:.94}
-.cta-secondary{
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  padding:12px 18px;
-  border-radius:9px;
-  background:var(--surface);
-  color:var(--ink);
-  border:1px solid var(--line-strong);
-  font-size:14px;
+  font-size:13.5px;
   font-weight:600;
   white-space:nowrap;
-  transition:background .16s,border-color .16s;
+  flex-shrink:0;
+  transition:opacity .15s,transform .15s;
 }
-.cta-secondary:hover{background:var(--surface-alt);border-color:var(--ink)}
+.btn-ask:hover{opacity:.92}
 
-.hero-frame{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:10px;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-}
-.hero-media{
-  position:relative;
-  flex:1;
-  min-height:280px;
-  border-radius:10px;
-  overflow:hidden;
-  background:linear-gradient(135deg,#18263d,#0f172a);
-}
-.hero-media img{
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center 18%;
-}
-.hero-media-fallback{
-  width:100%;
-  height:100%;
-  min-height:280px;
-  display:grid;
-  place-items:center;
-  padding:28px;
-  text-align:center;
-  color:#f5e4ba;
-  font-family:var(--font-serif);
-  font-size:24px;
-}
-.hero-caption{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  padding:11px 6px 3px;
-  font-size:12.5px;
-  color:var(--muted);
-}
-.hero-caption strong{color:var(--ink);font-weight:600}
-
-/* Full-width factual directory metrics bar */
-.stats-strip{
-  margin-top:34px;
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  border-top:1px solid var(--line);
-  border-bottom:1px solid var(--line);
-}
-.stat-cell{
-  padding:18px 16px;
-  display:flex;
-  flex-direction:column;
-  gap:3px;
-}
-.stat-cell + .stat-cell{border-left:1px solid var(--line)}
-.stat-cell small{
-  font-size:12px;
-  color:var(--muted);
-  font-weight:500;
-}
-.stat-cell strong{
-  font-size:20px;
-  font-weight:700;
-  color:var(--ink);
-  font-variant-numeric:tabular-nums;
-  line-height:1.25;
-}
-.stat-cell a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px}
-.stat-cell a:hover{text-decoration-color:var(--ink)}
-
-/* Sections */
-.section{padding:48px 0}
+/* Content Sections */
+.section{padding:26px 0 18px}
+.section:last-of-type{padding-bottom:44px}
 .section-head{
   display:flex;
-  align-items:flex-end;
+  align-items:baseline;
   justify-content:space-between;
-  gap:16px;
+  gap:12px;
   flex-wrap:wrap;
-  margin-bottom:22px;
-}
-.section-kicker{
-  display:block;
-  font-size:12px;
-  font-weight:600;
-  letter-spacing:.06em;
-  color:var(--gold);
-  margin-bottom:4px;
+  margin-bottom:14px;
 }
 .section-head h2{
   margin:0;
   font-family:var(--font-serif);
-  font-size:clamp(1.5rem,2.7vw,2rem);
+  font-size:clamp(1.25rem,2.1vw,1.5rem);
   font-weight:700;
-  letter-spacing:-0.02em;
-  color:var(--ink);
+  letter-spacing:-0.015em;
 }
-.section-sub{
-  margin:4px 0 0;
-  font-size:14.5px;
-  color:var(--muted);
-  max-width:56ch;
-}
-
-/* Collapsible Compact Explore Drawer */
-.dept-drawer{
-  padding:22px 0 18px;
-  background:var(--surface);
-  border-top:1px solid var(--line);
-  border-bottom:1px solid var(--line);
-}
-.dept-drawer.hidden{display:none}
-.dept-drawer-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  margin-bottom:14px;
-}
-.dept-drawer-head h2{
-  margin:0;
-  font-family:var(--font-serif);
-  font-size:clamp(1.2rem,2.2vw,1.5rem);
-  font-weight:700;
-  color:var(--ink);
-}
-.dept-close{
-  border:1px solid var(--line-strong);
-  background:var(--paper);
-  color:var(--ink);
-  border-radius:8px;
-  padding:6px 12px;
+.meta-count{
   font-size:12.5px;
-  font-weight:600;
-}
-.dept-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(195px,1fr));
-  gap:10px;
-}
-.dept-card{
-  background:var(--paper);
-  border:1px solid var(--line);
-  border-radius:11px;
-  padding:10px 12px;
-  display:flex;
-  align-items:center;
-  gap:11px;
-  transition:transform .16s cubic-bezier(.16,1,.3,1),border-color .16s,background .16s;
-}
-.dept-card:hover{
-  transform:translateY(-1px);
-  border-color:var(--line-strong);
-  background:var(--surface);
-}
-.dept-media{
-  width:38px;
-  height:38px;
-  border-radius:9px;
-  background:var(--navy);
-  color:#f5e4ba;
-  position:relative;
-  overflow:hidden;
-  display:grid;
-  place-items:center;
-  flex-shrink:0;
-}
-.dept-media img{
-  width:100%;
-  height:100%;
-  object-fit:cover;
-}
-.dept-symbol{
-  font-size:18px;
-  line-height:1;
-}
-.dept-body{
-  min-width:0;
-  flex:1;
-  display:flex;
-  flex-direction:column;
-  gap:2px;
-}
-.dept-body h3{
-  margin:0;
-  font-size:14px;
-  font-weight:700;
-  color:var(--ink);
-  line-height:1.25;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-.dept-meta{
-  font-size:11.5px;
-  font-weight:500;
   color:var(--muted);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:6px;
   font-variant-numeric:tabular-nums;
 }
 
-/* Interactive Department Filter Bar */
+/* Interactive Filter Tabs */
 .filter-bar{
   display:flex;
   align-items:center;
   gap:6px;
   flex-wrap:wrap;
-  margin-bottom:20px;
+  margin-bottom:16px;
 }
 .filter-tab{
   border:1px solid var(--line);
   background:var(--surface);
   color:var(--muted);
-  padding:8px 14px;
+  padding:7px 14px;
   border-radius:8px;
   font-size:13px;
   font-weight:600;
   white-space:nowrap;
-  transition:all .15s;
+  transition:color .15s,background .15s,border-color .15s;
 }
 .filter-tab:hover{color:var(--ink);border-color:var(--line-strong)}
 .filter-tab.active{
@@ -526,266 +304,196 @@ button{font:inherit;cursor:pointer}
   border-color:var(--navy);
 }
 
-/* Publication / Article Cards — Compact Framed Horizontal Cards */
-.articles{
+/* Cards: crisp horizontal editorial layout */
+.grid{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:14px;
+  gap:12px;
 }
-.article{
+.card{
   background:var(--surface);
   border:1px solid var(--line);
-  border-radius:14px;
+  border-radius:var(--radius);
   overflow:hidden;
   display:grid;
-  grid-template-columns:116px 1fr;
+  grid-template-columns:108px 1fr;
   align-items:stretch;
-  transition:transform .18s cubic-bezier(.16,1,.3,1),border-color .18s,box-shadow .18s;
+  transition:transform .16s cubic-bezier(.16,1,.3,1),border-color .16s;
 }
-.article:hover{
-  transform:translateY(-2px);
+.card:hover{
+  transform:translateY(-1px);
   border-color:var(--line-strong);
-  box-shadow:0 10px 24px rgba(15,23,42,.06);
 }
-.article-media{
+.card-media{
   width:100%;
   height:100%;
-  min-height:112px;
-  padding:7px;
-  background:linear-gradient(145deg,#0f172a 0%,#1e3354 68%,#4a3816 100%);
+  min-height:98px;
+  background:var(--navy);
   border-right:1px solid var(--line);
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  display:grid;
+  place-items:center;
   overflow:hidden;
 }
-.article-media img{
+.card-media img{
   width:100%;
   height:100%;
   object-fit:cover;
-  border-radius:8px;
-  background:var(--surface-alt);
-  box-shadow:0 4px 12px rgba(0,0,0,.22);
 }
-.article-art{
+.card-fallback{
   width:100%;
   height:100%;
-  border-radius:8px;
+  min-height:98px;
   display:grid;
   place-items:center;
-  background:radial-gradient(circle at 28% 22%,rgba(216,180,106,.24),transparent 62%),linear-gradient(145deg,#182438,#0f172a);
+  background:linear-gradient(145deg,#182438,#0f172a);
   color:#f2d99e;
   font-family:var(--font-serif);
-  font-size:26px;
+  font-size:24px;
   font-weight:700;
-  border:1px solid rgba(216,180,106,.35);
 }
-.article-body{
-  padding:13px 16px;
+.card-body{
+  padding:12px 15px;
   display:flex;
   flex-direction:column;
   justify-content:center;
+  gap:4px;
   min-width:0;
-  gap:5px;
 }
-.article-meta{
-  display:flex;
-  align-items:center;
-  gap:6px;
+.card-meta{
   font-size:11.5px;
   color:var(--muted);
   font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
-.article-body h3{
+.card-body h3{
   margin:0;
-  font-size:16px;
+  font-size:15.5px;
   font-weight:700;
-  line-height:1.32;
+  line-height:1.3;
   color:var(--ink);
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
 }
-.article-body p{
+.card-body p{
   margin:0;
   font-size:13px;
-  line-height:1.5;
+  line-height:1.48;
   color:var(--muted);
   display:-webkit-box;
   -webkit-line-clamp:2;
   -webkit-box-orient:vertical;
   overflow:hidden;
 }
-.article-more{
-  margin-top:2px;
-  font-size:12.5px;
-  font-weight:600;
-  color:var(--navy);
+
+.skeleton{
+  height:98px;
+  border-radius:var(--radius);
+  background:linear-gradient(90deg,var(--surface-alt) 25%,#e9e6de 50%,var(--surface-alt) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.2s ease-in-out infinite;
 }
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
 .empty-state{
   grid-column:1 / -1;
   background:var(--surface);
   border:1px solid var(--line);
-  border-radius:14px;
-  padding:32px 24px;
+  border-radius:var(--radius);
+  padding:28px 20px;
   text-align:center;
 }
-.empty-state h3{margin:0 0 6px;font-size:17px;color:var(--ink)}
-.empty-state p{margin:0 0 16px;font-size:14px;color:var(--muted)}
-.load-more-wrap{
-  margin-top:24px;
-  text-align:center;
-}
-
-/* About Note Band */
-.connect-band{
-  background:var(--surface);
-  border-top:1px solid var(--line);
-  border-bottom:1px solid var(--line);
-  padding:46px 0;
-}
-.about-box{
-  max-width:74ch;
-}
-.about-box h2{
-  font-family:var(--font-serif);
-  font-size:clamp(1.5rem,2.6vw,2rem);
-  margin:0 0 12px;
-  color:var(--ink);
-}
-.about-prose{
-  font-size:15.5px;
-  line-height:1.75;
-  color:var(--muted);
-  margin:0 0 18px;
-}
-.about-links{
-  display:flex;
-  flex-wrap:wrap;
-  gap:18px;
+.empty-state h3{margin:0 0 6px;font-size:16px}
+.empty-state p{margin:0 0 14px;font-size:13.5px;color:var(--muted)}
+.btn-secondary{
+  display:inline-flex;
   align-items:center;
-  font-size:14px;
-  font-weight:600;
-}
-.about-links a{
-  color:var(--navy);
-  text-decoration:underline;
-  text-decoration-color:var(--line-strong);
-  text-underline-offset:4px;
-}
-.about-links a:hover{text-decoration-color:var(--navy)}
-
-.contact-card{
-  background:var(--paper);
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:24px;
-}
-.contact-card h3{
-  margin:0 0 4px;
-  font-size:18px;
-  font-weight:700;
-  color:var(--ink);
-}
-.contact-card .contact-sub{
-  margin:0 0 16px;
-  font-size:13.5px;
-  color:var(--muted);
-}
-.contact-grid-2{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:12px;
-}
-.field label{
-  display:block;
-  font-size:12.5px;
-  font-weight:600;
-  color:var(--ink);
-  margin:10px 0 5px;
-}
-.field input,.field select,.field textarea{
-  width:100%;
-  padding:10px 12px;
+  justify-content:center;
+  padding:9px 16px;
   border-radius:8px;
-  border:1px solid var(--line-strong);
   background:var(--surface);
   color:var(--ink);
-  font:inherit;
-  font-size:14px;
+  border:1px solid var(--line-strong);
+  font-size:13.5px;
+  font-weight:600;
+  white-space:nowrap;
+  transition:background .15s,border-color .15s;
 }
-.field textarea{min-height:96px;resize:vertical}
-.contact-actions{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  margin-top:14px;
-  flex-wrap:wrap;
-}
-.contact-status{font-size:13px;font-weight:600}
-.contact-status.ok{color:#166534}
-.contact-status.err{color:#b91c1c}
+.btn-secondary:hover{background:var(--surface-alt);border-color:var(--ink)}
+.load-more-wrap{margin-top:20px;text-align:center}
 
-/* Footer */
+/* Lightweight Footer */
 footer{
   background:var(--navy);
   color:#e2e8f0;
-  padding:42px 0 28px;
-  font-size:14px;
+  padding:32px 0 22px;
+  font-size:13.5px;
 }
 .footer-grid{
   display:grid;
   grid-template-columns:1.5fr 1fr 1fr;
-  gap:32px;
+  gap:28px;
 }
 .footer-brand{
   font-family:var(--font-serif);
-  font-size:18px;
+  font-size:17px;
   font-weight:700;
   color:#fff;
-  margin:0 0 8px;
+  margin:0 0 6px;
 }
-.footer-tag{
-  margin:0;
+.footer-desc{
+  margin:0 0 10px;
   color:#cbd5e1;
-  font-size:13.5px;
-  line-height:1.6;
+  font-size:13px;
+  line-height:1.55;
   max-width:40ch;
 }
-.footer-col h4{
-  margin:0 0 12px;
+.footer-email{
+  color:#f5e4ba;
   font-size:13px;
+  font-weight:600;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.footer-col h4{
+  margin:0 0 10px;
+  font-size:12.5px;
   font-weight:700;
-  letter-spacing:.04em;
+  letter-spacing:.03em;
   color:#f5e4ba;
 }
 .footer-col a{
   display:block;
-  padding:4px 0;
+  padding:3px 0;
   color:#cbd5e1;
-  font-size:13.5px;
+  font-size:13px;
 }
 .footer-col a:hover{color:#fff}
 .useful-desc{
   display:block;
-  font-size:12px;
+  font-size:11.5px;
   color:#94a3b8;
-  margin:0 0 8px;
+  margin:0 0 6px;
   line-height:1.4;
 }
 .foot-bottom{
-  margin-top:28px;
-  padding-top:18px;
+  margin-top:22px;
+  padding-top:14px;
   border-top:1px solid rgba(255,255,255,.14);
   display:flex;
   justify-content:space-between;
   align-items:center;
-  gap:12px;
+  gap:10px;
   flex-wrap:wrap;
-  font-size:12.5px;
+  font-size:12px;
   color:#94a3b8;
 }
 
-/* Search Modal */
-.search-overlay{
+/* Search / Ask Modal */
+.overlay{
   display:none;
   position:fixed;
   inset:0;
@@ -793,154 +501,122 @@ footer{
   background:rgba(15,23,42,.52);
   backdrop-filter:blur(4px);
   overflow:auto;
-  padding:24px 16px;
+  padding:20px 14px;
 }
-.search-overlay.open{display:block}
-.search-dialog{
-  width:min(760px,100%);
-  margin:5vh auto;
+.overlay.open{display:block}
+.dialog{
+  width:min(700px,100%);
+  margin:4vh auto;
   background:var(--surface);
   border:1px solid var(--line);
-  border-radius:16px;
+  border-radius:14px;
   overflow:hidden;
-  box-shadow:0 24px 60px rgba(15,23,42,.24);
+  box-shadow:0 20px 50px rgba(15,23,42,.24);
 }
-.search-top{
+.dialog-top{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:14px 20px;
+  padding:12px 18px;
   border-bottom:1px solid var(--line);
   background:var(--paper);
 }
-.search-top strong{font-size:14px;color:var(--ink)}
-.search-close{
+.dialog-top strong{font-size:14px}
+.dialog-close{
   border:1px solid var(--line-strong);
   background:var(--surface);
   color:var(--ink);
-  border-radius:8px;
-  padding:6px 12px;
-  font-size:13px;
+  border-radius:7px;
+  padding:5px 11px;
+  font-size:12.5px;
   font-weight:600;
 }
-.search-main{padding:22px 20px 26px}
-.search-main h2{
-  margin:0 0 6px;
-  font-family:var(--font-serif);
-  font-size:24px;
-  color:var(--ink);
-}
-.search-main>p{margin:0 0 16px;font-size:14px;color:var(--muted)}
+.dialog-body{padding:18px 18px 22px}
+.dialog-body>p{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
 .ask-row{display:flex;gap:8px}
 .ask-row input{
   flex:1;
   min-width:0;
-  padding:12px 14px;
+  height:42px;
+  padding:0 12px;
   border:1px solid var(--line-strong);
-  border-radius:9px;
+  border-radius:8px;
   font:inherit;
-  font-size:15px;
+  font-size:14.5px;
   background:var(--surface);
   color:var(--ink);
 }
 .ask-row button{
+  height:42px;
+  padding:0 16px;
   border:0;
-  border-radius:9px;
-  padding:0 18px;
+  border-radius:8px;
   background:var(--navy);
   color:#fff;
   font-weight:600;
   white-space:nowrap;
 }
-.ask-options{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-  margin-top:12px;
-}
-.ask-options button{
-  border:1px solid var(--line-strong);
-  background:var(--surface);
-  border-radius:8px;
-  padding:7px 12px;
-  font-size:12.5px;
-  font-weight:600;
-  color:var(--ink);
-}
-.answer-note{font-size:12px;color:var(--muted)}
-.qa-suggestions{
-  display:flex;
-  flex-wrap:wrap;
-  gap:7px;
-  margin-top:12px;
-}
+.qa-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .qa-chip{
   border:1px solid var(--line-strong);
   background:var(--paper);
   color:var(--ink);
-  padding:7px 11px;
-  border-radius:8px;
+  padding:6px 10px;
+  border-radius:7px;
   font-size:12.5px;
-  font-weight:500;
   text-align:left;
-  line-height:1.35;
-  transition:border-color .15s,background .15s;
 }
-.qa-chip:hover{
-  border-color:var(--navy);
-  background:var(--gold-soft);
-}
+.qa-chip:hover{border-color:var(--navy);background:var(--gold-soft)}
 .answer-box{
   background:var(--paper);
   border:1px solid var(--line);
-  border-radius:12px;
-  padding:15px 16px;
-  margin-top:14px;
-  font-size:14.5px;
-  line-height:1.65;
+  border-radius:10px;
+  padding:13px 14px;
+  margin-top:12px;
+  font-size:14px;
+  line-height:1.6;
 }
-.answer-text{
-  margin-top:6px;
-  white-space:pre-line;
-  color:var(--ink);
-}
-.answer-disclaimer{
-  margin-top:11px;
-  padding-top:9px;
+.answer-text{margin-top:6px;white-space:pre-line}
+.answer-note{
+  margin-top:9px;
+  padding-top:8px;
   border-top:1px solid var(--line);
   font-size:12px;
   color:var(--muted);
-  line-height:1.5;
 }
-.related-qa{
-  margin-top:12px;
-  display:grid;
-  gap:8px;
-}
+.related-qa{margin-top:10px;display:grid;gap:7px}
 .related-qa details{
   background:var(--surface);
   border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 11px;
+}
+.related-qa summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--navy)}
+.related-qa p{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+.search-sources{display:grid;gap:8px;margin-top:12px}
+.search-source{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  background:var(--surface);
+  border:1px solid var(--line);
+  padding:8px 10px;
   border-radius:9px;
-  padding:9px 12px;
 }
-.related-qa summary{
-  cursor:pointer;
-  font-size:13px;
-  font-weight:600;
-  color:var(--navy);
+.search-source img{
+  width:52px;
+  height:42px;
+  object-fit:cover;
+  border-radius:6px;
+  background:var(--surface-alt);
+  flex-shrink:0;
 }
-.related-qa p{
-  margin:7px 0 0;
-  font-size:13px;
-  color:var(--muted);
-  line-height:1.55;
-}
+.search-source b{display:block;font-size:13px}
+.search-source small{display:block;color:var(--muted);font-size:12px}
 .handoff-bar{
-  margin-top:14px;
-  padding:13px 15px;
-  border-radius:11px;
+  margin-top:12px;
+  padding:11px 13px;
+  border-radius:9px;
   background:var(--gold-soft);
   border:1px solid #e4d4ad;
   display:flex;
@@ -948,71 +624,46 @@ footer{
   justify-content:space-between;
   gap:10px;
   flex-wrap:wrap;
+  font-size:12.5px;
 }
-.handoff-bar span{
-  font-size:13px;
-  color:var(--ink);
-  font-weight:500;
-}
-.handoff-actions{
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  align-items:center;
-}
-.ext-ai-btn{
+.handoff-actions{display:flex;gap:7px;flex-wrap:wrap}
+.ext-btn{
   display:inline-flex;
   align-items:center;
-  gap:6px;
-  padding:8px 13px;
-  border-radius:8px;
+  padding:7px 12px;
+  border-radius:7px;
   background:var(--navy);
   color:#fff;
   font-size:12.5px;
   font-weight:600;
   white-space:nowrap;
 }
-.ext-ai-btn.secondary{
-  background:var(--surface);
-  color:var(--ink);
-  border:1px solid var(--line-strong);
-}
-.search-sources{display:grid;gap:9px;margin-top:14px}
-.search-source{
-  display:flex;
-  gap:11px;
-  align-items:center;
-  background:var(--surface);
-  border:1px solid var(--line);
-  padding:9px 11px;
-  border-radius:10px;
-}
-.search-source:hover{border-color:var(--line-strong)}
-.search-source img{
-  width:56px;
-  height:48px;
-  object-fit:cover;
-  border-radius:6px;
-  background:var(--surface-alt);
-  flex-shrink:0;
-}
-.search-source b{display:block;font-size:13.5px;color:var(--ink)}
-.search-source small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
+.ext-btn.alt{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}
 
-@media(max-width:960px){
-  .hero-split{grid-template-columns:1fr;gap:22px}
-  .articles{grid-template-columns:1fr}
+.offline-badge{
+  position:fixed;
+  left:12px;
+  bottom:12px;
+  z-index:95;
+  background:#7c2d12;
+  color:#fff;
+  padding:6px 11px;
+  border-radius:7px;
+  font-size:12px;
+  font-weight:600;
+}
+
+@media(max-width:860px){
+  .grid{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:1fr 1fr}
 }
-@media(max-width:760px){
-  .nav{height:58px;gap:8px}
-  .hamb{display:inline-flex;width:38px;height:38px}
-  .btn-search-cta kbd{display:none}
-  .btn-lang,.btn-search-cta,.btn-install{padding:7px 10px;font-size:12px}
+@media(max-width:720px){
+  .nav{height:54px;gap:8px}
+  .hamb{display:inline-flex}
   .navlinks{
     display:none;
     position:absolute;
-    top:58px;
+    top:54px;
     left:0;
     right:0;
     flex-direction:column;
@@ -1020,86 +671,48 @@ footer{
     gap:0;
     background:var(--surface);
     border-bottom:1px solid var(--line);
-    padding:6px 4%;
-    box-shadow:0 16px 32px rgba(15,23,42,.1);
+    padding:4px 4%;
+    box-shadow:0 12px 24px rgba(15,23,42,.08);
   }
   .navlinks.open{display:flex}
-  .navlinks a{padding:11px 6px;border-bottom:1px solid var(--line);font-size:14.5px}
+  .navlinks a{padding:12px 4px;border-bottom:1px solid var(--line);font-size:14.5px}
   .navlinks a:last-child{border-bottom:0}
   .navlinks a::after{display:none}
+  .btn-lang,.btn-install{padding:7px 10px;font-size:12.5px;min-height:38px}
   .hero{padding:20px 0 18px}
-  .hero-kicker{margin-bottom:8px;font-size:11.5px}
-  .hero h1{font-size:clamp(1.75rem,7vw,2.2rem);margin-bottom:10px}
-  .hero-lead{font-size:14.5px;margin-bottom:18px}
-  .hero-actions{gap:10px}
-  .cta-primary,.cta-secondary{padding:10px 15px;font-size:13.5px}
-  .hero-frame{padding:7px;border-radius:12px}
-  .hero-media{min-height:180px;max-height:220px}
-  .hero-caption{padding:8px 4px 2px;font-size:11.5px}
-  .stats-strip{margin-top:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .stat-cell{padding:12px 10px}
-  .stat-cell strong{font-size:16px}
-  .stat-cell:nth-child(odd){border-left:0}
-  .stat-cell:nth-child(n+3){border-top:1px solid var(--line)}
-  .section{padding:30px 0}
-  .dept-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .dept-card{padding:9px 10px;gap:9px}
-  .dept-media{width:34px;height:34px;border-radius:8px}
-  .dept-body h3{font-size:13px}
+  .hero-lead{font-size:14px;margin-bottom:14px}
+  .search-bar{gap:6px}
+  .search-input-wrap input,.btn-ask{height:44px}
+  .btn-ask{padding:0 14px;font-size:13px}
+  .section{padding:20px 0 14px}
   .filter-bar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-  .filter-tab{padding:7px 12px;font-size:12.5px}
-  .articles{grid-template-columns:1fr;gap:10px}
-  .article{
-    display:grid;
-    grid-template-columns:86px 1fr;
-    align-items:stretch;
-    border-radius:12px;
-  }
-  .article-media{
-    min-height:86px;
-    padding:5px;
-    border-right:1px solid var(--line);
-  }
-  .article-art{font-size:21px}
-  .article-body{padding:10px 12px;gap:3px;min-width:0}
-  .article-meta{font-size:11px}
-  .article-body h3{font-size:14.5px;line-height:1.3}
-  .article-body p{font-size:12.5px;-webkit-line-clamp:2}
-  .article-more{font-size:12px;margin-top:2px}
-  .connect-band{padding:30px 0}
-  .footer-grid{grid-template-columns:1fr;gap:22px}
-  .search-dialog{margin:2vh auto}
-  .search-main{padding:16px}
-  .search-main h2{font-size:20px}
+  .filter-tab{padding:8px 13px;font-size:13px;min-height:38px}
+  .card{grid-template-columns:86px 1fr}
+  .card-media,.card-fallback{min-height:86px}
+  .card-body{padding:10px 12px}
+  .card-body h3{font-size:14.5px}
+  .card-body p{font-size:12.5px}
+  .footer-grid{grid-template-columns:1fr;gap:20px}
   .ask-row{flex-direction:column}
-  .ask-row button{padding:11px 16px}
-}
-@media(max-width:420px){
-  .dept-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .brand-wordmark{max-width:120px;font-size:15.5px}
-  .btn-search-cta span{display:none}
+  .ask-row button{width:100%}
 }
 @media(prefers-reduced-motion:reduce){
-  *{transition:none!important;scroll-behavior:auto!important}
+  *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
 </style>
 </head>
 <body>
+<!--email_off-->
 <header class="site-header">
   <div class="wrap nav">
     <a class="brand" href="/" aria-label="Home">
-      <span class="brand-mark" aria-hidden="true">G</span>
+      <span class="brand-mark" id="brandMark" aria-hidden="true">G</span>
       <span class="brand-wordmark" id="brandWordmark">Granshi</span>
     </a>
     <nav class="navlinks" id="nav" aria-label="Primary"></nav>
-    <div class="tools">
-      <button type="button" class="btn-install hidden" id="installAppBtn">＋ Install App</button>
-      <button type="button" class="btn-lang" id="lang">नेपाली</button>
-      <button type="button" class="btn-search-cta" id="openSearch" aria-label="Search website">
-        <span aria-hidden="true">⌕</span>
-        <span id="searchBtnLabel">Search</span>
-        <kbd>/</kbd>
-      </button>
+    <div class="nav-actions">
+      <button type="button" class="btn-install hidden" id="installAppBtn">+ App</button>
+      <button type="button" class="btn-lang" id="langBtn">नेपाली</button>
       <button type="button" class="hamb" id="hamb" aria-label="Menu" aria-expanded="false">☰</button>
     </div>
   </div>
@@ -1108,138 +721,61 @@ footer{
 <main>
   <section class="hero">
     <div class="wrap">
-      <div class="hero-split">
-        <div class="hero-copy">
-          <div class="hero-kicker" id="heroKicker">Learn Together · Explore Freely · Grow Together</div>
-          <h1 id="heroTitle">Explore Our <span>Digital World.</span></h1>
-          <p class="hero-lead" id="heroDesc">Knowledge, learning, practical tools, creativity and personal projects — organized cleanly in one place.</p>
-          <div class="hero-actions">
-            <button type="button" class="cta-primary" id="heroPrimaryCta" aria-expanded="false" aria-controls="departments">Explore Departments ▾</button>
-            <a class="cta-secondary" href="/legal/contact" id="heroSecondaryCta">Get in Touch</a>
+      <div class="hero-inner">
+        <div class="hero-kicker" id="heroKicker">Learn · Build · Share</div>
+        <h1 id="heroTitle">Practical tools &amp; guides in one place.</h1>
+        <p class="hero-lead" id="heroDesc">Clean, fast digital utilities, learning notes and everyday resources by Gopal Koirala.</p>
+        <form class="search-bar" id="heroSearchForm" role="search">
+          <div class="search-input-wrap">
+            <input id="quickFilter" type="search" maxlength="120" autocomplete="off" placeholder="Search tools or articles… (/)" aria-label="Search tools or articles">
+            <button type="button" class="search-clear hidden" id="clearFilterBtn" aria-label="Clear search">✕</button>
           </div>
-        </div>
-        <div class="hero-frame">
-          <div class="hero-media" id="heroMediaBox">
-            <img id="heroMediaImg" src="/assets-brand.png" alt="Granshi showcase" referrerpolicy="no-referrer">
-          </div>
-          <div class="hero-caption">
-            <strong id="heroCaptionTitle">gopalkoirala.com.np</strong>
-            <span id="heroCaptionSub">Personal Digital Studio</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="stats-strip" aria-label="Website highlights">
-        <div class="stat-cell">
-          <small id="statPagesLabel">Published Pages</small>
-          <strong id="statPagesVal">0</strong>
-        </div>
-        <div class="stat-cell">
-          <small id="statDeptsLabel">Departments</small>
-          <strong id="statDeptsVal">0</strong>
-        </div>
-        <div class="stat-cell">
-          <small id="statLangLabel">Bilingual Reading</small>
-          <strong>EN / नेपाली</strong>
-        </div>
-        <div class="stat-cell">
-          <small id="statContactLabel">Direct Correspondence</small>
-          <strong><a href="/legal/contact" id="statContactLink">info@gopalkoirala.com.np</a></strong>
-        </div>
+          <button type="submit" class="btn-ask" id="heroAskBtn">Ask</button>
+        </form>
       </div>
     </div>
   </section>
 
-  <section class="dept-drawer hidden" id="departments" aria-label="Explore departments">
-    <div class="wrap">
-      <div class="dept-drawer-head">
-        <div>
-          <span class="section-kicker" id="deptKicker">Explore by Topic</span>
-          <h2 id="deptHead">Departments</h2>
-        </div>
-        <button type="button" class="dept-close" id="closeDeptDrawer">✕ Close</button>
-      </div>
-      <div class="dept-grid" id="departmentGrid"></div>
-    </div>
-  </section>
-
-  <section class="section" id="popular" style="display:none;padding-top:12px">
+  <section class="section hidden" id="popularSec">
     <div class="wrap">
       <div class="section-head">
-        <div>
-          <span class="section-kicker" id="popularKicker">Editor's Selection</span>
-          <h2 id="popularHead">Featured &amp; Popular</h2>
-        </div>
+        <h2 id="popularHead">Featured</h2>
       </div>
-      <div class="articles" id="popularList"></div>
+      <div class="grid" id="popularGrid"></div>
     </div>
   </section>
 
-  <section class="section" id="library" style="padding-top:12px">
+  <section class="section" id="library">
     <div class="wrap">
       <div class="section-head">
-        <div>
-          <span class="section-kicker" id="libraryKicker">Archive</span>
-          <h2 id="libraryHead">Latest Publications &amp; Tools</h2>
-        </div>
-        <span class="answer-note" id="libraryCount" style="font-variant-numeric:tabular-nums"></span>
+        <h2 id="libraryHead">Tools &amp; Publications</h2>
+        <span class="meta-count" id="libraryCount"></span>
       </div>
-      <div class="filter-bar" id="filterBar" role="tablist" aria-label="Filter publications by department"></div>
-      <div class="articles" id="allPagesList"></div>
+      <div class="filter-bar" id="filterBar" role="tablist" aria-label="Filter by category"></div>
+      <div class="grid" id="pagesGrid">
+        <div class="skeleton" aria-hidden="true"></div>
+        <div class="skeleton" aria-hidden="true"></div>
+        <div class="skeleton" aria-hidden="true"></div>
+        <div class="skeleton" aria-hidden="true"></div>
+      </div>
       <div class="load-more-wrap">
-        <button id="loadMorePages" class="cta-secondary" type="button" style="display:none">Load more</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="connect-band" id="about">
-    <div class="wrap">
-      <div class="about-box">
-        <span class="section-kicker" id="aboutKicker">Personal Note</span>
-        <h2 id="aboutHeadLabel">About This Website</h2>
-        <p class="about-prose" id="aboutText"></p>
-        <div class="about-links">
-          <a href="/legal/about" id="aboutReadMore">Read full profile &amp; mission →</a>
-          <a href="#departments" id="aboutBrowseDept">All departments</a>
-          <a href="/legal/contact" id="aboutContactLink">Contact &amp; Feedback →</a>
-        </div>
+        <button id="loadMoreBtn" class="btn-secondary hidden" type="button">Load more</button>
       </div>
     </div>
   </section>
 </main>
-
-<div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-labelledby="searchHeading">
-  <div class="search-dialog">
-    <div class="search-top">
-      <strong id="searchTopLabel">Granshi Knowledge Search</strong>
-      <button type="button" class="search-close" id="closeSearch">✕ Close</button>
-    </div>
-    <div class="search-main">
-      <h2 id="searchHeading">Ask Granshi about this website</h2>
-      <p id="searchIntro">Answers are generated strictly from content published on Gopal Prasad Koirala's Granshi website.</p>
-      <form class="ask-row" id="askForm">
-        <input id="askInput" type="search" maxlength="240" placeholder="Ask a question or type keywords…" autocomplete="off">
-        <button type="submit" id="askSubmit">Ask Granshi</button>
-      </form>
-      <div class="ask-options">
-        <span class="answer-note" id="searchStatus">Type to see suggested questions · Press Esc to close</span>
-      </div>
-      <div class="qa-suggestions" id="qaSuggestions" aria-label="Suggested questions"></div>
-      <div id="answerArea" aria-live="polite"></div>
-    </div>
-  </div>
-</div>
 
 <footer>
   <div class="wrap">
     <div class="footer-grid">
       <div>
         <div class="footer-brand" id="footerBrand">Granshi</div>
-        <p class="footer-tag" id="footerTag">Learn Together · Explore Freely · Grow Together.</p>
+        <p class="footer-desc" id="footerAbout">An independent digital platform by Gopal Prasad Koirala for useful tools, guides and ideas.</p>
+        <a class="footer-email hidden" id="footerEmail" href="/legal/contact"></a>
       </div>
       <div class="footer-col">
         <h4 id="footPoliciesHead">About &amp; Policies</h4>
-        <nav aria-label="About and website policies" id="policyLinksNav">
+        <nav id="policyLinksNav" aria-label="About and policies">
           <a href="/legal/about">About</a>
           <a href="/legal/contact">Contact</a>
           <a href="/legal/privacy">Privacy Policy</a>
@@ -1249,500 +785,604 @@ footer{
           <a href="/legal/copyright">Copyright Policy</a>
         </nav>
       </div>
-      <div class="footer-col" id="footerUsefulBlock">
-        <h4 id="footUseful">Useful Links</h4>
+      <div class="footer-col">
+        <h4 id="footLinksHead">Quick Links</h4>
         <div id="footerUsefulLinks"></div>
       </div>
     </div>
     <div class="foot-bottom">
-      <span id="footerText">© Granshi — Our Digital World</span>
+      <span id="footerCopy">© Granshi — Gopal Prasad Koirala</span>
       <a href="/sitemap" id="footerSitemapLink" style="color:#cbd5e1">Site Directory</a>
     </div>
   </div>
 </footer>
 
-<div class="search-overlay" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
-  <div class="search-dialog" style="max-width:460px">
-    <div class="search-top">
-      <strong id="iosInstallTitle">Add Granshi to Home Screen</strong>
-      <button type="button" class="search-close" id="closeIosInstall">✕ Close</button>
+<div class="overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-labelledby="searchHeading">
+  <div class="dialog">
+    <div class="dialog-top">
+      <strong id="searchHeading">Ask Granshi</strong>
+      <button type="button" class="dialog-close" id="closeSearch">Close</button>
     </div>
-    <div class="search-main">
-      <p id="iosInstallSteps" style="color:var(--ink);font-size:14.5px;margin-bottom:0">
-        1. Tap the <strong>Share</strong> icon in Safari's toolbar.<br>
-        2. Scroll down and select <strong>Add to Home Screen</strong>.
-      </p>
+    <div class="dialog-body">
+      <p id="searchIntro">Answers are pulled strictly from published content on this site.</p>
+      <form class="ask-row" id="askForm">
+        <input id="askInput" type="search" maxlength="240" autocomplete="off" placeholder="Ask a question…">
+        <button type="submit" id="askSubmit">Ask</button>
+      </form>
+      <div class="qa-suggestions" id="qaSuggestions"></div>
+      <div id="answerArea" aria-live="polite"></div>
     </div>
   </div>
 </div>
-<div class="offline-badge hidden" id="offlineBadge">Offline mode — showing saved content</div>
+
+<div class="overlay" id="iosModal" role="dialog" aria-modal="true" aria-labelledby="iosTitle">
+  <div class="dialog" style="max-width:420px">
+    <div class="dialog-top">
+      <strong id="iosTitle">Add to Home Screen</strong>
+      <button type="button" class="dialog-close" id="closeIos">Close</button>
+    </div>
+    <div class="dialog-body">
+      <p id="iosSteps" style="color:var(--ink);margin:0"></p>
+    </div>
+  </div>
+</div>
+
+<div class="offline-badge hidden" id="offlineBadge">Offline mode</div>
+<!--/email_off-->
 
 <script>
-let lang="en",settings={},menus=[],departments=[],latest=[],popular=[],allPages=[],activeDept="all",pageCursor=0,pagesHasMore=false,pagesLoading=false;
+var lang="en",settings={},menus=[],departments=[],popular=[],allPages=[],totalPublished=0,hasMoreServer=false;
+var activeDept="all",filterQuery="",shownCount=12,loadingMore=false,qaLoaded=false,suggestTimer=0,searchTimer=0;
+var PAGE_STEP=12;
+
 try{
   var qp=new URLSearchParams(location.search).get("lang");
   if(qp==="ne"||qp==="en"){lang=qp;localStorage.setItem("granshi_lang",lang);}
-  else{var savedLang=localStorage.getItem("granshi_lang");if(savedLang==="ne"||savedLang==="en")lang=savedLang;}
+  else{var sl=localStorage.getItem("granshi_lang");if(sl==="ne"||sl==="en")lang=sl;}
 }catch(_){}
 
+function $(id){return document.getElementById(id);}
 function t(en,ne){return lang==="ne"&&ne?ne:en;}
-function escText(v){return String(v||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function closeMobileNav(){
-  var nav=document.getElementById("nav"),btn=document.getElementById("hamb");
-  if(nav)nav.classList.remove("open");
-  if(btn)btn.setAttribute("aria-expanded","false");
+function safeUrl(raw){
+  var u=String(raw||"").trim();
+  if(!u)return "#";
+  if(u.indexOf("/")===0&&u.indexOf("//")!==0)return u;
+  if(u.indexOf("#")===0)return u;
+  if(/^https?:\/\//i.test(u)||/^mailto:/i.test(u))return u;
+  return "#";
 }
 function withLang(url){
-  if(!url||url.indexOf("#")===0||/^https?:\/\//i.test(url))return url;
-  return lang==="ne"&&url.indexOf("?")<0?url+"?lang=ne":url;
+  var u=safeUrl(url);
+  if(u==="#"||u.indexOf("#")===0||/^https?:\/\//i.test(u)||/^mailto:/i.test(u))return u;
+  return lang==="ne"&&u.indexOf("?")===-1?u+"?lang=ne":u;
 }
-function deptUrl(d){
-  var base="/dept/"+d.id;
-  if(d.slug)base="/dept/"+encodeURIComponent(d.slug);
-  else if(d.url&&d.url!=="#"&&d.url.indexOf("#")!==0)base=d.url;
-  return withLang(base);
+function el(tag,cls,text){
+  var n=document.createElement(tag);
+  if(cls)n.className=cls;
+  if(text!==undefined&&text!==null)n.textContent=String(text);
+  return n;
 }
-function toggleDepartmentsDrawer(force){
-  var box=document.getElementById("departments"),btn=document.getElementById("heroPrimaryCta");
-  if(!box)return;
-  var show=typeof force==="boolean"?force:box.classList.contains("hidden");
-  box.classList.toggle("hidden",!show);
-  if(btn)btn.setAttribute("aria-expanded",show?"true":"false");
-  if(show)box.scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-function renderNav(){
-  var items=menus.length?menus:[
-    {label_en:"Home",label_ne:"गृहपृष्ठ",url:"/"},
-    {label_en:"Explore",label_ne:"अन्वेषण",url:"#departments"},
-    {label_en:"Library",label_ne:"संग्रह",url:"#library"},
-    {label_en:"About",label_ne:"परिचय",url:"/legal/about"},
-    {label_en:"Contact",label_ne:"सम्पर्क",url:"/legal/contact"}
-  ];
-  document.getElementById("nav").innerHTML=items.slice(0,5).map(function(m){
-    var label=escText(t(m.label_en,m.label_ne));
-    var u=String(m.url||"/").trim();
-    var low=u.toLowerCase();
-    if(low==="#explore"||low==="#departments"||low==="/explore") return '<a href="#departments" data-section="departments">'+label+"</a>";
-    if(low==="#library") return '<a href="#library" data-section="library">'+label+"</a>";
-    if(low==="#about"||low==="/legal/about") return '<a href="'+withLang("/legal/about")+'">'+label+"</a>";
-    if(low==="#contact"||low==="/legal/contact") return '<a href="'+withLang("/legal/contact")+'">'+label+"</a>";
-    return '<a href="'+escText(withLang(u))+'">'+label+"</a>";
-  }).join("");
-  document.querySelectorAll("#nav a").forEach(function(a){
-    a.addEventListener("click",function(e){
-      var sec=a.getAttribute("data-section");
-      if(sec==="departments"){
-        e.preventDefault();
-        toggleDepartmentsDrawer(true);
-      }else if(sec==="library"){
-        e.preventDefault();
-        var el=document.getElementById(sec);
-        if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
-      }
-      closeMobileNav();
-    });
-  });
-}
-function formatShortDate(iso){
+function clear(node){while(node&&node.firstChild)node.removeChild(node.firstChild);}
+function formatDate(iso){
   if(!iso)return "";
   var d=new Date(iso);
   if(isNaN(d.getTime()))return String(iso).slice(0,10);
   try{return d.toLocaleDateString(lang==="ne"?"ne-NP":"en-US",{month:"short",day:"numeric",year:"numeric"});}
   catch(_){return String(iso).slice(0,10);}
 }
-function articleCard(a){
-  var title=lang==="ne"?(a.thumbnail_title_ne||a.title_ne||a.title_en):(a.thumbnail_title_en||a.title_en);
-  var desc=lang==="ne"?(a.thumbnail_summary_ne||a.description_ne||a.description_en):(a.thumbnail_summary_en||a.description_en)||"";
-  var dept=t(a.dept_en,a.dept_ne)||"";
-  var dateStr=formatShortDate(a.updated_at);
-  var metaParts=[];
-  if(dept)metaParts.push(escText(dept));
-  if(dateStr)metaParts.push(escText(dateStr));
-  var img=a.thumbnail_image
-    ?'<img src="'+escText(a.thumbnail_image)+'" alt="'+escText(a.thumbnail_alt||title)+'" loading="lazy" referrerpolicy="no-referrer" style="object-position:'+(a.thumbnail_focal_x??50)+'% '+(a.thumbnail_focal_y??50)+'%">'
-    :'<div class="article-art" aria-hidden="true">'+escText((title||"G").slice(0,1).toUpperCase())+"</div>";
-  return '<a class="article" href="/'+encodeURIComponent(a.slug)+(lang==="ne"?"?lang=ne":"")+'"><div class="article-media">'+img+'</div><div class="article-body">'+
-    (metaParts.length?'<div class="article-meta">'+metaParts.join(' <span aria-hidden="true">·</span> ')+"</div>":"")+
-    "<h3>"+escText(title)+"</h3>"+
-    (desc?"<p>"+escText(desc.slice(0,130))+(desc.length>130?"…":"")+"</p>":"")+
-    '<span class="article-more">'+t("Read →","पढ्नुहोस् →")+"</span></div></a>";
+function closeMobileNav(){
+  var nav=$("nav"),btn=$("hamb");
+  if(nav)nav.classList.remove("open");
+  if(btn)btn.setAttribute("aria-expanded","false");
 }
-function renderDepartments(){
-  var box=document.getElementById("departmentGrid");
-  var counts={};
-  (allPages||[]).forEach(function(p){
-    var key=String(p.department_id||"");
-    if(key)counts[key]=(counts[key]||0)+1;
-  });
-  box.innerHTML=(departments||[]).map(function(d){
-    var cnt=counts[String(d.id)]||0;
-    var countText=cnt===1?t("1 item","१ सामग्री"):t(cnt+" items",cnt+" सामग्री");
-    var visual=d.image
-      ?'<img src="'+escText(d.image)+'" alt="'+escText(t(d.name_en,d.name_ne))+'" loading="lazy" referrerpolicy="no-referrer">'
-      :'<span class="dept-symbol" aria-hidden="true">'+escText(d.icon||"✦")+"</span>";
-    return '<a class="dept-card" href="'+escText(deptUrl(d))+'"><div class="dept-media">'+visual+'</div><div class="dept-body"><h3>'+escText(t(d.name_en,d.name_ne))+'</h3><div class="dept-meta"><span>'+escText(countText)+'</span><span aria-hidden="true">→</span></div></div></a>';
-  }).join("");
-}
-function filteredPages(){
-  if(activeDept==="all")return allPages||[];
-  return (allPages||[]).filter(function(p){return String(p.department_id)===String(activeDept);});
-}
-function renderFilterBar(){
-  var bar=document.getElementById("filterBar");
-  if(!bar)return;
-  if(!allPages.length){bar.innerHTML="";return;}
-  var withPages=new Set(allPages.map(function(p){return String(p.department_id||"");}));
-  var btns=[{id:"all",label:t("All","सबै")}];
-  (departments||[]).forEach(function(d){
-    if(withPages.has(String(d.id)))btns.push({id:String(d.id),label:t(d.name_en,d.name_ne)});
-  });
-  bar.innerHTML=btns.length>1?btns.map(function(b){
-    var cls=String(activeDept)===String(b.id)?"filter-tab active":"filter-tab";
-    return '<button type="button" class="'+cls+'" role="tab" aria-selected="'+(String(activeDept)===String(b.id))+'" data-dept="'+escText(b.id)+'">'+escText(b.label)+"</button>";
-  }).join(""):"";
-  bar.querySelectorAll("button").forEach(function(btn){
-    btn.addEventListener("click",function(){
-      activeDept=btn.getAttribute("data-dept")||"all";
-      renderFilterBar();
-      renderAllPages(true);
+
+function renderNav(){
+  var nav=$("nav");clear(nav);
+  var src=menus.length?menus:[
+    {label_en:"Home",label_ne:"गृहपृष्ठ",url:"/"},
+    {label_en:"Library",label_ne:"संग्रह",url:"#library"},
+    {label_en:"About",label_ne:"परिचय",url:"/legal/about"},
+    {label_en:"Contact",label_ne:"सम्पर्क",url:"/legal/contact"}
+  ];
+  var seen={};
+  src.slice(0,5).forEach(function(m){
+    var raw=String(m.url||"/").trim(),low=raw.toLowerCase();
+    var target=raw;
+    if(low==="#explore"||low==="#departments"||low==="/explore"||low==="#library")target="#library";
+    else if(low==="#about"||low==="/legal/about")target="/legal/about";
+    else if(low==="#contact"||low==="/legal/contact")target="/legal/contact";
+    if(seen[target])return;
+    seen[target]=true;
+    var a=el("a","",t(m.label_en,m.label_ne));
+    a.href=target==="#library"?"#library":withLang(target);
+    a.addEventListener("click",function(e){
+      if(target==="#library"){
+        e.preventDefault();
+        var lib=$("library");
+        if(lib)lib.scrollIntoView({behavior:"smooth",block:"start"});
+      }
+      closeMobileNav();
     });
+    nav.appendChild(a);
   });
 }
-function renderArticles(){
-  var popSec=document.getElementById("popular");
-  var popList=document.getElementById("popularList");
-  if(popular&&popular.length){
-    popSec.style.display="block";
-    popList.innerHTML=popular.slice(0,3).map(articleCard).join("");
+
+function makeCard(p){
+  var title=lang==="ne"?(p.thumbnail_title_ne||p.title_ne||p.title_en):(p.thumbnail_title_en||p.title_en);
+  var desc=lang==="ne"?(p.thumbnail_summary_ne||p.description_ne||p.description_en||""):(p.thumbnail_summary_en||p.description_en||"");
+  var dept=t(p.dept_en,p.dept_ne)||"";
+  var dt=formatDate(p.updated_at);
+  var a=el("a","card");
+  a.href=withLang("/"+encodeURIComponent(p.slug||""));
+
+  var media=el("div","card-media");
+  var fb=el("div","card-fallback",(title||"G").slice(0,1).toUpperCase());
+  fb.setAttribute("aria-hidden","true");
+  if(p.thumbnail_image){
+    var img=document.createElement("img");
+    img.src=safeUrl(p.thumbnail_image);
+    img.alt=p.thumbnail_alt||title||"";
+    img.loading="lazy";
+    img.decoding="async";
+    img.setAttribute("referrerpolicy","no-referrer");
+    var fx=p.thumbnail_focal_x!=null?p.thumbnail_focal_x:50;
+    var fy=p.thumbnail_focal_y!=null?p.thumbnail_focal_y:50;
+    img.style.objectPosition=fx+"% "+fy+"%";
+    img.addEventListener("error",function(){clear(media);media.appendChild(fb);});
+    media.appendChild(img);
   }else{
-    popSec.style.display="none";
-    popList.innerHTML="";
+    media.appendChild(fb);
   }
-  renderFilterBar();
-  renderAllPages(true);
+
+  var body=el("div","card-body");
+  var metaParts=[];
+  if(dept)metaParts.push(dept);
+  if(dt)metaParts.push(dt);
+  if(metaParts.length)body.appendChild(el("div","card-meta",metaParts.join(" · ")));
+  body.appendChild(el("h3","",title||"Untitled"));
+  if(desc){
+    var clipped=desc.length>125?desc.slice(0,125).trim()+"…":desc;
+    body.appendChild(el("p","",clipped));
+  }
+  a.appendChild(media);
+  a.appendChild(body);
+  return a;
 }
-function renderAllPages(reset){
-  var list=document.getElementById("allPagesList");if(!list)return;
-  var pool=filteredPages();
-  var countEl=document.getElementById("libraryCount");
-  if(countEl)countEl.textContent=pool.length?(pool.length+" "+t("published","प्रकाशित")):"";
-  if(reset){pageCursor=0;list.innerHTML="";}
+
+function getActiveDepts(){
+  var countMap={};
+  allPages.forEach(function(p){
+    var k=String(p.department_id||"");
+    if(k)countMap[k]=(countMap[k]||0)+1;
+  });
+  return departments.filter(function(d){
+    var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
+    return c>0;
+  });
+}
+
+function renderFilterBar(){
+  var bar=$("filterBar");clear(bar);
+  var activeList=getActiveDepts();
+  if(!activeList.length){bar.classList.add("hidden");return;}
+  bar.classList.remove("hidden");
+  var tabs=[{id:"all",label:t("All","सबै")}];
+  activeList.forEach(function(d){
+    tabs.push({id:String(d.id),label:t(d.name_en,d.name_ne)});
+  });
+  tabs.forEach(function(tab){
+    var isOn=String(activeDept)===String(tab.id);
+    var b=el("button",isOn?"filter-tab active":"filter-tab",tab.label);
+    b.type="button";
+    b.setAttribute("role","tab");
+    b.setAttribute("aria-selected",isOn?"true":"false");
+    b.addEventListener("click",function(){
+      activeDept=tab.id;
+      shownCount=PAGE_STEP;
+      renderFilterBar();
+      renderContent();
+    });
+    bar.appendChild(b);
+  });
+}
+
+function matchesQuery(p,q){
+  if(!q)return true;
+  var hay=[p.title_en,p.title_ne,p.thumbnail_title_en,p.thumbnail_title_ne,p.description_en,p.description_ne,p.thumbnail_summary_en,p.thumbnail_summary_ne,p.dept_en,p.dept_ne,p.slug].join(" ").toLowerCase();
+  return hay.indexOf(q)!==-1;
+}
+
+function renderContent(){
+  var popSec=$("popularSec"),popGrid=$("popularGrid");
+  var q=filterQuery.trim().toLowerCase();
+  var featuredSlugs={};
+
+  /* Show Featured only when unfiltered so cards never appear twice */
+  var showPop=activeDept==="all"&&!q&&popular.length>0;
+  if(showPop){
+    popSec.classList.remove("hidden");
+    clear(popGrid);
+    popular.slice(0,2).forEach(function(p){
+      featuredSlugs[p.slug]=true;
+      popGrid.appendChild(makeCard(p));
+    });
+  }else{
+    popSec.classList.add("hidden");
+    clear(popGrid);
+  }
+
+  var pool=allPages.filter(function(p){
+    if(showPop&&featuredSlugs[p.slug])return false;
+    if(activeDept!=="all"&&String(p.department_id)!==String(activeDept))return false;
+    return matchesQuery(p,q);
+  });
+
+  var grid=$("pagesGrid");clear(grid);
+  var countEl=$("libraryCount");
+  var countNum=q||activeDept!=="all"?pool.length:(totalPublished||allPages.length);
+  countEl.textContent=countNum?countNum+" "+t(countNum===1?"item":"items","सामग्री"):"";
+
   if(!pool.length){
-    list.innerHTML='<div class="empty-state"><h3>'+t("First publications are on the way","पहिला सामग्रीहरू तयार हुँदैछन्")+'</h3><p>'+t("Explore the departments or reach out directly via our Contact page.","विभागहरू हेर्नुहोस् वा सम्पर्क पेजबाट सिधै सन्देश पठाउनुहोस्।")+'</p><a class="cta-secondary" href="'+withLang("/legal/contact")+'">'+t("Send a Message","सन्देश पठाउनुहोस्")+"</a></div>";
-    var moreEmpty=document.getElementById("loadMorePages");
-    if(moreEmpty)moreEmpty.style.display="none";
+    var empty=el("div","empty-state");
+    if(q){
+      empty.appendChild(el("h3","",t("No matching items on this page","यो सूचीमा मिल्दो सामग्री भेटिएन")));
+      empty.appendChild(el("p","",t("Try another keyword or ask Granshi to search the full site.","अर्को शब्द खोज्नुहोस् वा पूरै साइटमा प्रश्न सोध्नुहोस्।")));
+      var askBtn=el("button","btn-secondary",t("Ask Granshi","Granshi मा खोज्नुहोस्"));
+      askBtn.type="button";
+      askBtn.addEventListener("click",function(){openSearch(filterQuery);});
+      empty.appendChild(askBtn);
+    }else{
+      empty.appendChild(el("h3","",t("New publications are on the way","नयाँ सामग्रीहरू तयार हुँदैछन्")));
+      empty.appendChild(el("p","",t("Check back soon or reach out via our Contact page.","केही समयपछि हेर्नुहोस् वा सम्पर्क पेजबाट सन्देश पठाउनुहोस्।")));
+      var cl=el("a","btn-secondary",t("Contact","सम्पर्क"));
+      cl.href=withLang("/legal/contact");
+      empty.appendChild(cl);
+    }
+    grid.appendChild(empty);
+    $("loadMoreBtn").classList.add("hidden");
     return;
   }
-  var next=pool.slice(pageCursor,pageCursor+8);
-  list.insertAdjacentHTML("beforeend",next.map(articleCard).join(""));
-  pageCursor+=next.length;
-  var more=document.getElementById("loadMorePages");
-  if(more)more.style.display=(pageCursor<pool.length||(activeDept==="all"&&pagesHasMore))?"inline-flex":"none";
+
+  pool.slice(0,shownCount).forEach(function(p){grid.appendChild(makeCard(p));});
+  var canMore=pool.length>shownCount||(activeDept==="all"&&!q&&hasMoreServer);
+  $("loadMoreBtn").classList.toggle("hidden",!canMore);
+  $("loadMoreBtn").textContent=t("Load more","थप हेर्नुहोस्");
 }
-async function loadMorePages(){
-  if(pagesLoading)return;
-  var pool=filteredPages();
-  if(pageCursor>=pool.length&&activeDept==="all"&&pagesHasMore){
-    pagesLoading=true;var btn=document.getElementById("loadMorePages");btn.disabled=true;btn.textContent=t("Loading…","लोड हुँदैछ…");
-    try{
-      var r=await fetch("/api/pages?offset="+allPages.length+"&limit=60");
-      if(!r.ok)throw new Error("Could not load more pages");
-      var d=await r.json();allPages=allPages.concat(d.pages||[]);pagesHasMore=!!d.hasMore;
-    }catch(e){btn.textContent=t("Try again","फेरि प्रयास गर्नुहोस्");btn.disabled=false;pagesLoading=false;return;}
-    pagesLoading=false;btn.disabled=false;btn.textContent=t("Load more","थप हेर्नुहोस्");
+
+function loadMore(){
+  if(loadingMore)return;
+  var q=filterQuery.trim().toLowerCase();
+  var localMatch=allPages.filter(function(p){
+    return (activeDept==="all"||String(p.department_id)===String(activeDept))&&matchesQuery(p,q);
+  });
+  if(localMatch.length>shownCount){
+    shownCount+=PAGE_STEP;
+    renderContent();
+    return;
   }
-  renderAllPages(false);
-}
-function renderUsefulLinks(){
-  var items=[];try{items=JSON.parse(settings.useful_links||"[]");if(!Array.isArray(items))items=[];}catch(e){items=[];}
-  var box=document.getElementById("footerUsefulLinks");
-  var head=document.getElementById("footUseful");
-  if(!box)return;
-  var html=items.filter(function(x){return x&&x.title&&x.url;}).map(function(x){
-    var url=String(x.url||"").trim();
-    if(!(url.indexOf("https://")===0||url.indexOf("http://")===0))return "";
-    return '<a href="'+escText(url)+'" target="_blank" rel="noopener noreferrer">'+escText(x.title)+"</a>"+
-      (x.description?'<span class="useful-desc">'+escText(x.description)+"</span>":"");
-  }).join("");
-  if(html){
-    if(head)head.textContent=t("Useful Links","उपयोगी लिंकहरू");
-    box.innerHTML=html;
-  }else{
-    if(head)head.textContent=t("Quick Access","द्रुत पहुँच");
-    box.innerHTML='<a href="#departments" data-open-dept="1">'+t("Departments","विभागहरू")+'</a><a href="#library">'+t("Publications","प्रकाशित सामग्री")+'</a><a href="'+withLang("/legal/contact")+'">'+t("Contact","सम्पर्क")+'</a><a href="/admin">'+t("Admin Sign In","Admin लगइन")+"</a>";
-    box.querySelectorAll("[data-open-dept]").forEach(function(el){
-      el.addEventListener("click",function(e){e.preventDefault();toggleDepartmentsDrawer(true);});
+  if(!hasMoreServer)return;
+  loadingMore=true;
+  var btn=$("loadMoreBtn");
+  btn.disabled=true;
+  btn.textContent=t("Loading…","लोड हुँदैछ…");
+  fetch("/api/pages?offset="+allPages.length+"&limit=24")
+    .then(function(r){if(!r.ok)throw new Error("Load error");return r.json();})
+    .then(function(d){
+      var more=d.pages||[];
+      allPages=allPages.concat(more);
+      hasMoreServer=!!d.hasMore;
+      shownCount+=PAGE_STEP;
+      renderFilterBar();
+      renderContent();
+    })
+    .catch(function(){
+      btn.textContent=t("Try again","फेरि प्रयास गर्नुहोस्");
+    })
+    .finally(function(){
+      loadingMore=false;
+      btn.disabled=false;
     });
-  }
 }
-function renderExploreLists(){
-  renderUsefulLinks();
-}
-function applyTexts(){
-  document.documentElement.lang=lang;
-  document.getElementById("lang").textContent=lang==="en"?"नेपाली":"English";
-  var shortBrand=String(settings.brand_name||"Granshi").split("—")[0].trim()||"Granshi";
-  document.getElementById("brandWordmark").textContent=shortBrand;
-  document.querySelector(".brand-mark").textContent=shortBrand.slice(0,1).toUpperCase();
-  document.getElementById("footerBrand").textContent=shortBrand;
 
-  var ht=settings.hero_title_en||"Explore Our Digital World.";
-  document.getElementById("heroTitle").innerHTML=lang==="en"
-    ?escText(ht).replace(/Digital World\.?/,"<span>Digital World.</span>")
-    :escText(settings.hero_title_ne||ht);
-  document.getElementById("heroKicker").textContent=settings.tagline||t("Learn Together · Explore Freely · Grow Together","सँगै सिकौँ · स्वतन्त्र खोजौँ · सँगै बढौँ");
-  document.getElementById("heroDesc").textContent=t(
-    settings.hero_desc_en||"Knowledge, learning, practical tools and personal projects — thoughtfully organized in one place.",
-    settings.hero_desc_ne||"ज्ञान, सिकाइ, उपयोगी डिजिटल उपकरण र व्यक्तिगत परियोजनाहरू — सबै एउटै व्यवस्थित स्थानमा।"
+function renderFooter(){
+  var brand=String(settings.brand_name||"Granshi").split("—")[0].trim()||"Granshi";
+  $("footerBrand").textContent=brand;
+  $("footerAbout").textContent=t(
+    settings.about_en||"An independent platform by Gopal Prasad Koirala for useful digital tools, guides and ideas.",
+    settings.about_ne||"गोपाल प्रसाद कोइरालाद्वारा उपयोगी डिजिटल उपकरण, गाइड र विचार साझा गर्न सञ्चालित स्वतन्त्र प्लेटफर्म।"
   );
-  document.getElementById("heroPrimaryCta").textContent=t("Explore Departments ▾","विभागहरू हेर्नुहोस् ▾");
-  var hsc=document.getElementById("heroSecondaryCta");
-  hsc.textContent=t("Get in Touch","सम्पर्क गर्नुहोस्");
-  hsc.href=withLang("/legal/contact");
-  document.getElementById("searchBtnLabel").textContent=t("Ask / Search","खोज / प्रश्न");
-  var instBtn=document.getElementById("installAppBtn");
-  if(instBtn)instBtn.textContent=t("＋ Install App","＋ App थप्नुहोस्");
-
-  var heroImg=document.getElementById("heroMediaImg");
-  if(heroImg&&settings.hero_image&&heroImg.getAttribute("src")!==settings.hero_image){
-    heroImg.src=settings.hero_image;
+  var emailEl=$("footerEmail");
+  var em=String(settings.contact_email||"").trim();
+  if(em&&em.indexOf(".")!==-1){
+    emailEl.textContent=em;
+    emailEl.href="mailto:"+em;
+    emailEl.classList.remove("hidden");
+  }else{
+    emailEl.classList.add("hidden");
   }
-  document.getElementById("heroCaptionSub").textContent=t("Personal Digital Studio","व्यक्तिगत डिजिटल प्लेटफर्म");
-
-  document.getElementById("statPagesLabel").textContent=t("Published Pages","प्रकाशित पेज");
-  document.getElementById("statPagesVal").textContent=String((allPages||[]).length);
-  document.getElementById("statDeptsLabel").textContent=t("Departments","विभागहरू");
-  document.getElementById("statDeptsVal").textContent=String((departments||[]).length);
-  document.getElementById("statLangLabel").textContent=t("Bilingual Reading","द्विभाषी पठन");
-  document.getElementById("statContactLabel").textContent=t("Direct Correspondence","सीधा सम्पर्क");
-  var scl=document.getElementById("statContactLink");
-  if(scl)scl.href=withLang("/legal/contact");
-
-  document.getElementById("deptKicker").textContent=t("Explore by Topic","विषयअनुसार");
-  document.getElementById("deptHead").textContent=t("Departments","विभागहरू");
-  document.getElementById("closeDeptDrawer").textContent=t("✕ Close","✕ बन्द");
-  document.getElementById("popularKicker").textContent=t("Editor's Selection","प्रमुख छनोट");
-  document.getElementById("popularHead").textContent=t("Featured & Popular","प्रमुख र लोकप्रिय");
-  document.getElementById("libraryKicker").textContent=t("Archive","संग्रह");
-  document.getElementById("libraryHead").textContent=t("Latest Publications & Tools","नयाँ लेख तथा उपकरणहरू");
-
-  document.getElementById("aboutKicker").textContent=t("Personal Note","व्यक्तिगत परिचय");
-  document.getElementById("aboutHeadLabel").textContent=t("About This Website","यस वेबसाइटको बारेमा");
-  document.getElementById("aboutText").textContent=t(
-    settings.about_en||"Granshi is an independently run personal platform by Gopal Prasad Koirala for sharing clear knowledge, practical learning guides, small digital tools and creative work.",
-    settings.about_ne||"Granshi गोपाल प्रसाद कोइरालाद्वारा स्पष्ट ज्ञान, उपयोगी सिकाइ सामग्री, साना डिजिटल उपकरण र सिर्जनात्मक काम साझा गर्न सञ्चालन गरिएको स्वतन्त्र व्यक्तिगत वेबसाइट हो।"
-  );
-  var arm=document.getElementById("aboutReadMore");
-  arm.textContent=t("Read full profile & mission →","पूरा परिचय र उद्देश्य पढ्नुहोस् →");
-  arm.href=withLang("/legal/about");
-  document.getElementById("aboutBrowseDept").textContent=t("All departments","सबै विभागहरू");
-  var acl=document.getElementById("aboutContactLink");
-  if(acl){acl.textContent=t("Contact & Feedback →","सम्पर्क तथा सुझाव →");acl.href=withLang("/legal/contact");}
-
-  document.getElementById("searchTopLabel").textContent=t("Granshi Knowledge Search","Granshi ज्ञान खोज");
-  document.getElementById("searchHeading").textContent=t("Ask Granshi about this website","Granshi वेबसाइटबारे प्रश्न सोध्नुहोस्");
-  document.getElementById("searchIntro").textContent=t(
-    "Answers are drawn strictly from published content on Gopal Prasad Koirala's Granshi website.",
-    "उत्तरहरू गोपाल प्रसाद कोइरालाको Granshi वेबसाइटमा प्रकाशित सामग्रीबाट मात्र तयार गरिन्छ।"
-  );
-  document.getElementById("askInput").placeholder=t("Ask a question or type a keyword…","प्रश्न वा खोजशब्द टाइप गर्नुहोस्…");
-  document.getElementById("askSubmit").textContent=t("Ask Granshi","Granshi लाई सोध्नुहोस्");
-  document.getElementById("searchStatus").textContent=t("Suggested questions update as you type · Esc to close","टाइप गर्दा मिल्दा प्रश्नहरू आफैँ आउँछन् · Esc ले बन्द हुन्छ");
-
-  document.getElementById("footPoliciesHead").textContent=t("About & Policies","बारेमा तथा नीतिहरू");
+  $("footPoliciesHead").textContent=t("About & Policies","परिचय तथा नीतिहरू");
   document.querySelectorAll("#policyLinksNav a").forEach(function(a){
     var base=a.getAttribute("href").split("?")[0];
     a.setAttribute("href",withLang(base));
   });
-  document.getElementById("footerText").textContent=settings.footer_text||"© Granshi — Gopal Prasad Koirala";
-  document.getElementById("footerTag").textContent=settings.tagline||"Learn Together · Explore Freely · Grow Together.";
-  var fsm=document.getElementById("footerSitemapLink");
-  if(fsm){fsm.textContent=t("Site Directory","साइट नक्सा (Sitemap)");fsm.href=withLang("/sitemap");}
+  var linksBox=$("footerUsefulLinks");clear(linksBox);
+  var items=[];
+  try{items=JSON.parse(settings.useful_links||"[]");if(!Array.isArray(items))items=[];}catch(_){items=[];}
+  var valid=items.filter(function(x){return x&&x.title&&/^https?:\/\//i.test(String(x.url||""));});
+  if(valid.length){
+    $("footLinksHead").textContent=t("Useful Links","उपयोगी लिङ्कहरू");
+    valid.forEach(function(x){
+      var a=el("a","",x.title);
+      a.href=safeUrl(x.url);
+      a.target="_blank";
+      a.rel="noopener noreferrer";
+      linksBox.appendChild(a);
+      if(x.description)linksBox.appendChild(el("span","useful-desc",x.description));
+    });
+  }else{
+    $("footLinksHead").textContent=t("Quick Links","द्रुत लिङ्क");
+    var active=getActiveDepts().slice(0,4);
+    active.forEach(function(d){
+      var a=el("a","",t(d.name_en,d.name_ne));
+      a.href=withLang(d.slug?"/dept/"+encodeURIComponent(d.slug):"#library");
+      linksBox.appendChild(a);
+    });
+    var sm=el("a","",t("Site Directory","साइट नक्सा"));
+    sm.href=withLang("/sitemap");
+    linksBox.appendChild(sm);
+  }
+  $("footerCopy").textContent=settings.footer_text||"© Granshi — Gopal Prasad Koirala";
+  var fsm=$("footerSitemapLink");
+  fsm.textContent=t("Site Directory","साइट नक्सा");
+  fsm.href=withLang("/sitemap");
+}
 
-  var iosT=document.getElementById("iosInstallTitle");
-  var iosS=document.getElementById("iosInstallSteps");
-  var offB=document.getElementById("offlineBadge");
-  if(iosT)iosT.textContent=t("Add Granshi to Home Screen","Home Screen मा Granshi थप्नुहोस्");
-  if(iosS)iosS.innerHTML=lang==="ne"
-    ?'1. Safari को तल वा माथि रहेको <strong>Share</strong> आइकनमा थिच्नुहोस्।<br>2. तल स्क्रोल गरी <strong>Add to Home Screen</strong> छान्नुहोस्।'
-    :'1. Tap the <strong>Share</strong> icon in Safari\'s toolbar.<br>2. Scroll down and select <strong>Add to Home Screen</strong>.';
-  if(offB)offB.textContent=t("Offline mode — showing saved content","अफलाइन मोड — सुरक्षित सामग्री देखाइँदैछ");
-
+function applyTexts(){
+  document.documentElement.lang=lang;
+  $("langBtn").textContent=lang==="en"?"नेपाली":"English";
+  var shortBrand=String(settings.brand_name||"Granshi").split("—")[0].trim()||"Granshi";
+  $("brandWordmark").textContent=shortBrand;
+  $("brandMark").textContent=shortBrand.slice(0,1).toUpperCase();
   if(settings.brand_name)document.title=settings.brand_name;
   if(settings.primary_color)document.documentElement.style.setProperty("--navy",settings.primary_color);
   if(settings.accent_color)document.documentElement.style.setProperty("--gold",settings.accent_color);
-  renderDepartments();
+
+  $("heroKicker").textContent=settings.tagline||t("Learn · Build · Share","सिक्नुहोस् · बनाउनुहोस् · साझा गर्नुहोस्");
+  $("heroTitle").textContent=t(
+    settings.hero_title_en||"Practical tools & guides in one place.",
+    settings.hero_title_ne||"उपयोगी डिजिटल उपकरण र गाइड एउटै ठाउँमा।"
+  );
+  $("heroDesc").textContent=t(
+    settings.hero_desc_en||"Clean, fast digital utilities, learning notes and everyday resources by Gopal Koirala.",
+    settings.hero_desc_ne||"गोपाल कोइरालाद्वारा तयार गरिएका सरल, छिटो डिजिटल उपकरण र उपयोगी सामग्रीहरू।"
+  );
+  $("quickFilter").placeholder=t("Search tools or articles… (/)","टुल वा लेख खोज्नुहोस्… (/)");
+  $("heroAskBtn").textContent=t("Ask","सोध्नुहोस्");
+  $("popularHead").textContent=t("Featured","प्रमुख");
+  $("libraryHead").textContent=t("Tools & Publications","उपकरण तथा सामग्री");
+  $("searchHeading").textContent=t("Ask Granshi","Granshi लाई सोध्नुहोस्");
+  $("closeSearch").textContent=t("Close","बन्द");
+  $("searchIntro").textContent=t("Answers are drawn strictly from content published on this site.","उत्तरहरू यही वेबसाइटमा प्रकाशित सामग्रीबाट मात्र तयार गरिन्छ।");
+  $("askInput").placeholder=t("Ask a question…","प्रश्न टाइप गर्नुहोस्…");
+  $("askSubmit").textContent=t("Ask","सोध्नुहोस्");
+  $("installAppBtn").textContent=t("+ App","+ App");
+  $("offlineBadge").textContent=t("Offline mode — saved content","अफलाइन मोड — सुरक्षित सामग्री");
+  $("iosTitle").textContent=t("Add to Home Screen","Home Screen मा थप्नुहोस्");
+  $("iosSteps").textContent=t(
+    "1. Tap Share in Safari toolbar. 2. Choose Add to Home Screen.",
+    "१. Safari को Share आइकनमा थिच्नुहोस्। २. Add to Home Screen छान्नुहोस्।"
+  );
+  $("closeIos").textContent=t("Close","बन्द");
+
   renderNav();
-  renderArticles();
-  renderExploreLists();
+  renderFilterBar();
+  renderContent();
+  renderFooter();
 }
-async function loadQaSuggestions(q){
-  var box=document.getElementById("qaSuggestions");
-  if(!box)return;
-  try{
-    var r=await fetch("/api/qa/suggest?q="+encodeURIComponent(q||""));
-    if(!r.ok)return;
-    var d=await r.json();
-    var list=d.suggestions||[];
-    if(!list.length){box.innerHTML="";return;}
-    box.innerHTML=list.map(function(item){
-      return '<button type="button" class="qa-chip" data-q="'+escText(item.question)+'">'+escText(item.question)+"</button>";
-    }).join("");
-    box.querySelectorAll(".qa-chip").forEach(function(btn){
-      btn.addEventListener("click",function(){
-        var val=btn.getAttribute("data-q")||"";
-        document.getElementById("askInput").value=val;
-        document.getElementById("askForm").requestSubmit();
+
+function loadQaSuggestions(q){
+  var box=$("qaSuggestions");
+  fetch("/api/qa/suggest?q="+encodeURIComponent(q||""))
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(d){
+      if(!d)return;
+      clear(box);
+      (d.suggestions||[]).forEach(function(item){
+        var b=el("button","qa-chip",item.question);
+        b.type="button";
+        b.addEventListener("click",function(){
+          $("askInput").value=item.question;
+          runAsk(item.question);
+        });
+        box.appendChild(b);
       });
-    });
-  }catch(_){}
+    }).catch(function(){});
 }
-function openSearch(){
-  document.getElementById("searchOverlay").classList.add("open");
+
+function openSearch(prefill){
+  $("searchOverlay").classList.add("open");
   document.body.style.overflow="hidden";
-  var q=document.getElementById("askInput").value.trim();
-  loadQaSuggestions(q);
-  setTimeout(function(){document.getElementById("askInput").focus();},60);
+  if(typeof prefill==="string"&&prefill.trim()){
+    $("askInput").value=prefill.trim();
+    runAsk(prefill.trim());
+  }
+  if(!qaLoaded||$("askInput").value.trim()){
+    qaLoaded=true;
+    loadQaSuggestions($("askInput").value.trim());
+  }
+  setTimeout(function(){$("askInput").focus();},40);
 }
 function closeSearch(){
-  document.getElementById("searchOverlay").classList.remove("open");
+  $("searchOverlay").classList.remove("open");
   document.body.style.overflow="";
 }
-document.getElementById("openSearch").onclick=openSearch;
-document.getElementById("closeSearch").onclick=closeSearch;
-document.getElementById("heroPrimaryCta").onclick=function(){toggleDepartmentsDrawer();};
-document.getElementById("closeDeptDrawer").onclick=function(){toggleDepartmentsDrawer(false);};
-document.getElementById("aboutBrowseDept").addEventListener("click",function(e){
-  e.preventDefault();
-  toggleDepartmentsDrawer(true);
-});
-document.getElementById("searchOverlay").addEventListener("click",function(e){
-  if(e.target===this)closeSearch();
-});
-document.getElementById("askForm").onsubmit=async function(e){
-  e.preventDefault();
-  var q=document.getElementById("askInput").value.trim(),area=document.getElementById("answerArea"),btn=document.getElementById("askSubmit");
+
+function runAsk(raw){
+  var q=String(raw||"").trim(),area=$("answerArea"),btn=$("askSubmit");
   if(q.length<2)return;
-  btn.disabled=true;btn.textContent=t("Thinking…","खोजिँदैछ…");
-  area.innerHTML='<div class="answer-box">'+t("Searching Granshi knowledge archive…","Granshi ज्ञान भण्डार खोजिँदैछ…")+"</div>";
-  try{
-    var response=await fetch("/api/search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:q,lang:lang})});
-    var data=await response.json();if(!response.ok)throw new Error(data.error||"Search failed");
-    var html="";
-    if(data.grounded&&data.answer){
-      html+='<div class="answer-box"><b>'+t("Granshi Answer","Granshi को उत्तर")+'</b><div class="answer-text">'+escText(data.answer)+'</div>'+
-        '<div class="answer-disclaimer">'+escText(data.disclaimer||"")+"</div></div>";
-      if(data.matched_questions&&data.matched_questions.length>1){
-        html+='<div class="related-qa">'+data.matched_questions.slice(1,4).map(function(m){
-          return "<details><summary>"+escText(m.question)+"</summary><p>"+escText(m.answer)+"</p></details>";
-        }).join("")+"</div>";
+  btn.disabled=true;btn.textContent=t("Searching…","खोजिँदैछ…");
+  clear(area);
+  area.appendChild(el("div","answer-box",t("Searching published archive…","प्रकाशित सामग्री खोजिँदैछ…")));
+  fetch("/api/search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:q,lang:lang})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Search failed");return d;});})
+    .then(function(data){
+      clear(area);
+      var box=el("div","answer-box");
+      if(data.grounded&&data.answer){
+        box.appendChild(el("strong","",t("Answer","उत्तर")));
+        box.appendChild(el("div","answer-text",data.answer));
+      }else{
+        box.appendChild(el("strong","",t("Not found on Granshi","वेबसाइटमा फेला परेन")));
+        box.appendChild(el("div","answer-text",data.message||t("No matching published answer found.","प्रकाशित सामग्रीमा मिल्दो उत्तर भेटिएन।")));
       }
-    }else{
-      html+='<div class="answer-box"><b>'+t("Not found on Granshi","वेबसाइटमा फेला परेन")+'</b><div class="answer-text">'+escText(data.message||t("No matching published answer was found.","प्रकाशित सामग्रीमा मिल्दो उत्तर भेटिएन।"))+"</div>"+
-        (data.disclaimer?'<div class="answer-disclaimer">'+escText(data.disclaimer)+"</div>":"")+"</div>";
-    }
-    if(data.results&&data.results.length){
-      html+='<div class="search-sources"><b>'+t("Published Sources","प्रकाशित स्रोतहरू")+"</b>"+data.results.map(function(x){
-        var imgTag=x.image?'<img src="'+escText(x.image)+'" alt="" referrerpolicy="no-referrer">':'<img src="/granshi-brand.webp" alt="" referrerpolicy="no-referrer">';
-        return '<a class="search-source" href="'+escText(withLang(x.url))+'">'+imgTag+"<span><b>"+escText(lang==="ne"?(x.title_ne||x.title):x.title)+"</b><small>"+escText(lang==="ne"?(x.summary_ne||x.summary||""):(x.summary||""))+"</small></span></a>";
-      }).join("")+"</div>";
-    }
-    var extGoogle=data.external_ai_url||("https://www.google.com/search?udm=50&q="+encodeURIComponent(q));
-    var extGemini=data.external_gemini_url||"https://gemini.google.com/app";
-    html+='<div class="handoff-bar"><span>'+t("Want broader or deeper information? Ask an open AI with your question copied automatically:","अझ विस्तृत वा बाह्य जानकारी चाहिन्छ? तपाईंको प्रश्नसहित बाह्य AI मा जानुहोस्:")+'</span><div class="handoff-actions">'+
-      '<a class="ext-ai-btn" id="extGoogleAi" href="'+escText(extGoogle)+'" target="_blank" rel="noopener noreferrer" data-copy-q="'+escText(q)+'">'+t("Ask Google AI ↗","Google AI मा सोध्नुहोस् ↗")+"</a>"+
-      '<a class="ext-ai-btn secondary" id="extGeminiAi" href="'+escText(extGemini)+'" target="_blank" rel="noopener noreferrer" data-copy-q="'+escText(q)+'">'+t("Copy & Open Gemini ↗","प्रश्न Copy गरी Gemini खोल्नुहोस् ↗")+"</a>"+
-      "</div></div>";
-    area.innerHTML=html;
-    area.querySelectorAll("[data-copy-q]").forEach(function(link){
-      link.addEventListener("click",function(){
-        var text=link.getAttribute("data-copy-q")||q;
-        if(navigator.clipboard&&navigator.clipboard.writeText){
-          navigator.clipboard.writeText(text).catch(function(){});
-        }
+      if(data.disclaimer)box.appendChild(el("div","answer-note",data.disclaimer));
+      area.appendChild(box);
+
+      if(data.matched_questions&&data.matched_questions.length>1){
+        var rel=el("div","related-qa");
+        data.matched_questions.slice(1,4).forEach(function(m){
+          var det=document.createElement("details");
+          det.appendChild(el("summary","",m.question));
+          det.appendChild(el("p","",m.answer));
+          rel.appendChild(det);
+        });
+        area.appendChild(rel);
+      }
+      if(data.results&&data.results.length){
+        var srcs=el("div","search-sources");
+        srcs.appendChild(el("strong","",t("Related Sources","सम्बन्धित स्रोतहरू")));
+        data.results.forEach(function(x){
+          var a=el("a","search-source");
+          a.href=withLang(x.url);
+          if(x.image){
+            var im=document.createElement("img");
+            im.src=safeUrl(x.image);
+            im.alt="";
+            im.loading="lazy";
+            im.setAttribute("referrerpolicy","no-referrer");
+            a.appendChild(im);
+          }
+          var sp=document.createElement("span");
+          sp.appendChild(el("b","",lang==="ne"?(x.title_ne||x.title):x.title));
+          var sm=lang==="ne"?(x.summary_ne||x.summary||""):(x.summary||"");
+          if(sm)sp.appendChild(el("small","",sm));
+          a.appendChild(sp);
+          srcs.appendChild(a);
+        });
+        area.appendChild(srcs);
+      }
+      var hand=el("div","handoff-bar");
+      hand.appendChild(el("span","",t("Need broader info? Open an external AI:","अझ विस्तृत जानकारी चाहिन्छ? बाह्य AI मा जानुहोस्:")));
+      var acts=el("div","handoff-actions");
+      var g=el("a","ext-btn",t("Google AI ↗","Google AI ↗"));
+      g.href=safeUrl(data.external_ai_url||("https://www.google.com/search?udm=50&q="+encodeURIComponent(q)));
+      g.target="_blank";g.rel="noopener noreferrer";
+      var gem=el("a","ext-btn alt",t("Copy & Gemini ↗","Copy र Gemini ↗"));
+      gem.href=safeUrl(data.external_gemini_url||"https://gemini.google.com/app");
+      gem.target="_blank";gem.rel="noopener noreferrer";
+      gem.addEventListener("click",function(){
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(q).catch(function(){});
       });
-    });
-  }catch(err){area.innerHTML='<div class="answer-box">'+escText(err.message)+"</div>";}
-  finally{btn.disabled=false;btn.textContent=t("Ask Granshi","Granshi लाई सोध्नुहोस्");}
-};
-var suggestTimer=0;
-document.getElementById("askInput").addEventListener("input",function(){
+      acts.appendChild(g);acts.appendChild(gem);
+      hand.appendChild(acts);
+      area.appendChild(hand);
+    })
+    .catch(function(err){
+      clear(area);
+      area.appendChild(el("div","answer-box",err.message||"Error"));
+    })
+    .finally(function(){btn.disabled=false;btn.textContent=t("Ask","सोध्नुहोस्");});
+}
+
+$("heroSearchForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  openSearch($("quickFilter").value);
+});
+$("quickFilter").addEventListener("input",function(){
+  var val=this.value;
+  $("clearFilterBtn").classList.toggle("hidden",!val);
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(function(){
+    filterQuery=val;
+    shownCount=PAGE_STEP;
+    renderContent();
+  },120);
+});
+$("clearFilterBtn").addEventListener("click",function(){
+  $("quickFilter").value="";
+  filterQuery="";
+  this.classList.add("hidden");
+  renderContent();
+  $("quickFilter").focus();
+});
+$("askForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  runAsk($("askInput").value);
+});
+$("askInput").addEventListener("input",function(){
+  var val=this.value.trim();
   clearTimeout(suggestTimer);
-  var value=this.value.trim();
-  suggestTimer=setTimeout(function(){loadQaSuggestions(value);},180);
+  suggestTimer=setTimeout(function(){loadQaSuggestions(val);},200);
 });
-document.addEventListener("keydown",function(e){
-  if(e.key==="Escape"){closeSearch();closeMobileNav();toggleDepartmentsDrawer(false);}
-  if(e.key==="/"&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){
-    e.preventDefault();openSearch();
-  }
-});
-document.getElementById("lang").onclick=function(){
+$("closeSearch").addEventListener("click",closeSearch);
+$("searchOverlay").addEventListener("click",function(e){if(e.target===this)closeSearch();});
+$("loadMoreBtn").addEventListener("click",loadMore);
+$("langBtn").addEventListener("click",function(){
   lang=lang==="en"?"ne":"en";
   try{localStorage.setItem("granshi_lang",lang);}catch(_){}
   applyTexts();
-};
-document.getElementById("hamb").onclick=function(){
-  var nav=document.getElementById("nav"),open=nav.classList.toggle("open");
-  this.setAttribute("aria-expanded",open?"true":"false");
-};
-document.getElementById("heroMediaImg").addEventListener("error",function(){
-  var box=document.getElementById("heroMediaBox");
-  if(box)box.innerHTML='<div class="hero-media-fallback">Granshi · Digital Archive</div>';
 });
-document.getElementById("loadMorePages").onclick=loadMorePages;
-
-/* PWA Service Worker, Install Prompt & Offline Indicator */
-(function initPwa(){
-  if("serviceWorker" in navigator){
-    navigator.serviceWorker.register("/sw.js").catch(function(){});
+$("hamb").addEventListener("click",function(){
+  var open=$("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded",open?"true":"false");
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){closeSearch();closeMobileNav();$("iosModal").classList.remove("open");}
+  if(e.key==="/"&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){
+    e.preventDefault();$("quickFilter").focus();
   }
-  var offBadge=document.getElementById("offlineBadge");
-  function syncOnline(){if(offBadge)offBadge.classList.toggle("hidden",navigator.onLine!==false);}
-  window.addEventListener("online",syncOnline);
-  window.addEventListener("offline",syncOnline);
-  syncOnline();
+});
 
-  var isStandalone=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;
-  var installBtn=document.getElementById("installAppBtn");
-  var iosModal=document.getElementById("iosInstallModal");
-  var closeIos=document.getElementById("closeIosInstall");
-  if(closeIos&&iosModal)closeIos.onclick=function(){iosModal.classList.remove("open");};
-  if(iosModal)iosModal.addEventListener("click",function(e){if(e.target===iosModal)iosModal.classList.remove("open");});
-  if(isStandalone||!installBtn)return;
+(function initPwa(){
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
+  var off=$("offlineBadge");
+  function syncNet(){if(off)off.classList.toggle("hidden",navigator.onLine!==false);}
+  window.addEventListener("online",syncNet);
+  window.addEventListener("offline",syncNet);
+  syncNet();
 
-  var deferredPrompt=null;
+  var standalone=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;
+  var btn=$("installAppBtn"),modal=$("iosModal");
+  $("closeIos").addEventListener("click",function(){modal.classList.remove("open");});
+  modal.addEventListener("click",function(e){if(e.target===modal)modal.classList.remove("open");});
+  if(standalone||!btn)return;
+  var deferred=null;
   var isIos=/iphone|ipad|ipod/i.test(navigator.userAgent||"")||(/macintosh/i.test(navigator.userAgent||"")&&"ontouchend" in document);
-  if(isIos)installBtn.classList.remove("hidden");
-
-  window.addEventListener("beforeinstallprompt",function(e){
-    e.preventDefault();
-    deferredPrompt=e;
-    installBtn.classList.remove("hidden");
-  });
-  window.addEventListener("appinstalled",function(){
-    deferredPrompt=null;
-    installBtn.classList.add("hidden");
-  });
-  installBtn.addEventListener("click",function(){
-    if(deferredPrompt){
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(function(choice){
-        if(choice&&choice.outcome==="accepted")installBtn.classList.add("hidden");
-        deferredPrompt=null;
-      }).catch(function(){});
-    }else if(isIos&&iosModal){
-      iosModal.classList.add("open");
-    }
+  if(isIos)btn.classList.remove("hidden");
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;btn.classList.remove("hidden");});
+  window.addEventListener("appinstalled",function(){deferred=null;btn.classList.add("hidden");});
+  btn.addEventListener("click",function(){
+    if(deferred){
+      deferred.prompt();
+      deferred.userChoice.then(function(c){if(c&&c.outcome==="accepted")btn.classList.add("hidden");deferred=null;}).catch(function(){});
+    }else if(isIos){modal.classList.add("open");}
   });
 })();
 
-fetch("/api/public").then(function(r){return r.ok?r.json():null;}).then(function(d){
-  if(!d)return;
-  settings=d.settings||{};menus=d.menus||[];departments=d.departments||[];
-  latest=d.latest||[];popular=d.popular||[];allPages=d.pages||[];pagesHasMore=allPages.length>=300;
-  applyTexts();
-}).catch(function(){applyTexts();});
+fetch("/api/public")
+  .then(function(r){return r.ok?r.json():null;})
+  .then(function(d){
+    if(!d)return;
+    settings=d.settings||{};
+    menus=d.menus||[];
+    departments=d.departments||[];
+    popular=d.popular||[];
+    allPages=d.pages||[];
+    totalPublished=Number(d.total||allPages.length);
+    hasMoreServer=!!d.hasMore;
+    applyTexts();
+  })
+  .catch(function(){applyTexts();});
 applyTexts();
 </script>
 </body>

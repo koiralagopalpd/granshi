@@ -587,6 +587,51 @@ async function allPublic(env) {
   return { settings, pages, departments: depts, menus, latest, popular };
 }
 
+async function publicHome(env) {
+  const settings = await getSettings(env);
+  const pageCols = "p.slug,p.title_en,p.title_ne,p.description_en,p.description_ne,p.thumbnail_image,p.thumbnail_title_en,p.thumbnail_title_ne,p.thumbnail_summary_en,p.thumbnail_summary_ne,p.thumbnail_alt,p.thumbnail_focal_x,p.thumbnail_focal_y,p.updated_at,p.department_id,p.is_popular,d.name_en AS dept_en,d.name_ne AS dept_ne,d.slug AS dept_slug";
+  let pages = await safeAll(
+    env,
+    `SELECT ${pageCols} FROM pages p LEFT JOIN departments d ON d.id=p.department_id WHERE p.published=1 ORDER BY p.updated_at DESC LIMIT 24`
+  );
+  if (!pages.length) {
+    pages = await safeAll(
+      env,
+      `SELECT slug,title_en,title_ne,description_en,description_ne,updated_at FROM pages WHERE published=1 ORDER BY updated_at DESC LIMIT 24`
+    );
+  }
+  const popular = await safeAll(
+    env,
+    `SELECT ${pageCols} FROM pages p LEFT JOIN departments d ON d.id=p.department_id WHERE p.published=1 AND p.is_popular=1 ORDER BY p.updated_at DESC LIMIT 4`
+  );
+  const countRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM pages WHERE published=1").first().catch(() => ({ n: pages.length }));
+  const total = Number(countRow?.n || pages.length);
+  const deptCountsRows = await safeAll(
+    env,
+    "SELECT department_id, COUNT(*) AS n FROM pages WHERE published=1 GROUP BY department_id"
+  );
+  const deptCounts = {};
+  for (const r of deptCountsRows) {
+    if (r.department_id != null) deptCounts[String(r.department_id)] = Number(r.n || 0);
+  }
+  let depts = await safeAll(
+    env,
+    "SELECT id,name_en,name_ne,slug,sort_order FROM departments WHERE visible=1 ORDER BY sort_order"
+  );
+  if (!depts.length) {
+    depts = await safeAll(
+      env,
+      "SELECT id,name_en,name_ne,sort_order FROM departments WHERE visible=1 ORDER BY sort_order"
+    );
+  }
+  depts = depts.map((d) => ({ ...d, count: deptCounts[String(d.id)] || 0 }));
+  const menus = await safeAll(
+    env,
+    "SELECT id,label_en,label_ne,url,parent_id,sort_order FROM menus WHERE visible=1 ORDER BY sort_order"
+  );
+  return { settings, pages, departments: depts, menus, popular, total, hasMore: pages.length < total };
+}
+
 function renderBlocks(content, lang = "en") {
   let blocks = [];
   try {
@@ -1014,15 +1059,29 @@ async function api(req, env, ctx = null) {
   if (p === "/api/webhooks/resend" && method === "POST") return handleResendWebhook(req, env, ctx);
   if (p === "/api/health") return json({ ok: true, v: 4 });
   if (p === "/api/public" && method === "GET")
-    return json(await allPublic(env));
+    return json(await publicHome(env));
   if (p === "/api/pages" && method === "GET") {
-    const limit = Math.max(1,Math.min(60,Number(u.searchParams.get("limit")||24)));
-    const offset = Math.max(0,Math.min(100000,Number(u.searchParams.get("offset")||0)));
-    const pages = await safeAll(env,
-      "SELECT p.slug,p.title_en,p.title_ne,p.description_en,p.description_ne,p.thumbnail_image,p.thumbnail_title_en,p.thumbnail_title_ne,p.thumbnail_summary_en,p.thumbnail_summary_ne,p.thumbnail_alt,p.thumbnail_focal_x,p.thumbnail_focal_y,p.updated_at,p.department_id,p.is_popular,CASE WHEN (p.thumbnail_summary_en='' OR p.thumbnail_summary_en IS NULL) AND (p.description_en='' OR p.description_en IS NULL) THEN p.content ELSE '' END AS content,d.name_en AS dept_en,d.name_ne AS dept_ne,d.slug AS dept_slug FROM pages p LEFT JOIN departments d ON d.id=p.department_id WHERE p.published=1 ORDER BY p.updated_at DESC LIMIT ? OFFSET ?",
-      limit,offset);
-    const enriched=pages.map((pg)=>{if(!pg.thumbnail_summary_en&&!pg.description_en&&pg.content)pg.thumbnail_summary_en=pageExcerpt(searchablePageText(pg.content),"");if(!pg.thumbnail_summary_ne&&!pg.description_ne)pg.thumbnail_summary_ne=pg.thumbnail_summary_en||"";delete pg.content;return pg;});
-    return json({pages:enriched,hasMore:pages.length===limit});
+    const limit = Math.max(1, Math.min(48, Number(u.searchParams.get("limit") || 16)));
+    const offset = Math.max(0, Math.min(100000, Number(u.searchParams.get("offset") || 0)));
+    const dept = String(u.searchParams.get("dept") || "").trim();
+    const q = String(u.searchParams.get("q") || "").trim().slice(0, 120);
+    const clauses = ["p.published=1"];
+    const binds = [];
+    if (dept && dept !== "all") {
+      clauses.push("CAST(p.department_id AS TEXT)=?");
+      binds.push(dept);
+    }
+    if (q.length >= 2) {
+      const pat = "%" + q.toLowerCase() + "%";
+      clauses.push("(LOWER(p.title_en) LIKE ? OR LOWER(p.title_ne) LIKE ? OR LOWER(p.description_en) LIKE ? OR LOWER(p.description_ne) LIKE ? OR LOWER(p.thumbnail_title_en) LIKE ? OR LOWER(p.thumbnail_title_ne) LIKE ?)");
+      binds.push(pat, pat, pat, pat, pat, pat);
+    }
+    const pages = await safeAll(
+      env,
+      `SELECT p.slug,p.title_en,p.title_ne,p.description_en,p.description_ne,p.thumbnail_image,p.thumbnail_title_en,p.thumbnail_title_ne,p.thumbnail_summary_en,p.thumbnail_summary_ne,p.thumbnail_alt,p.thumbnail_focal_x,p.thumbnail_focal_y,p.updated_at,p.department_id,p.is_popular,d.name_en AS dept_en,d.name_ne AS dept_ne,d.slug AS dept_slug FROM pages p LEFT JOIN departments d ON d.id=p.department_id WHERE ${clauses.join(" AND ")} ORDER BY p.updated_at DESC LIMIT ? OFFSET ?`,
+      ...binds, limit, offset
+    );
+    return json({ pages, hasMore: pages.length === limit });
   }
 
   if (p === "/api/qa/suggest" && method === "GET") {
