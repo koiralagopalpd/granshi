@@ -735,14 +735,57 @@ const GRANSHI_HEADER_CSS = `
   #granshi-site-header .granshi-header-language:hover{border-color:#111827}
   @media(max-width:520px){#granshi-site-header .granshi-header-inner{min-height:58px;gap:8px}#granshi-site-header .granshi-header-actions a{min-height:36px;padding:0 10px;font-size:12px}}
 `;
+function granshiContentNoteText(lang = "en") {
+  return lang === "ne"
+    ? `<p style="margin:0"><strong>सामग्रीसम्बन्धी सूचना:</strong> यस पेजमा प्रस्तुत जानकारी अध्ययन, अनुभव र सार्वजनिक सन्दर्भहरूमा आधारित हुन सक्छ। महत्त्वपूर्ण निर्णय गर्नुअघि आधिकारिक मूल स्रोतबाट पुष्टि गर्नुहोस्। कुनै सुझाव वा सुधार आवश्यक देखिएमा <a href="/legal/contact?lang=ne" style="color:#f5e4ba;text-decoration:underline">सम्पर्क पेज</a> मार्फत जानकारी दिनुहोस्।</p>`
+    : `<p style="margin:0"><strong>Content Note:</strong> Information on this page is shared for general reading and learning and may draw on public references. Please verify critical details with authoritative sources. Corrections and feedback are welcome via <a href="/legal/contact" style="color:#f5e4ba;text-decoration:underline">Contact</a>.</p>`;
+}
+function granshiContentNoteFooterHtml(settings, lang = "en") {
+  const ne = lang === "ne";
+  const primary = settings?.primary_color || "#0f172a";
+  const noteHtml = granshiContentNoteText(lang);
+  const footText = escapeHtml(settings?.footer_text || "© Granshi — Gopal Prasad Koirala");
+  return `<footer id="granshi-content-note" style="background:${escapeHtml(primary)};color:#cbd5e1;padding:24px 16px 26px;font:13px/1.6 system-ui,-apple-system,sans-serif;box-sizing:border-box;width:100%;text-align:left;border-top:1px solid rgba(216,180,106,.28)">
+<div class="gcn-wrap">
+  <div class="gcn-top">
+    <span>${footText}</span>
+    <a href="/sitemap?lang=${lang}">${ne ? "साइट नक्सा (Sitemap)" : "Site Directory"}</a>
+  </div>
+  <details class="gcn-policies">
+    <summary>${ne ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary>
+    <nav aria-label="About and website policies">
+      <a href="/legal/about?lang=${lang}">${ne ? "हाम्रोबारे" : "About"}</a>
+      <a href="/legal/contact?lang=${lang}">${ne ? "सम्पर्क" : "Contact"}</a>
+      <a href="/legal/privacy?lang=${lang}">${ne ? "गोपनीयता नीति" : "Privacy Policy"}</a>
+      <a href="/legal/terms?lang=${lang}">${ne ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a>
+      <a href="/legal/disclaimer?lang=${lang}">${ne ? "अस्वीकरण" : "Disclaimer"}</a>
+      <a href="/legal/cookies?lang=${lang}">${ne ? "कुकी नीति" : "Cookie Policy"}</a>
+      <a href="/legal/copyright?lang=${lang}">${ne ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a>
+    </nav>
+  </details>
+  <div class="gcn-note">${noteHtml}</div>
+</div>
+</footer>
+<style>
+#granshi-content-note .gcn-wrap{max-width:960px;margin:0 auto;box-sizing:border-box}
+#granshi-content-note .gcn-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:#e2e8f0;font-size:13px}
+#granshi-content-note a{color:#cbd5e1;text-decoration:none}
+#granshi-content-note a:hover{color:#fff;text-decoration:underline}
+#granshi-content-note .gcn-policies{margin:12px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
+#granshi-content-note .gcn-policies summary{cursor:pointer;color:#f5e4ba;font-weight:600;font-size:13px;list-style:revert}
+#granshi-content-note .gcn-policies nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:9px}
+#granshi-content-note .gcn-policies nav a{font-size:12.5px}
+#granshi-content-note .gcn-note{margin:12px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:11px;font-size:12px;line-height:1.65;color:#94a3b8}
+#granshi-content-note .gcn-note a{color:#f5e4ba;text-decoration:underline}
+@media print{#granshi-content-note{display:none!important}}
+</style>`;
+}
 function pageChrome(title, desc, bodyHtml, settings, lang = "en") {
   const brand = settings.brand_name || "Granshi";
   const shortBrand = String(brand).split("—")[0].trim() || "Granshi";
   const primary = settings.primary_color || "#0f172a";
   const accent = settings.accent_color || "#b8862d";
-  const noteHtml = lang === "ne"
-    ? `<p style="margin:0"><strong>सामग्रीसम्बन्धी सूचना:</strong> यस पेजमा प्रस्तुत जानकारी अध्ययन, अनुभव र सार्वजनिक सन्दर्भहरूमा आधारित हुन सक्छ। महत्त्वपूर्ण निर्णय गर्नुअघि आधिकारिक मूल स्रोतबाट पुष्टि गर्नुहोस्। कुनै सुझाव वा सुधार आवश्यक देखिएमा <a href="/legal/contact?lang=ne" style="color:#f5e4ba;text-decoration:underline">सम्पर्क पेज</a> मार्फत जानकारी दिनुहोस्।</p>`
-    : `<p style="margin:0"><strong>Content Note:</strong> Information on this page is shared for general reading and learning and may draw on public references. Please verify critical details with authoritative sources. Corrections and feedback are welcome via <a href="/legal/contact" style="color:#f5e4ba;text-decoration:underline">Contact</a>.</p>`;
+  const noteHtml = granshiContentNoteText(lang);
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · ${escapeHtml(shortBrand)}</title><meta name="description" content="${escapeHtml(desc || "")}"><meta name="theme-color" content="${escapeHtml(primary)}"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${escapeHtml(shortBrand)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--navy:${escapeHtml(primary)};--gold:${escapeHtml(accent)};--paper:#faf9f6;--surface:#ffffff;--ink:#111827;--muted:#525d70;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.7;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}.wrap{width:min(1060px,92%);margin:auto}.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:9px;font-weight:600;font-size:14px;background:var(--navy);color:#fff}${GRANSHI_HEADER_CSS}.page-hero{background:var(--surface);border-bottom:1px solid var(--line);padding:42px 0 32px}.page-hero h1{margin:0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.15;letter-spacing:-0.02em;color:var(--ink);text-wrap:balance;max-width:24ch}.page-hero p{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:16px}article{padding:36px 0 56px}article.wrap{max-width:min(800px,92%)}.blk-h{margin:30px 0 12px;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;line-height:1.25;color:var(--ink)}.blk-p{line-height:1.78;color:#27303f;margin:0 0 16px;font-size:16px}.blk-img{margin:24px 0}.blk-img img{max-width:100%;border-radius:12px;border:1px solid var(--line)}.blk-img figcaption{font-size:13px;color:var(--muted);margin-top:8px}.blk-quote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 4px;margin:26px 0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:1.12rem;color:var(--ink)}.blk-quote p{margin:0}.blk-quote cite{display:block;margin-top:8px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-style:normal;color:var(--muted)}.blk-hr{border:0;border-top:1px solid var(--line);margin:32px 0}.blk-cols{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:18px;margin:22px 0}.blk-col{background:var(--surface);padding:18px;border-radius:12px;border:1px solid var(--line)}.blk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:22px 0}.blk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}.blk-card h3{margin:6px 0 8px;font-size:16px}.blk-card p{margin:0 0 10px;color:var(--muted);font-size:14px}.blk-card a{font-size:13px;font-weight:600;color:var(--navy)}.blk-hero{min-height:260px;background-size:cover;background-position:center;color:#fff;border-radius:16px;position:relative;margin:12px 0 28px;overflow:hidden}.blk-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0f172ae6,#0f172a70)}.blk-hero-inner{position:relative;padding:38px}.blk-video{position:relative;padding-bottom:56.25%;height:0;margin:22px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.blk-video iframe,.blk-video video{position:absolute;inset:0;width:100%;height:100%}footer.site-foot{background:var(--navy);color:#cbd5e1;padding:32px 0 28px;font-size:13.5px}.legal-footer-policies{margin:16px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;text-align:left}.legal-footer-policies summary{cursor:pointer;color:#f5e4ba;font-weight:600;font-size:13px}.legal-footer-policies nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}.legal-footer-policies a{color:#cbd5e1;font-size:12.5px}.legal-footer-policies a:hover{color:#fff}@media(max-width:700px){.blk-cols{grid-template-columns:1fr}.page-hero{padding:30px 0 24px}}</style></head><body>${granshiHeader(lang, settings)}${bodyHtml}<footer class="site-foot"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${escapeHtml(settings.footer_text || "© Granshi — Gopal Prasad Koirala")}</span><a href="/sitemap?lang=${lang}" style="color:#cbd5e1">${lang === "ne" ? "साइट नक्सा (Sitemap)" : "Site Directory"}</a></div><details class="legal-footer-policies"><summary>${lang === "ne" ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary><nav aria-label="About and website policies"><a href="/legal/about?lang=${lang}">${lang === "ne" ? "हाम्रोबारे" : "About"}</a><a href="/legal/contact?lang=${lang}">${lang === "ne" ? "सम्पर्क" : "Contact"}</a><a href="/legal/privacy?lang=${lang}">${lang === "ne" ? "गोपनीयता नीति" : "Privacy Policy"}</a><a href="/legal/terms?lang=${lang}">${lang === "ne" ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a><a href="/legal/disclaimer?lang=${lang}">${lang === "ne" ? "अस्वीकरण" : "Disclaimer"}</a><a href="/legal/cookies?lang=${lang}">${lang === "ne" ? "कुकी नीति" : "Cookie Policy"}</a><a href="/legal/copyright?lang=${lang}">${lang === "ne" ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a></nav></details><div style="margin:14px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;font-size:12px;line-height:1.65;color:#94a3b8">${noteHtml}</div></div></footer></body></html>`;
 }
 
@@ -2927,8 +2970,10 @@ async function renderAnyPage(page, env, u) {
     }
     const requiresAgree = isSensitiveTool(page, title, desc);
     const shell = appShellHtml(page, title, desc, lang, commentsOn, requiresAgree);
+    const noteFooter = granshiContentNoteFooterHtml(settings, lang);
     let injected = "";
     if (commentsOn && !html.includes('id="granshi-feedback"')) injected += widget + "\n";
+    if (!html.includes('id="granshi-content-note"')) injected += noteFooter + "\n";
     if (!html.includes('id="gsh-root"')) injected += shell;
     if (injected) {
       if (/<\/body>/i.test(html)) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => injected + "\n</body>");
