@@ -704,7 +704,7 @@ async function publicHome(env) {
   }
   let depts = await safeAll(
     env,
-    "SELECT id,name_en,name_ne,slug,sort_order FROM departments WHERE visible=1 ORDER BY sort_order"
+    "SELECT id,name_en,name_ne,icon,slug,sort_order FROM departments WHERE visible=1 ORDER BY sort_order"
   );
   if (!depts.length) {
     depts = await safeAll(

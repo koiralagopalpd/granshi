@@ -310,6 +310,58 @@ button{font:inherit;cursor:pointer}
   min-height:36px;
 }
 
+/* Compact Departments list grid (no big thumbnails) */
+.dept-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+}
+.dept-chip{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  min-width:0;
+  transition:border-color .15s,background .15s,transform .15s;
+}
+.dept-chip:hover{
+  border-color:var(--navy);
+  background:var(--surface-alt);
+  transform:translateY(-1px);
+}
+.dept-chip-ic{
+  width:30px;
+  height:30px;
+  border-radius:7px;
+  background:var(--surface-alt);
+  border:1px solid var(--line);
+  color:var(--navy);
+  display:grid;
+  place-items:center;
+  font-size:15px;
+  flex-shrink:0;
+}
+.dept-chip-name{
+  flex:1;
+  min-width:0;
+  font-size:13px;
+  font-weight:600;
+  color:var(--ink);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.dept-chip-count{
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  flex-shrink:0;
+}
+
 .skeleton{
   aspect-ratio:4/4.2;
   border-radius:var(--radius);
@@ -490,6 +542,10 @@ footer{
   .tile{border-radius:9px}
   .tile-name{padding:6px 5px 7px;font-size:11.5px;line-height:1.25;min-height:34px}
   .tile-fb{font-size:17px}
+  .dept-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .dept-chip{padding:9px 10px;gap:8px}
+  .dept-chip-ic{width:26px;height:26px;font-size:13.5px}
+  .dept-chip-name{font-size:12.5px}
   .footer-grid{grid-template-columns:1fr;gap:18px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -557,6 +613,16 @@ footer{
       <div class="load-more-wrap">
         <button id="loadMoreBtn" class="btn-secondary hidden" type="button">Load more</button>
       </div>
+    </div>
+  </section>
+
+  <section class="section hidden" id="departments">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="deptsHead">Departments</h2>
+        <span class="meta-count" id="deptsCount"></span>
+      </div>
+      <div class="dept-grid" id="deptsGrid"></div>
     </div>
   </section>
 </main>
@@ -706,24 +772,28 @@ function renderNav(){
   var src=menus.length?menus:[
     {label_en:"Home",label_ne:"गृहपृष्ठ",url:"/"},
     {label_en:"Tools",label_ne:"उपकरण",url:"#library"},
+    {label_en:"Departments",label_ne:"विभागहरू",url:"#departments"},
     {label_en:"About",label_ne:"परिचय",url:"/legal/about"},
     {label_en:"Contact",label_ne:"सम्पर्क",url:"/legal/contact"}
   ];
   var seen={};
   src.slice(0,5).forEach(function(m){
     var raw=String(m.url||"/").trim(),low=raw.toLowerCase(),target=raw;
-    if(low==="#explore"||low==="#departments"||low==="/explore"||low==="#library")target="#library";
+    if(low==="#explore"||low==="#departments"||low==="/explore")target="#departments";
+    else if(low==="#library")target="#library";
     else if(low==="#about"||low==="/legal/about")target="/legal/about";
     else if(low==="#contact"||low==="/legal/contact")target="/legal/contact";
     if(seen[target])return;
     seen[target]=true;
     var a=el("a","",t(m.label_en,m.label_ne));
-    a.href=target==="#library"?"#library":withLang(target);
+    a.href=(target==="#library"||target==="#departments")?target:withLang(target);
     a.addEventListener("click",function(e){
-      if(target==="#library"){
-        e.preventDefault();
-        var lib=$("library");
-        if(lib)lib.scrollIntoView({behavior:"smooth",block:"start"});
+      if(target==="#library"||target==="#departments"){
+        var sec=$(target.slice(1));
+        if(sec&&!sec.classList.contains("hidden")){
+          e.preventDefault();
+          sec.scrollIntoView({behavior:"smooth",block:"start"});
+        }
       }
       closeMobileNav();
     });
@@ -770,6 +840,31 @@ function getActiveDepts(){
   return departments.filter(function(d){
     var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
     return c>0;
+  });
+}
+
+function renderDepartments(){
+  var sec=$("departments"),grid=$("deptsGrid"),countEl=$("deptsCount");
+  if(!sec||!grid)return;
+  clear(grid);
+  if(!departments.length){sec.classList.add("hidden");return;}
+  sec.classList.remove("hidden");
+  $("deptsHead").textContent=t("Departments","विभागहरू");
+  if(countEl)countEl.textContent=departments.length?String(departments.length):"";
+  var countMap={};
+  allPages.forEach(function(p){
+    var k=String(p.department_id||"");
+    if(k)countMap[k]=(countMap[k]||0)+1;
+  });
+  departments.forEach(function(d){
+    var name=t(d.name_en,d.name_ne)||"Department";
+    var a=el("a","dept-chip");
+    a.href=withLang("/dept/"+encodeURIComponent(d.slug||d.id));
+    a.appendChild(el("span","dept-chip-ic",String(d.icon||"✦").trim()||"✦"));
+    a.appendChild(el("span","dept-chip-name",name));
+    var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
+    if(c>0)a.appendChild(el("span","dept-chip-count",String(c)));
+    grid.appendChild(a);
   });
 }
 
@@ -979,9 +1074,11 @@ function renderFooter(){
     });
   }else{
     $("footLinksHead").textContent=t("Quick Links","द्रुत लिङ्क");
-    getActiveDepts().slice(0,4).forEach(function(d){
+    var qDepts=getActiveDepts();
+    if(!qDepts.length)qDepts=departments;
+    qDepts.slice(0,4).forEach(function(d){
       var a=el("a","",t(d.name_en,d.name_ne));
-      a.href=withLang(d.slug?"/dept/"+encodeURIComponent(d.slug):"#library");
+      a.href=withLang("/dept/"+encodeURIComponent(d.slug||d.id));
       linksBox.appendChild(a);
     });
     var sm=el("a","",t("Site Directory","साइट नक्सा"));
@@ -1018,6 +1115,7 @@ function applyTexts(){
   renderNav();
   renderFilterBar();
   renderContent();
+  renderDepartments();
   renderFooter();
 }
 
