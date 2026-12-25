@@ -550,8 +550,90 @@ function makeLinkThumbnailSvg(title, domain) {
 </svg>`;
 }
 
+function stripPrivateSettings(settings) {
+  const pub = { ...(settings || {}) };
+  delete pub.site_management_links;
+  delete pub.security_alert_email;
+  return pub;
+}
+
+function extractMediaKeyFromUrl(url) {
+  let s = String(url || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      const u = new URL(s);
+      if (u.hostname === "gopalkoirala.com.np" || u.hostname === "www.gopalkoirala.com.np") {
+        s = u.pathname;
+      } else {
+        return "";
+      }
+    } catch { return ""; }
+  }
+  const clean = s.split("?")[0].split("#")[0];
+  let raw = "";
+  if (clean.startsWith("/media/")) raw = clean.slice(7);
+  else if (clean.startsWith("/_m/")) raw = clean.slice(4);
+  else return "";
+  if (!raw || raw.startsWith("inbound/")) return "";
+  try { return decodeURIComponent(raw); } catch { return raw; }
+}
+
+async function deleteR2Prefix(env, prefix) {
+  if (!env.MEDIA || !prefix) return 0;
+  let removed = 0;
+  let cursor;
+  try {
+    do {
+      const batch = await env.MEDIA.list({ prefix, limit: 1000, ...(cursor ? { cursor } : {}) });
+      const objs = batch.objects || [];
+      for (const obj of objs) {
+        if (obj?.key) {
+          try { await env.MEDIA.delete(obj.key); removed++; } catch {}
+        }
+      }
+      cursor = batch.truncated ? batch.cursor : undefined;
+    } while (cursor);
+  } catch {}
+  return removed;
+}
+
+async function deletePageCascade(env, slug) {
+  const seenKeys = new Set();
+  let deletedObjects = 0;
+  const pageRow = await env.DB.prepare("SELECT thumbnail_image FROM pages WHERE slug=?").bind(slug).first().catch(() => null);
+  const mediaRows = await safeAll(env, "SELECT key FROM media WHERE page_slug=?", slug);
+  if (env.MEDIA) {
+    if (pageRow?.thumbnail_image) {
+      const thumbKey = extractMediaKeyFromUrl(pageRow.thumbnail_image);
+      if (thumbKey && !seenKeys.has(thumbKey)) {
+        seenKeys.add(thumbKey);
+        try { await env.MEDIA.delete(thumbKey); deletedObjects++; } catch {}
+      }
+    }
+    for (const row of mediaRows) {
+      if (row?.key && !seenKeys.has(row.key)) {
+        seenKeys.add(row.key);
+        try { await env.MEDIA.delete(row.key); deletedObjects++; } catch {}
+      }
+    }
+    deletedObjects += await deleteR2Prefix(env, `pages/${slug}/`);
+    const fallbackThumb = `thumbs/${slug}.svg`;
+    if (!seenKeys.has(fallbackThumb)) {
+      seenKeys.add(fallbackThumb);
+      try { await env.MEDIA.delete(fallbackThumb); deletedObjects++; } catch {}
+    }
+  }
+  await env.DB.prepare("DELETE FROM media WHERE page_slug=?").bind(slug).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM comments WHERE page_slug=?").bind(slug).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM page_search_index WHERE page_slug=?").bind(slug).run().catch(() => {});
+  try { await env.DB.prepare("DELETE FROM site_qa_index WHERE page_slug=?").bind(slug).run(); } catch {}
+  await env.DB.prepare("DELETE FROM pages WHERE slug=?").bind(slug).run();
+  return deletedObjects;
+}
+
 async function allPublic(env) {
-  const settings = await getSettings(env);
+  const settings = stripPrivateSettings(await getSettings(env));
   if (!settings.contact_email || settings.contact_email === "hello@gopalkoirala.com.np") {
     settings.contact_email = "info@gopalkoirala.com.np";
   }
@@ -591,7 +673,7 @@ async function allPublic(env) {
 }
 
 async function publicHome(env) {
-  const settings = await getSettings(env);
+  const settings = stripPrivateSettings(await getSettings(env));
   if (!settings.contact_email || settings.contact_email === "hello@gopalkoirala.com.np") {
     settings.contact_email = "info@gopalkoirala.com.np";
   }
@@ -1753,7 +1835,14 @@ async function api(req, env, ctx = null) {
   if (p === "/api/admin/departments" && method === "POST") {
     const x = await body(req);
     const slug = slugify(x.slug || x.name_en);
+    if (!String(x.name_en || "").trim()) return json({ error: "Department name (EN) is required." }, 400);
     if (x.id) {
+      const existing = await env.DB.prepare("SELECT image FROM departments WHERE id=?").bind(x.id).first().catch(() => null);
+      const nextImage = String(x.image ?? existing?.image ?? "").trim();
+      if (existing?.image && !nextImage && env.MEDIA) {
+        const oldKey = extractMediaKeyFromUrl(existing.image);
+        if (oldKey) { try { await env.MEDIA.delete(oldKey); } catch {} }
+      }
       await env.DB.prepare(
         "UPDATE departments SET name_en=?,name_ne=?,description_en=?,description_ne=?,url=?,icon=?,email=?,image=?,slug=?,visible=?,sort_order=? WHERE id=?"
       )
@@ -1765,15 +1854,16 @@ async function api(req, env, ctx = null) {
           x.url || `/dept/${slug}`,
           x.icon || "✦",
           x.email || "",
-          x.image || "",
+          nextImage,
           slug,
           x.visible ? 1 : 0,
           Number(x.sort_order || 0),
           x.id
         )
         .run();
+      return json({ ok: true, id: Number(x.id), slug });
     } else {
-      await env.DB.prepare(
+      const res = await env.DB.prepare(
         "INSERT INTO departments(name_en,name_ne,description_en,description_ne,url,icon,email,image,slug,visible,sort_order) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
       )
         .bind(
@@ -1784,20 +1874,38 @@ async function api(req, env, ctx = null) {
           x.url || `/dept/${slug}`,
           x.icon || "✦",
           x.email || "",
-          x.image || "",
+          "",
           slug,
           x.visible === false ? 0 : 1,
           Number(x.sort_order || 0)
         )
         .run();
+      return json({ ok: true, id: Number(res.meta?.last_row_id || 0), slug });
     }
-    return json({ ok: true });
   }
   if (p.startsWith("/api/admin/departments/") && method === "DELETE") {
-    await env.DB.prepare("DELETE FROM departments WHERE id=?")
-      .bind(p.split("/").pop())
-      .run();
-    return json({ ok: true });
+    const deptId = Number(p.split("/").pop());
+    if (!deptId) return json({ error: "Invalid department id" }, 400);
+    const dept = await env.DB.prepare("SELECT id, image, slug FROM departments WHERE id=?").bind(deptId).first().catch(() => null);
+    let deletedObjects = 0;
+    if (dept?.image && env.MEDIA) {
+      const imgKey = extractMediaKeyFromUrl(dept.image);
+      if (imgKey) { try { await env.MEDIA.delete(imgKey); deletedObjects++; } catch {} }
+    }
+    const deptPages = await safeAll(env, "SELECT slug FROM pages WHERE department_id=?", deptId);
+    for (const pg of deptPages) {
+      if (pg?.slug) deletedObjects += await deletePageCascade(env, pg.slug);
+    }
+    const deptMedia = await safeAll(env, "SELECT key FROM media WHERE department_id=?", deptId);
+    if (env.MEDIA) {
+      for (const row of deptMedia) {
+        if (row?.key) { try { await env.MEDIA.delete(row.key); deletedObjects++; } catch {} }
+      }
+    }
+    await env.DB.prepare("DELETE FROM media WHERE department_id=?").bind(deptId).run().catch(() => {});
+    await env.DB.prepare("DELETE FROM categories WHERE department_id=?").bind(deptId).run().catch(() => {});
+    await env.DB.prepare("DELETE FROM departments WHERE id=?").bind(deptId).run();
+    return json({ ok: true, deletedPages: deptPages.length, deletedMedia: deptMedia.length, deletedObjects });
   }
   // Department detail bundle (pages + categories + media)
   if (p.match(/^\/api\/admin\/departments\/\d+\/bundle$/) && method === "GET") {
@@ -1988,18 +2096,8 @@ async function api(req, env, ctx = null) {
   }
   if (p.startsWith("/api/admin/pages/") && method === "DELETE") {
     const slug = decodeURIComponent(p.slice("/api/admin/pages/".length));
-    const mediaRows = await safeAll(env, "SELECT key FROM media WHERE page_slug=?", slug);
-    if (env.MEDIA) {
-      for (const row of mediaRows) {
-        if (row?.key) { try { await env.MEDIA.delete(row.key); } catch {} }
-      }
-      try { await env.MEDIA.delete(`thumbs/${slug}.svg`); } catch {}
-    }
-    await env.DB.prepare("DELETE FROM media WHERE page_slug=?").bind(slug).run();
-    await env.DB.prepare("DELETE FROM pages WHERE slug=?").bind(slug).run();
-    await env.DB.prepare("DELETE FROM page_search_index WHERE page_slug=?").bind(slug).run();
-    try { await env.DB.prepare("DELETE FROM site_qa_index WHERE page_slug=?").bind(slug).run(); } catch {}
-    return json({ ok: true });
+    const deletedObjects = await deletePageCascade(env, slug);
+    return json({ ok: true, deletedObjects });
   }
 
   // Categories (department-scoped)
@@ -2115,6 +2213,7 @@ async function api(req, env, ctx = null) {
   if (p === "/api/admin/settings" && method === "POST") {
     const x = await body(req);
     for (const [k, v] of Object.entries(x)) {
+      if (k === "site_management_links") continue;
       await env.DB.prepare(
         "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
       )
@@ -2123,6 +2222,30 @@ async function api(req, env, ctx = null) {
     }
     await syncSiteProfileQa(env, await getSettings(env));
     return json({ ok: true });
+  }
+  if (p === "/api/admin/management-links" && method === "GET") {
+    const s = await getSettings(env);
+    let links = [];
+    try { links = JSON.parse(s.site_management_links || "[]"); } catch { links = []; }
+    if (!Array.isArray(links)) links = [];
+    return json({ links });
+  }
+  if (p === "/api/admin/management-links" && method === "POST") {
+    const x = await body(req);
+    const raw = Array.isArray(x.links) ? x.links : [];
+    const clean = raw.slice(0, 120).map((item) => {
+      const name = String(item?.name || "").trim().slice(0, 100);
+      const category = String(item?.category || "Other").trim().slice(0, 50);
+      const url = String(item?.url || "").trim().slice(0, 500);
+      const note = String(item?.note || "").trim().slice(0, 260);
+      return name ? { name, category, url, note } : null;
+    }).filter(Boolean);
+    await env.DB.prepare(
+      "INSERT INTO settings(key,value) VALUES('site_management_links',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+    )
+      .bind(JSON.stringify(clean))
+      .run();
+    return json({ ok: true, count: clean.length });
   }
 
   // Media
@@ -2424,47 +2547,63 @@ function commentsWidgetHtml(slug, lang = "en") {
   const s = escapeHtml(slug);
   const ne = lang === "ne";
   return `<section id="granshi-feedback" class="g-fb" data-slug="${s}">
-<div class="g-fb-head">
-  <strong>${ne ? "सुझाव तथा प्रतिक्रिया" : "Feedback & Suggestions"}</strong>
-  <button type="button" id="g-fb-open" class="g-fb-open">${ne ? "सुझाव पठाउनुहोस्" : "Send Feedback"}</button>
-</div>
+<button type="button" id="g-fb-open" class="g-fb-open">${ne ? "सुझाव पठाउनुहोस्" : "Send Feedback"}</button>
 <form id="g-fb-form" class="g-fb-form" hidden>
-<label>${ne ? "नाम (वैकल्पिक)" : "Name (optional)"}</label>
-<input name="name" maxlength="80" autocomplete="name" placeholder="${ne ? "तपाईंको नाम" : "Your name"}">
-<label>${ne ? "इमेल (वैकल्पिक)" : "Email (optional)"}</label>
-<input name="email" type="email" maxlength="180" autocomplete="email" placeholder="${ne ? "जवाफ चाहिए इमेल लेख्नुहोस्" : "Optional email for reply"}">
+<div class="g-fb-fhd">
+  <strong>${ne ? "सुझाव" : "Feedback"}</strong>
+  <button type="button" id="g-fb-close" class="g-fb-close" aria-label="${ne ? "बन्द गर्नुहोस्" : "Close"}">✕</button>
+</div>
+<input name="name" maxlength="80" autocomplete="name" placeholder="${ne ? "नाम (वैकल्पिक)" : "Name (optional)"}">
+<input name="email" type="email" maxlength="180" autocomplete="email" placeholder="${ne ? "इमेल (वैकल्पिक)" : "Email (optional)"}">
 <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">
-<label>${ne ? "सुझाव / सन्देश *" : "Suggestion / Feedback *"}</label>
-<textarea name="body" required maxlength="2000" rows="3" placeholder="${ne ? "आफ्नो सुझाव वा समस्या लेख्नुहोस्…" : "Share your suggestion or report an issue…"}"></textarea>
+<textarea name="body" required maxlength="2000" rows="3" placeholder="${ne ? "आफ्नो सुझाव वा समस्या लेख्नुहोस्…" : "Write your suggestion or issue…"}"></textarea>
 <button type="submit">${ne ? "पठाउनुहोस्" : "Send"}</button>
 <p id="g-fb-msg" class="g-fb-msg"></p>
 </form>
 </section>
 <style>
-.g-fb{max-width:760px;margin:14px auto 18px;padding:12px 14px;border-top:1px solid #e5e7eb;font-family:system-ui,-apple-system,sans-serif;color:#111827;box-sizing:border-box}
-.g-fb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.g-fb-head strong{font-size:14px;color:#0f172a}
-.g-fb-open{display:inline-flex;align-items:center;padding:7px 13px;border:1px solid #0f172a;border-radius:8px;background:#0f172a;color:#f5e4ba;font:600 12.5px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.g-fb{max-width:760px;margin:14px auto 18px;padding:10px 14px;border-top:1px solid #e5e7eb;font-family:system-ui,-apple-system,sans-serif;color:#111827;box-sizing:border-box;text-align:center}
+.g-fb-open{display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border:1px solid #0f172a;border-radius:9px;background:#0f172a;color:#f5e4ba;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .g-fb-open:hover{opacity:.9}
-.g-fb-form[hidden]{display:none!important}
-.g-fb-form{margin-top:10px;padding:14px;background:#fff;border:1px solid #e5e7eb;border-radius:12px}
-.g-fb-form label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px;color:#1e293b}
-.g-fb-form input,.g-fb-form textarea{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit;box-sizing:border-box;background:#faf9f6;color:#111827}
-.g-fb-form button[type=submit]{margin-top:10px;padding:8px 16px;border:0;border-radius:8px;background:#0f172a;color:#f5e4ba;font-weight:600;cursor:pointer}
-.g-fb-msg{font-size:12.5px;margin:8px 0 0}.g-fb-msg.ok{color:#166534}.g-fb-msg.err{color:#b91c1c}
+.g-fb-form[hidden],.g-fb-open[hidden]{display:none!important}
+.g-fb-form{text-align:left;padding:14px;background:#fff;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 4px 18px rgba(15,23,42,.08);display:flex;flex-direction:column;gap:8px}
+.g-fb-fhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.g-fb-fhd strong{font-size:14px;color:#0f172a}
+.g-fb-close{width:30px;height:30px;border:0;border-radius:7px;background:#f1f5f9;color:#334155;font-size:15px;cursor:pointer;display:grid;place-items:center}
+.g-fb-close:hover{background:#e2e8f0}
+.g-fb-form input,.g-fb-form textarea{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit;font-size:13.5px;box-sizing:border-box;background:#faf9f6;color:#111827}
+.g-fb-form button[type=submit]{padding:9px 16px;border:0;border-radius:8px;background:#0f172a;color:#f5e4ba;font-weight:700;font-size:13px;cursor:pointer;align-self:flex-end}
+.g-fb-msg{font-size:12.5px;margin:2px 0 0}.g-fb-msg.ok{color:#166534}.g-fb-msg.err{color:#b91c1c}
 @media print{.g-fb{display:none!important}}
 </style>
 <script>
 (function(){
 var root=document.getElementById('granshi-feedback');if(!root)return;
-var slug=root.getAttribute('data-slug'),openBtn=document.getElementById('g-fb-open'),form=document.getElementById('g-fb-form'),msg=document.getElementById('g-fb-msg');
-openBtn.addEventListener('click',function(){form.hidden=false;openBtn.hidden=true;});
+var slug=root.getAttribute('data-slug'),openBtn=document.getElementById('g-fb-open'),closeBtn=document.getElementById('g-fb-close'),form=document.getElementById('g-fb-form'),msg=document.getElementById('g-fb-msg');
+var ta=form.querySelector('textarea[name="body"]'),fbPushed=false;
+function setOpen(open,fromPop){
+  if(open&&form.hidden){
+    form.hidden=false;openBtn.hidden=true;msg.textContent='';msg.className='g-fb-msg';
+    try{history.pushState({granshiOverlay:'fb'},'');fbPushed=true;}catch(_){}
+    if(ta&&ta.focus)try{ta.focus();}catch(_){}
+  }else if(!open&&!form.hidden){
+    form.hidden=true;openBtn.hidden=false;
+    if(fbPushed){fbPushed=false;if(!fromPop){try{history.back();}catch(_){}}}
+  }
+}
+openBtn.addEventListener('click',function(){setOpen(true);});
+if(closeBtn)closeBtn.addEventListener('click',function(){setOpen(false);});
+document.addEventListener('click',function(e){
+  if(!form.hidden&&!root.contains(e.target)&&(!ta||!ta.value.trim()))setOpen(false);
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!form.hidden)setOpen(false);});
+window.addEventListener('popstate',function(e){var st=e&&e.state;if(!form.hidden&&!(st&&(st.granshiOverlay==='fb'||st.gshOverlay==='drawer')))setOpen(false,true);});
 form.addEventListener('submit',function(e){
 e.preventDefault();msg.className='g-fb-msg';msg.textContent='${ne ? "पठाइँदैछ…" : "Sending…"}';
 var fd=new FormData(form);
 fetch('/api/comments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({page_slug:slug,name:fd.get('name'),email:fd.get('email'),body:fd.get('body'),website:fd.get('website')})})
 .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}});})
-.then(function(x){if(!x.ok)throw new Error(x.d.error||'Failed');msg.className='g-fb-msg ok';msg.textContent='${ne ? "धन्यवाद! तपाईंको सुझाव प्राप्त भयो।" : "Thank you! Your feedback has been received."}';form.reset();})
+.then(function(x){if(!x.ok)throw new Error(x.d.error||'Failed');msg.className='g-fb-msg ok';msg.textContent='${ne ? "धन्यवाद! तपाईंको सुझाव प्राप्त भयो।" : "Thank you! Your feedback has been received."}';form.reset();setTimeout(function(){setOpen(false);},1600);})
 .catch(function(err){msg.className='g-fb-msg err';msg.textContent=err.message||'Error';});
 });
 })();
@@ -2633,9 +2772,18 @@ function showPane(name){
   document.querySelectorAll('.gsh-pane').forEach(function(p){p.hidden=p.id!=='gsh-pane-'+name;});
   document.querySelectorAll('#gsh-d-nav button[data-gsh-pane]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-gsh-pane')===name);});
 }
-function setDrawer(open,pane){
-  drawer.hidden=!open;bd.hidden=!open;menuBtn.setAttribute('aria-expanded',open?'true':'false');
-  if(open)showPane(pane||'settings');
+var drawerPushed=false;
+function setDrawer(open,pane,fromPop){
+  if(open){
+    var wasHidden=drawer.hidden;
+    drawer.hidden=false;bd.hidden=false;menuBtn.setAttribute('aria-expanded','true');
+    showPane(pane||'settings');
+    if(wasHidden){try{history.pushState({gshOverlay:'drawer'},'');drawerPushed=true;}catch(_){}}
+  }else{
+    if(drawer.hidden)return;
+    drawer.hidden=true;bd.hidden=true;menuBtn.setAttribute('aria-expanded','false');
+    if(drawerPushed){drawerPushed=false;if(!fromPop){try{history.back();}catch(_){}}}
+  }
 }
 menuBtn.addEventListener('click',function(){setDrawer(drawer.hidden,'settings');});
 closeBtn.addEventListener('click',function(){setDrawer(false);});
@@ -2646,7 +2794,8 @@ document.querySelectorAll('#gsh-d-nav button[data-gsh-pane]').forEach(function(b
 document.querySelectorAll('[data-gsh-open-pane]').forEach(function(b){
   b.addEventListener('click',function(){setDrawer(true,b.getAttribute('data-gsh-open-pane')||'manual');});
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape')setDrawer(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!drawer.hidden)setDrawer(false);});
+window.addEventListener('popstate',function(e){var st=e&&e.state;if(!drawer.hidden&&!(st&&st.gshOverlay==='drawer'))setDrawer(false,null,true);});
 var fsKey='granshi_fs_'+slug;
 function applyFs(v){var n=parseFloat(v);if(!isFinite(n)||n<0.85||n>1.25)n=1;document.documentElement.style.fontSize=Math.round(n*100)+'%';}
 try{var savedFs=localStorage.getItem(fsKey);if(savedFs)applyFs(savedFs);}catch(_){}
@@ -2654,7 +2803,7 @@ document.querySelectorAll('[data-gsh-fs]').forEach(function(b){
   b.addEventListener('click',function(){var v=b.getAttribute('data-gsh-fs');applyFs(v);try{localStorage.setItem(fsKey,v);}catch(_){}});
 });
 var printBtn=document.getElementById('gsh-print-btn');
-if(printBtn)printBtn.addEventListener('click',function(){setDrawer(false);setTimeout(function(){window.print();},120);});
+if(printBtn)printBtn.addEventListener('click',function(){setDrawer(false);setTimeout(function(){window.print();},180);});
 var requireAgree=root.getAttribute('data-require-agree')==='1';
 var reackBtn=document.getElementById('gsh-reack-btn');
 if(reackBtn)reackBtn.addEventListener('click',function(){try{localStorage.removeItem(ackKey);}catch(_){}setDrawer(false);gate.hidden=false;});

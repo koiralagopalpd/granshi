@@ -108,14 +108,30 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 @media(max-width:600px){#pageEd .editor-mode-tabs{grid-template-columns:1fr}}
 @media(max-width:900px){.side{min-height:54px;gap:4px;padding:6px 8px}.side h2{display:block;font-size:12px;padding-right:6px;margin-right:2px}.side button{padding:8px 9px;font-size:11px}.main{padding:12px}.builder{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
 @media(max-width:430px){.side h2{font-size:10px;letter-spacing:1px}.side button{padding:7px 8px;font-size:10px}.main{padding:10px}}
-.admin-dept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
-.admin-dept-card{overflow:hidden;border:1px solid #e1e6ef;border-radius:14px;background:#fff;box-shadow:0 8px 24px #1726400b;transition:transform .2s,box-shadow .2s}
-.admin-dept-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #1726401b}
-.admin-dept-art{height:100px;display:flex;align-items:flex-end;padding:12px;background-image:radial-gradient(circle at 80% 15%,hsl(var(--dept-hue) 75% 72% / .55),transparent 35%),linear-gradient(135deg,hsl(var(--dept-hue) 45% 30%),#101a2c);background-size:cover;background-position:center;color:#fff;font-weight:800;letter-spacing:.4px}
-.admin-dept-copy{padding:10px 12px}
-.admin-dept-card .row{gap:4px}
-.admin-dept-card .btn{padding:6px 8px;font-size:11px}
-@media(max-width:900px){.admin-dept-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admin-dept-art{height:82px}.admin-dept-copy{padding:8px}.admin-dept-card .item{margin:0}}
+.admin-dept-list{display:flex;flex-direction:column;border:1px solid #e1e6ef;border-radius:12px;overflow:hidden;margin-top:10px;background:#fff}
+.admin-dept-row{display:flex;align-items:center;gap:11px;padding:12px 13px;border-bottom:1px solid #eef2f6;background:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .15s}
+.admin-dept-row:last-child{border-bottom:0}
+.admin-dept-row:active,.admin-dept-row:hover{background:#f4f7fb}
+.admin-dept-ic{width:36px;height:36px;border-radius:9px;background:#eef2f8;color:#172640;display:grid;place-items:center;font-size:16px;font-weight:700;flex-shrink:0}
+.admin-dept-copy{flex:1;min-width:0}
+.admin-dept-copy b{display:block;font-size:14px;color:#101a2c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-dept-copy small{display:block;font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.admin-dept-more{width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:#64748b;font-size:18px;cursor:pointer;flex-shrink:0;display:grid;place-items:center}
+.admin-dept-more:hover{background:#e2e8f0;color:#101a2c}
+.dept-sheet-bd{position:fixed;inset:0;z-index:1200;background:rgba(15,23,42,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.dept-sheet-bd[hidden]{display:none!important}
+.dept-sheet{width:min(420px,100%);background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(15,23,42,.3)}
+.dept-sheet-hd{padding:12px 16px;border-bottom:1px solid #eef2f6;background:#f8fafc}
+.dept-sheet-hd b{display:block;font-size:14.5px;color:#0f172a}
+.dept-sheet-hd small{color:#64748b;font-size:12px}
+.dept-sheet button{width:100%;text-align:left;padding:13px 16px;border:0;border-bottom:1px solid #f1f5f9;background:#fff;color:#0f172a;font:600 14px system-ui,sans-serif;cursor:pointer}
+.dept-sheet button:hover{background:#f8fafc}
+.dept-sheet button.danger-txt{color:#b91c1c}
+.dept-sheet button:last-child{border-bottom:0;text-align:center;color:#475569;background:#f8fafc}
+.mgmt-row{border:1px solid #e5e9ef;border-radius:10px;padding:10px;background:#fafbfd;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.mgmt-top{display:grid;grid-template-columns:1.2fr .8fr;gap:6px}
+.mgmt-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media(max-width:600px){.mgmt-top{grid-template-columns:1fr}}
 
 .mail-app{padding:16px!important}.mail-top,.mail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.mail-top h3{margin:0}.mail-switch,.mail-folders{display:flex;gap:7px;flex-wrap:wrap}.mail-list{border:1px solid #e4e8ef;border-radius:12px;overflow:hidden;margin-top:12px}.mail-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 14px;border-bottom:1px solid #e9edf3;background:#fff}.mail-row:last-child{border-bottom:0}.mail-row.unread{background:#edf4ff}.mail-row.unread .mail-sender b,.mail-row.unread .mail-subject{color:#174ea6;font-weight:800}.mail-row-main{min-width:0;flex:1}.mail-sender{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:13px}.mail-sender span,.mail-sender small,.mail-row p{color:#718096;font-size:12px}.mail-sender small{margin-left:auto}.mail-subject{display:block;margin-top:6px;font-size:14px}.mail-row p{margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mail-row-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}.mail-reading{margin-top:14px;background:#fff;border:1px solid #e2e7ef;border-radius:14px;padding:clamp(14px,3vw,26px)}.mail-reading h2{font-size:21px;margin:20px 0 14px;overflow-wrap:anywhere}.mail-meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #e9edf3;font-size:13px}.mail-meta small{margin-left:auto;color:#778195}.mail-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;padding:20px 0;min-height:90px}.mail-compose-overlay{position:fixed;inset:0;z-index:1000;background:#101a2caa;display:flex;align-items:center;justify-content:center;padding:12px}.mail-compose{width:min(820px,100%);height:min(94dvh,900px);background:#fff;border-radius:16px;display:flex;flex-direction:column;box-shadow:0 20px 70px #0005;overflow:hidden}.mail-compose>header,.mail-compose>footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #e8ecf2}.mail-compose>footer{border-top:1px solid #e8ecf2;border-bottom:0;margin-top:auto}.mail-compose-fields{padding:14px 18px;overflow:auto}.mail-compose-fields label{display:block;font-size:12px;font-weight:750;margin:9px 0 3px}.mail-compose-fields input,.mail-compose-fields textarea{margin:0 0 7px}.mail-compose-fields textarea{min-height:240px;resize:vertical}.mail-toolbar{margin:14px 0}@media(max-width:600px){.mail-row{padding:11px;align-items:flex-start}.mail-row-actions{flex-direction:column;align-items:flex-end}.mail-sender small{margin-left:0}.mail-compose-overlay{padding:0;align-items:stretch}.mail-compose{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.mail-compose-fields textarea{min-height:42vh}.mail-reading{padding:14px}.mail-reading h2{font-size:18px}}
 
@@ -753,6 +769,42 @@ async function renderUsefulLinks(v){
 }
 
 /* ---- Departments hub ---- */
+function openDeptActionSheet(d,list){
+  let bd=document.getElementById('deptActionBd');
+  if(!bd){
+    bd=document.createElement('div');bd.id='deptActionBd';bd.className='dept-sheet-bd';bd.hidden=true;
+    document.body.appendChild(bd);
+  }
+  const url=location.origin+'/dept/'+encodeURIComponent(d.slug||d.id);
+  bd.innerHTML=`<div class="dept-sheet" role="dialog" aria-modal="true">
+    <div class="dept-sheet-hd"><b>${esc(d.name_en||'Department')}</b><small>/dept/${esc(d.slug||d.id)}</small></div>
+    <button type="button" data-act="open">Open Department</button>
+    <button type="button" data-act="edit">Edit Name / Details</button>
+    <button type="button" data-act="copy">Copy Link</button>
+    <button type="button" data-act="del" class="danger-txt">Delete (with Pages &amp; Cloud Files)</button>
+    <button type="button" data-act="cancel">Cancel</button>
+  </div>`;
+  bd.hidden=false;
+  const close=()=>{bd.hidden=true;};
+  bd.onclick=(e)=>{if(e.target===bd)close();};
+  bd.querySelector('[data-act="cancel"]').onclick=close;
+  bd.querySelector('[data-act="open"]').onclick=()=>{close();openDeptHub(d.id);};
+  bd.querySelector('[data-act="edit"]').onclick=()=>{close();$('#deptList').classList.add('hidden');$('#deptHub').classList.add('hidden');editDept(d);};
+  bd.querySelector('[data-act="copy"]').onclick=async()=>{
+    close();
+    try{await navigator.clipboard.writeText(url);showToast('Link copied','ok');}
+    catch{showToast(url,'');}
+  };
+  bd.querySelector('[data-act="del"]').onclick=async()=>{
+    close();
+    if(!confirm('यो department र यसभित्रका सबै पेज र Cloud (R2) फाइलहरू स्थायी रूपमा मेटाउने हो?'))return;
+    try{
+      const r=await api('/admin/departments/'+d.id,{method:'DELETE'});
+      showToast(`Deleted ✓ (${r.deletedPages||0} pages, ${r.deletedObjects||0} cloud files)`,'ok');
+      tab('departments');
+    }catch(e){showToast('Delete failed: '+e.message,'err');}
+  };
+}
 async function renderDepartments(v){
   const list=await api('/admin/departments');
   v.innerHTML=`<div class="box">
@@ -760,32 +812,47 @@ async function renderDepartments(v){
       <h3 style="margin:0;font-size:16px">Departments</h3>
       <button class="btn gold" id="newDept" style="padding:6px 10px;font-size:12px">+ New</button>
     </div>
-    <p class="muted" style="margin:8px 0">Open → Pages / Media। Edit → नाम/slug।</p>
-    <div id="deptList" class="admin-dept-grid">${list.map((d,i)=>`
-      <div class="admin-dept-card" style="--dept-hue:${[205,165,265,25,215,45,145,12][i%8]}">
-        <div class="admin-dept-art" ${d.image?'style="background-image:linear-gradient(180deg,#101a2c10,#101a2ce8),url(\''+esc(d.image)+'\')"':''} aria-hidden="true"><span>${esc(d.name_en||'Department')}</span></div>
-        <div class="admin-dept-copy"><b style="font-size:14px">${esc(d.name_en)}</b>
-          <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name_ne||'')} · /dept/${esc(d.slug||d.id)}</div>
+    <p class="muted" style="margin:6px 0 2px;font-size:12px">Tap name to open · Long-press (or ⋮) for Edit, Copy Link &amp; Delete.</p>
+    <div id="deptList" class="admin-dept-list">${list.map(d=>`
+      <div class="admin-dept-row" data-dept-id="${d.id}" role="button" tabindex="0">
+        <div class="admin-dept-ic" aria-hidden="true">${esc(d.icon||'✦')}</div>
+        <div class="admin-dept-copy">
+          <b>${esc(d.name_en||'Department')}${d.visible===0?' <span class="badge draft">Hidden</span>':''}</b>
+          <small>${esc(d.name_ne||'')} · /dept/${esc(d.slug||d.id)}</small>
         </div>
-        <div class="row" style="flex-shrink:0;gap:4px">
-          <button class="btn gold" style="padding:5px 8px;font-size:11px" data-open="${d.id}">Open</button>
-          <button class="btn" style="padding:5px 8px;font-size:11px" data-edit="${d.id}">Edit</button>
-          <button class="btn danger" style="padding:5px 8px;font-size:11px" data-del="${d.id}">Del</button>
-        </div>
-      </div>`).join('')||'<p class="muted">No departments</p>'}
+        <button type="button" class="admin-dept-more" data-more="${d.id}" aria-label="Actions">⋮</button>
+      </div>`).join('')||'<p class="muted" style="padding:14px">No departments yet.</p>'}
     </div>
     <div id="deptEd" class="hidden"></div>
     <div id="deptHub" class="hidden"></div>
   </div>`;
   $('#newDept').onclick=()=>{ $('#deptList').classList.add('hidden'); $('#deptHub').classList.add('hidden'); editDept(); };
-  $$('[data-edit]').forEach(b=>b.onclick=()=>{ $('#deptList').classList.add('hidden'); $('#deptHub').classList.add('hidden'); editDept(list.find(x=>x.id==b.dataset.edit)); });
-  $$('#deptList [data-del]').forEach(b=>b.onclick=async()=>{
-    if(!confirm('यो department मेटाउने हो? यो कार्य उल्ट्याउन मिल्दैन।'))return;
-    if(!confirm('Confirm delete?'))return;
-    await api('/admin/departments/'+b.dataset.del,{method:'DELETE'});
-    tab('departments');
+  $$('#deptList .admin-dept-row').forEach(row=>{
+    const id=Number(row.dataset.deptId);
+    const dept=list.find(x=>x.id==id);
+    if(!dept)return;
+    let pressTimer=null,didLong=false,sx=0,sy=0;
+    const cancelPress=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}};
+    row.addEventListener('touchstart',(e)=>{
+      if(e.target.closest('.admin-dept-more'))return;
+      didLong=false;const t=e.touches[0];sx=t.clientX;sy=t.clientY;
+      pressTimer=setTimeout(()=>{didLong=true;if(navigator.vibrate)try{navigator.vibrate(20);}catch{}openDeptActionSheet(dept,list);},450);
+    },{passive:true});
+    row.addEventListener('touchmove',(e)=>{
+      const t=e.touches[0];if(Math.hypot(t.clientX-sx,t.clientY-sy)>10)cancelPress();
+    },{passive:true});
+    row.addEventListener('touchend',cancelPress);
+    row.addEventListener('touchcancel',cancelPress);
+    row.addEventListener('contextmenu',(e)=>{e.preventDefault();openDeptActionSheet(dept,list);});
+    row.addEventListener('click',(e)=>{
+      if(e.target.closest('.admin-dept-more'))return;
+      if(didLong){didLong=false;return;}
+      openDeptHub(dept.id);
+    });
+    row.addEventListener('keydown',(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDeptHub(dept.id);}});
+    const more=row.querySelector('.admin-dept-more');
+    if(more)more.onclick=(e)=>{e.stopPropagation();openDeptActionSheet(dept,list);};
   });
-  $$('[data-open]').forEach(b=>b.onclick=()=>openDeptHub(+b.dataset.open));
 }
 function editDept(d){
   const ed=$('#deptEd');ed.classList.remove('hidden');ed.classList.add('workspace-active');
@@ -799,32 +866,23 @@ function editDept(d){
       <div><label>Contact email</label><input id="d_email" value="${esc(d?.email||'')}"></div>
       <div><label>Sort</label><input id="d_sort" type="number" value="${d?.sort_order??0}"></div>
     </div>
-    <label>Department background image URL (optional)</label>
-    <div class="row" style="align-items:center"><input id="d_image" type="url" value="${esc(d?.image||'')}" placeholder="https://… or uploaded media URL" style="flex:1;margin:0"><label class="btn" style="cursor:pointer;white-space:nowrap">Upload Photo<input type="file" id="d_image_file" accept="image/*" hidden></label></div>
-    <span id="d_img_status" class="muted"></span>
-    <label style="margin-top:10px;display:block">Description EN</label><textarea id="d_den">${esc(d?.description_en||'')}</textarea>
+    <label style="margin-top:8px;display:block">Description EN</label><textarea id="d_den">${esc(d?.description_en||'')}</textarea>
     <label>Description NE</label><textarea id="d_dne">${esc(d?.description_ne||'')}</textarea>
     <label><input type="checkbox" id="d_vis" ${d?.visible!==0?'checked':''}> Visible</label>
     <div class="row" style="margin-top:10px"><button class="btn gold" id="saveD">Save</button><button class="btn" id="canD">Cancel</button></div>`;
   bindBilingualAutoTranslate(ed,[['#d_en','#d_ne'],['#d_den','#d_dne']],{toggleEl:$('#d_autotr',ed),statusEl:$('#d_tr_status',ed)});
-  $('#d_image_file').onchange=async(ev)=>{
-    const file=ev.target.files?.[0];if(!file)return;
-    const st=$('#d_img_status');st.textContent='Uploading…';
-    try{
-      const r=await fetch('/api/admin/media/upload',{method:'POST',headers:{'content-type':file.type||'image/png','x-file-name':encodeURIComponent(file.name),...(d?.id?{'x-department-id':String(d.id)}:{})},body:file});
-      const res=await r.json();if(!r.ok)throw new Error(res.error||'Upload failed');
-      $('#d_image').value=res.url;st.textContent='Uploaded ✓';
-    }catch(e){st.textContent=e.message;}
-    ev.target.value='';
-  };
   $('#canD').onclick=()=>{ed.classList.add('hidden');ed.classList.remove('workspace-active');$('#deptList').classList.remove('hidden')};
   $('#saveD').onclick=async()=>{
-    await api('/admin/departments',{method:'POST',body:JSON.stringify({
-      id:d?.id,name_en:$('#d_en').value.trim(),name_ne:$('#d_ne').value.trim(),slug:$('#d_slug').value.trim(),
-      icon:$('#d_icon').value.trim(),image:$('#d_image').value.trim(),email:$('#d_email').value.trim(),sort_order:Number($('#d_sort').value||0),
-      description_en:$('#d_den').value.trim(),description_ne:$('#d_dne').value.trim(),visible:$('#d_vis').checked
-    })});
-    tab('departments');
+    const nameEn=$('#d_en').value.trim();if(!nameEn){showToast('Name EN is required','err');return;}
+    try{
+      await api('/admin/departments',{method:'POST',body:JSON.stringify({
+        id:d?.id,name_en:nameEn,name_ne:$('#d_ne').value.trim(),slug:$('#d_slug').value.trim(),
+        icon:$('#d_icon').value.trim(),image:'',email:$('#d_email').value.trim(),sort_order:Number($('#d_sort').value||0),
+        description_en:$('#d_den').value.trim(),description_ne:$('#d_dne').value.trim(),visible:$('#d_vis').checked
+      })});
+      showToast(d?'Department updated':'Department created in Cloud','ok');
+      tab('departments');
+    }catch(e){showToast('Save failed: '+e.message,'err');}
   };
 }
 async function openDeptHub(id,initialSub='pages',restoreSlug=null,restoreNew=false){
@@ -1664,8 +1722,7 @@ async function renderMessages(v){
     try{
       if(section==='messages'){
         const data=await api('/admin/messages?kind=contact'),list=Array.isArray(data)?data:[];
-        v.innerHTML='<div class="box mail-app"><div class="mail-top"><h3>Messages</h3><div class="row" style="gap:6px"><button class="btn gold" id="msgEnableAlerts" type="button">'+('Notification' in window && Notification.permission==='granted'?'✓ Alerts On':'🔔 Enable Alerts')+'</button><button class="btn" id="showEmail">✉ Email</button></div></div><p class="muted">Contact Us form बाट आएका सन्देशहरू। Reply गर्दा noreply@ बाट जान्छ (Reply-To: info@)।</p><div class="mail-list">'+(list.map(m=>'<article class="mail-row '+(!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main"><div class="mail-sender"><b>'+esc(m.name)+'</b><span>'+esc(m.email)+'</span><small>'+date(m.created_at)+'</small></div><b class="mail-subject">'+esc(m.subject||'(no subject)')+'</b><p>'+esc(String(m.body||'').slice(0,130))+'</p></div><div class="mail-row-actions"><span class="badge '+(m.status==='replied'?'replied':'new')+'">'+esc(m.status)+'</span><button class="btn" data-open-message="'+m.id+'">Open</button><button class="btn danger" data-delete-message="'+m.id+'">Delete</button></div></article>').join('')||'<p class="muted">No contact messages yet.</p>')+'</div><div id="mailDetail"></div></div>';
-         $('#msgEnableAlerts').onclick=async()=>{const res=await requestAdminNotifications();if(res.ok){$('#msgEnableAlerts').textContent='✓ Alerts On';showToast('Alerts enabled','ok');}else{showToast(res.reason,'err');}};
+        v.innerHTML='<div class="box mail-app"><div class="mail-top"><h3>Messages</h3><button class="btn" id="showEmail">✉ Email</button></div><p class="muted">Contact Us form बाट आएका सन्देशहरू। Reply गर्दा noreply@ बाट जान्छ (Reply-To: info@)।</p><div class="mail-list">'+(list.map(m=>'<article class="mail-row '+(!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main"><div class="mail-sender"><b>'+esc(m.name)+'</b><span>'+esc(m.email)+'</span><small>'+date(m.created_at)+'</small></div><b class="mail-subject">'+esc(m.subject||'(no subject)')+'</b><p>'+esc(String(m.body||'').slice(0,130))+'</p></div><div class="mail-row-actions"><span class="badge '+(m.status==='replied'?'replied':'new')+'">'+esc(m.status)+'</span><button class="btn" data-open-message="'+m.id+'">Open</button><button class="btn danger" data-delete-message="'+m.id+'">Delete</button></div></article>').join('')||'<p class="muted">No contact messages yet.</p>')+'</div><div id="mailDetail"></div></div>';
          $('#showEmail').onclick=()=>{section='email';folder='inbox';window.__granshiInboxSynced=false;draw()};
         $$('[data-delete-message]').forEach(btn=>btn.onclick=async()=>{
           if(!confirm('यो Contact Us message स्थायी रूपमा Delete गर्ने? यो कार्य उल्ट्याउन मिल्दैन।'))return;
@@ -1801,7 +1858,71 @@ async function renderSettings(v){
     </details>
     <div class="row" style="margin-top:10px"><button class="btn gold" id="ss">Save site settings</button><span id="ssStatus" class="muted"></span></div></div>
     <details class="ov-tools-fold"><summary>Public Information &amp; Policy Pages (7)</summary><div style="margin-top:10px"><p class="muted" style="margin-top:0">Shown in footer links.</p><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>About Granshi / ग्रान्शीको बारेमा</b></summary><label>English</label><textarea id="legal_about_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_about_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Contact / सम्पर्क</b></summary><label>English</label><textarea id="legal_contact_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_contact_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Privacy Policy / गोपनीयता नीति</b></summary><label>English</label><textarea id="legal_privacy_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_privacy_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Terms &amp; Conditions / प्रयोगका सर्तहरू</b></summary><label>English</label><textarea id="legal_terms_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_terms_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Disclaimer / अस्वीकरण</b></summary><label>English</label><textarea id="legal_disclaimer_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_disclaimer_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Cookie Policy / कुकी नीति</b></summary><label>English</label><textarea id="legal_cookies_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_cookies_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Copyright Policy / प्रतिलिपि अधिकार नीति</b></summary><label>English</label><textarea id="legal_copyright_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_copyright_ne" rows="5"></textarea></details><button class="btn gold" id="saveLegal">Save public pages</button><span class="muted" id="legalStatus"></span></div></details>
+    <details class="ov-tools-fold" id="siteMgmtFold"><summary>Site Management Links (Private Vault)</summary><div style="margin-top:10px"><p class="muted" style="margin-top:0">यो वेबसाइट बनाउन र चलाउन प्रयोग भएका सबै सेवा र ड्यासबोर्ड लिंकहरू यहाँ सुरक्षित (Admin-only) राख्नुहोस्।</p><div id="mgmtLinksBox"></div><div class="row" style="margin-top:8px"><button type="button" class="btn" id="mgmtAddBtn">+ Add Link</button><button type="button" class="btn gold" id="mgmtSaveBtn">Save Management Links</button><span id="mgmtStatus" class="muted"></span></div></div></details>
     <details class="ov-tools-fold"><summary>AdSense Readiness</summary><div style="margin-top:10px"><p class="muted" style="margin-top:0">Ads remain off until approval and consent setup are complete.</p><label>AdSense Publisher ID</label><input id="adsPublisher" value="${esc(s.adsense_publisher_id||'')}" placeholder="ca-pub-..."><button class="btn" id="saveAds">Save Publisher ID</button><span id="adsStatus" class="muted"></span></div></details>`;
+  const defaultMgmtLinks=[
+    {name:'Cloudflare Dashboard',category:'Cloudflare',url:'https://dash.cloudflare.com',note:'Main account dashboard'},
+    {name:'Cloudflare Workers (granshi)',category:'Cloudflare',url:'https://dash.cloudflare.com',note:'Worker code, deployments, logs & cron triggers'},
+    {name:'Cloudflare Pages / Custom Domains',category:'Cloudflare',url:'https://dash.cloudflare.com',note:'Domain routing for gopalkoirala.com.np'},
+    {name:'Cloudflare D1 Database (granshi-db)',category:'Cloudflare',url:'https://dash.cloudflare.com',note:'Database tables, SQL console & backups'},
+    {name:'Cloudflare R2 Storage (granshi-media)',category:'Cloudflare',url:'https://dash.cloudflare.com',note:'Uploaded tool ZIPs, images & media'},
+    {name:'Cloudflare DNS & SSL/TLS',category:'Cloudflare',url:'https://dash.cloudflare.com',note:'DNS records, HTTPS & proxy rules'},
+    {name:'Cloudflare Email Routing',category:'Email',url:'https://dash.cloudflare.com',note:'Inbound routing for info@gopalkoirala.com.np'},
+    {name:'Cloudflare API Tokens / Secrets',category:'Security',url:'https://dash.cloudflare.com/profile/api-tokens',note:'SESSION_SECRET, SETUP_TOKEN, VAPID & Resend secrets'},
+    {name:'GitHub Repository',category:'Code & CI',url:'https://github.com',note:'Paste your Granshi repo link'},
+    {name:'GitHub Actions / Workflows',category:'Code & CI',url:'https://github.com',note:'Auto-deploy workflow & build logs'},
+    {name:'Resend Email Dashboard',category:'Email',url:'https://resend.com/domains',note:'Outbound email, API keys & webhook secret'},
+    {name:'Domain Registrar (.com.np)',category:'Domain',url:'https://register.com.np',note:'Mercantile domain management & nameservers'},
+    {name:'Google Search Console',category:'SEO',url:'https://search.google.com/search-console',note:'Sitemap (/sitemap.xml) & indexing status'},
+    {name:'Google AdSense',category:'Monetization',url:'https://www.google.com/adsense',note:'Publisher account & site approval'},
+    {name:'Google Analytics',category:'Analytics',url:'https://analytics.google.com',note:'Optional traffic analytics'},
+    {name:'Web Push / VAPID Keys',category:'Security',url:'',note:'Browser notification key backup note'},
+    {name:'Live Website (gopalkoirala.com.np)',category:'Website',url:'https://gopalkoirala.com.np',note:'Public live homepage'},
+    {name:'Development Workspace / Builder',category:'Code & CI',url:'',note:'Paste builder / project link'}
+  ];
+  let mgmtLinks=[];
+  try{const mr=await api('/admin/management-links');mgmtLinks=(Array.isArray(mr.links)&&mr.links.length)?mr.links:defaultMgmtLinks.slice();}
+  catch{mgmtLinks=defaultMgmtLinks.slice();}
+  function drawMgmtLinks(){
+    const box=$('#mgmtLinksBox');if(!box)return;
+    box.innerHTML=mgmtLinks.map((item,i)=>`<div class="mgmt-row" data-mi="${i}">
+      <div class="mgmt-top">
+        <input data-mk="name" value="${esc(item.name||'')}" placeholder="Service name *" style="margin:0">
+        <input data-mk="category" value="${esc(item.category||'')}" placeholder="Category (e.g. Cloudflare)" style="margin:0">
+      </div>
+      <input data-mk="url" type="url" value="${esc(item.url||'')}" placeholder="https://... (paste dashboard link)" style="margin:0">
+      <input data-mk="note" value="${esc(item.note||'')}" placeholder="Short note (no passwords!)" style="margin:0">
+      <div class="mgmt-actions">
+        ${item.url?`<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener" style="padding:5px 9px;font-size:11.5px;text-decoration:none">Open ↗</a>`:''}
+        <button type="button" class="btn" data-mcopy="${i}" style="padding:5px 9px;font-size:11.5px">Copy</button>
+        <button type="button" class="btn danger" data-mdel="${i}" style="padding:5px 9px;font-size:11.5px">Remove</button>
+      </div>
+    </div>`).join('');
+    $$('#mgmtLinksBox .mgmt-row').forEach(row=>{
+      const i=Number(row.dataset.mi);
+      row.querySelectorAll('[data-mk]').forEach(inp=>{
+        inp.oninput=()=>{mgmtLinks[i][inp.dataset.mk]=inp.value;};
+      });
+    });
+    $$('#mgmtLinksBox [data-mcopy]').forEach(b=>b.onclick=async()=>{
+      const u=mgmtLinks[Number(b.dataset.mcopy)]?.url||'';
+      if(!u){showToast('No URL yet','err');return;}
+      try{await navigator.clipboard.writeText(u);showToast('Link copied','ok');}catch{showToast(u,'');}
+    });
+    $$('#mgmtLinksBox [data-mdel]').forEach(b=>b.onclick=()=>{
+      mgmtLinks.splice(Number(b.dataset.mdel),1);drawMgmtLinks();
+    });
+  }
+  drawMgmtLinks();
+  $('#mgmtAddBtn').onclick=()=>{mgmtLinks.push({name:'',category:'Other',url:'',note:''});drawMgmtLinks();};
+  $('#mgmtSaveBtn').onclick=async()=>{
+    const st=$('#mgmtStatus');st.textContent='Saving…';
+    try{
+      const r=await api('/admin/management-links',{method:'POST',body:JSON.stringify({links:mgmtLinks})});
+      st.textContent=`Saved ✓ (${r.count})`;showToast('Site Management Links saved securely','ok');
+      mgmtLinks=mgmtLinks.filter(x=>String(x.name||'').trim());drawMgmtLinks();
+    }catch(e){st.textContent=' '+e.message;showToast(e.message,'err');}
+  };
   $('#s_h_file').onchange=async(ev)=>{
     const file=ev.target.files?.[0];if(!file)return;
     const st=$('#s_h_st');st.textContent='Uploading…';
