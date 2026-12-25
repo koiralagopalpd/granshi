@@ -2425,10 +2425,7 @@ function commentsWidgetHtml(slug, lang = "en") {
   const ne = lang === "ne";
   return `<section id="granshi-feedback" class="g-fb" data-slug="${s}">
 <div class="g-fb-head">
-  <div>
-    <strong>${ne ? "सुझाव तथा प्रतिक्रिया (Feedback)" : "Feedback & Suggestions"}</strong>
-    <p class="g-fb-sub">${ne ? "तपाईंको सुझाव सार्वजनिक हुँदैन — सिधै Admin लाई मात्र निजी रूपमा पुग्छ।" : "Private — never published on this page. Delivered only to Admin."}</p>
-  </div>
+  <strong>${ne ? "सुझाव तथा प्रतिक्रिया" : "Feedback & Suggestions"}</strong>
   <button type="button" id="g-fb-open" class="g-fb-open">${ne ? "सुझाव पठाउनुहोस्" : "Send Feedback"}</button>
 </div>
 <form id="g-fb-form" class="g-fb-form" hidden>
@@ -2437,24 +2434,23 @@ function commentsWidgetHtml(slug, lang = "en") {
 <label>${ne ? "इमेल (वैकल्पिक)" : "Email (optional)"}</label>
 <input name="email" type="email" maxlength="180" autocomplete="email" placeholder="${ne ? "जवाफ चाहिए इमेल लेख्नुहोस्" : "Optional email for reply"}">
 <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">
-<label>${ne ? "सुझाव / त्रुटि / सन्देश *" : "Suggestion / Feedback *"}</label>
-<textarea name="body" required maxlength="2000" rows="3" placeholder="${ne ? "यहाँ आफ्नो सुझाव वा समस्या लेख्नुहोस्…" : "Share your suggestion or report an issue…"}"></textarea>
-<button type="submit">${ne ? "निजी रूपमा पठाउनुहोस्" : "Send Privately"}</button>
+<label>${ne ? "सुझाव / सन्देश *" : "Suggestion / Feedback *"}</label>
+<textarea name="body" required maxlength="2000" rows="3" placeholder="${ne ? "आफ्नो सुझाव वा समस्या लेख्नुहोस्…" : "Share your suggestion or report an issue…"}"></textarea>
+<button type="submit">${ne ? "पठाउनुहोस्" : "Send"}</button>
 <p id="g-fb-msg" class="g-fb-msg"></p>
 </form>
 </section>
 <style>
-.g-fb{max-width:760px;margin:20px auto 32px;padding:16px 4%;border-top:1px solid #e5e7eb;font-family:system-ui,-apple-system,sans-serif;color:#111827}
-.g-fb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.g-fb-head strong{display:block;font-size:14.5px;color:#0f172a}
-.g-fb-sub{margin:3px 0 0;color:#64748b;font-size:12.5px}
-.g-fb-open{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid #0f172a;border-radius:8px;background:#0f172a;color:#f5e4ba;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.g-fb{max-width:760px;margin:14px auto 18px;padding:12px 14px;border-top:1px solid #e5e7eb;font-family:system-ui,-apple-system,sans-serif;color:#111827;box-sizing:border-box}
+.g-fb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.g-fb-head strong{font-size:14px;color:#0f172a}
+.g-fb-open{display:inline-flex;align-items:center;padding:7px 13px;border:1px solid #0f172a;border-radius:8px;background:#0f172a;color:#f5e4ba;font:600 12.5px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .g-fb-open:hover{opacity:.9}
 .g-fb-form[hidden]{display:none!important}
-.g-fb-form{margin-top:12px;padding:16px;background:#fff;border:1px solid #e5e7eb;border-radius:12px}
+.g-fb-form{margin-top:10px;padding:14px;background:#fff;border:1px solid #e5e7eb;border-radius:12px}
 .g-fb-form label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px;color:#1e293b}
-.g-fb-form input,.g-fb-form textarea{width:100%;padding:9px 11px;border:1px solid #d1d5db;border-radius:8px;font:inherit;box-sizing:border-box;background:#faf9f6;color:#111827}
-.g-fb-form button[type=submit]{margin-top:10px;padding:9px 16px;border:0;border-radius:8px;background:#0f172a;color:#f5e4ba;font-weight:600;cursor:pointer}
+.g-fb-form input,.g-fb-form textarea{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit;box-sizing:border-box;background:#faf9f6;color:#111827}
+.g-fb-form button[type=submit]{margin-top:10px;padding:8px 16px;border:0;border-radius:8px;background:#0f172a;color:#f5e4ba;font-weight:600;cursor:pointer}
 .g-fb-msg{font-size:12.5px;margin:8px 0 0}.g-fb-msg.ok{color:#166534}.g-fb-msg.err{color:#b91c1c}
 @media print{.g-fb{display:none!important}}
 </style>
@@ -2468,7 +2464,7 @@ e.preventDefault();msg.className='g-fb-msg';msg.textContent='${ne ? "पठा�
 var fd=new FormData(form);
 fetch('/api/comments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({page_slug:slug,name:fd.get('name'),email:fd.get('email'),body:fd.get('body'),website:fd.get('website')})})
 .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}});})
-.then(function(x){if(!x.ok)throw new Error(x.d.error||'Failed');msg.className='g-fb-msg ok';msg.textContent='${ne ? "धन्यवाद! तपाईंको सुझाव Admin लाई निजी रूपमा पठाइयो।" : "Thank you! Sent privately to Admin."}';form.reset();})
+.then(function(x){if(!x.ok)throw new Error(x.d.error||'Failed');msg.className='g-fb-msg ok';msg.textContent='${ne ? "धन्यवाद! तपाईंको सुझाव प्राप्त भयो।" : "Thank you! Your feedback has been received."}';form.reset();})
 .catch(function(err){msg.className='g-fb-msg err';msg.textContent=err.message||'Error';});
 });
 })();
@@ -2494,12 +2490,17 @@ function isSensitiveTool(page, title = "", desc = "") {
   return enRe.test(hay) || neRe.test(hay);
 }
 
-function appShellHtml(page, title, desc, lang = "en", feedbackOn = true, requiresAgree = false) {
+function appShellHtml(page, title, desc, lang = "en", feedbackOn = true, requiresAgree = false, manualHtml = "") {
   const ne = lang === "ne";
   const slugSafe = escapeHtml(page.slug || "");
   const titleSafe = escapeHtml(title || page.slug || "Tool");
-  const descSafe = escapeHtml(desc || (ne ? "दैनिक काम सजिलो बनाउने स्वतन्त्र डिजिटल उपकरण।" : "An independent digital utility designed for quick everyday use."));
+  const descSafe = escapeHtml(desc || (ne ? "दैनिक काम सजिलो बनाउने डिजिटल उपकरण।" : "A practical digital tool for everyday use."));
   const altLangHref = ne ? "/" + encodeURIComponent(page.slug || "") : "/" + encodeURIComponent(page.slug || "") + "?lang=ne";
+  const manualContent = manualHtml || `<ol>
+        <li>${ne ? "मुख्य स्क्रिनमा आफ्नो मान, विवरण वा फाइल राख्नुहोस्।" : "Enter your values, details, or file on the main screen."}</li>
+        <li>${ne ? "नतिजा तुरुन्तै तयार हुन्छ; चाहिँदा Save वा Print गर्नुहोस्।" : "Results update instantly; use Save or Print when needed."}</li>
+        <li>${ne ? "डेटा सेभ हुने टुलमा समय-समयमा Backup डाउनलोड गर्नुहोस्।" : "For ledger/tracker tools, download a Backup periodically."}</li>
+      </ol>`;
   return `<div id="gsh-root" data-slug="${slugSafe}" data-require-agree="${requiresAgree ? "1" : "0"}">
 <header id="gsh-bar" role="banner">
   <a id="gsh-home" href="${ne ? "/?lang=ne" : "/"}" aria-label="${ne ? "सबै उपकरण" : "All tools"}">←</a>
@@ -2514,15 +2515,14 @@ function appShellHtml(page, title, desc, lang = "en", feedbackOn = true, require
   </div>
   <nav id="gsh-d-nav">
     <button type="button" data-gsh-pane="settings">${ne ? "सेटिङ" : "Settings"}</button>
-    <button type="button" data-gsh-pane="about">${ne ? "एपको बारेमा" : "About App"}</button>
-    <button type="button" data-gsh-pane="manual">${ne ? "प्रयोग गर्ने तरिका" : "User Manual"}</button>
-    <button type="button" data-gsh-pane="notice">${ne ? "सूचना र अस्वीकरण" : "Notice & Disclaimer"}</button>
-    ${feedbackOn ? `<button type="button" data-gsh-pane="feedback">${ne ? "निजी सुझाव पठाउनुहोस्" : "Send Private Feedback"}</button>` : ""}
+    <button type="button" data-gsh-pane="manual">${ne ? "प्रयोग विधि" : "User Manual"}</button>
+    <button type="button" data-gsh-pane="about">${ne ? "यस एपको बारेमा" : "About This App"}</button>
+    ${feedbackOn ? `<button type="button" data-gsh-pane="feedback">${ne ? "सुझाव पठाउनुहोस्" : "Send Feedback"}</button>` : ""}
     <a href="${ne ? "/?lang=ne" : "/"}">${ne ? "← सबै उपकरणहरू" : "← All Tools"}</a>
   </nav>
   <div id="gsh-panes">
     <div class="gsh-pane" id="gsh-pane-settings" hidden>
-      <h4>${ne ? "एप सेटिङ" : "App Settings"}</h4>
+      <h4>${ne ? "टुल सेटिङ" : "Tool Settings"}</h4>
       <div class="gsh-set-row">
         <span>${ne ? "भाषा" : "Language"}</span>
         <a class="gsh-act-btn" href="${escapeHtml(altLangHref)}">${ne ? "English" : "नेपाली"}</a>
@@ -2540,31 +2540,20 @@ function appShellHtml(page, title, desc, lang = "en", feedbackOn = true, require
         <button type="button" class="gsh-act-btn" id="gsh-print-btn">${ne ? "प्रिन्ट" : "Print"}</button>
       </div>
       ${requiresAgree ? `<div class="gsh-set-row">
-        <span>${ne ? "स्वागत सूचना" : "Welcome Notice"}</span>
+        <span>${ne ? "सहमति सूचना" : "Tool Notice"}</span>
         <button type="button" class="gsh-act-btn" id="gsh-reack-btn">${ne ? "फेरि देखाउनुहोस्" : "Show again"}</button>
       </div>` : ""}
     </div>
-    <div class="gsh-pane" id="gsh-pane-about" hidden>
-      <h4>${ne ? "एपको बारेमा" : "About App"}</h4>
-      <p>${descSafe}</p>
-      <p class="gsh-muted">${ne ? "Granshi स्वतन्त्र व्यक्तिगत उपकरण प्लेटफर्म — गोपाल प्रसाद कोइराला।" : "Independent personal utility on Granshi by Gopal Prasad Koirala."}</p>
-    </div>
     <div class="gsh-pane" id="gsh-pane-manual" hidden>
-      <h4>${ne ? "प्रयोग गर्ने तरिका" : "User Manual"}</h4>
-      <ol>
-        <li>${ne ? "मुख्य स्क्रिनमा आफ्नो मान, विवरण वा छनोट राख्नुहोस्।" : "Enter your values or options on the main screen."}</li>
-        <li>${ne ? "नतिजा तुरुन्तै अटो-अपडेट हुन्छ; चाहिँदा Print/Save गर्नुहोस्।" : "Results update instantly; use Save/Print where available."}</li>
-        <li>${ne ? "कुनै डेटा सेभ हुने टुलमा समय-समयमा Backup डाउनलोड गर्नुहोस्।" : "For ledger/tracker tools, download a Backup periodically."}</li>
-        <li>${ne ? "सुझाव वा समस्या भए 'निजी सुझाव' बाट सिधै Admin लाई पठाउनुहोस्।" : "Use Private Feedback to report issues directly to Admin."}</li>
-      </ol>
+      <h4>${ne ? "प्रयोग विधि" : "User Manual"}</h4>
+      <div class="gsh-manual-body">${manualContent}</div>
     </div>
-    <div class="gsh-pane" id="gsh-pane-notice" hidden>
-      <h4>${ne ? "सूचना र अस्वीकरण" : "Notice & Disclaimer"}</h4>
-      <p>${ne ? "यो स्वतन्त्र व्यक्तिगत डिजिटल उपकरण हो। यो कुनै सरकारी निकाय, बैंक वा आधिकारिक संस्थाको एप होइन। नतिजा र विवरण सामान्य प्रयोगका लागि मात्र हुन्; महत्त्वपूर्ण निर्णय गर्नुअघि आधिकारिक स्रोतबाट पुष्टि गर्नुहोस्।" : "This is an independent personal utility — not an official government, bank, or legal app. Results are for general reference only; please verify important matters with official sources."}</p>
+    <div class="gsh-pane" id="gsh-pane-about" hidden>
+      <h4>${ne ? "यस एपको बारेमा" : "About This App"}</h4>
+      <p>${descSafe}</p>
     </div>
     <div class="gsh-pane" id="gsh-pane-feedback" hidden>
-      <h4>${ne ? "निजी सुझाव (Admin मात्र)" : "Private Feedback (Admin Only)"}</h4>
-      <p class="gsh-muted">${ne ? "यो सुझाव पेजमा सार्वजनिक देखिँदैन — सिधै Admin ले मात्र देख्नुहुनेछ।" : "Never shown publicly — delivered privately to Admin only."}</p>
+      <h4>${ne ? "सुझाव तथा प्रतिक्रिया" : "Feedback & Suggestions"}</h4>
       <form id="gsh-fb-form">
         <input name="name" maxlength="80" placeholder="${ne ? "नाम (वैकल्पिक)" : "Name (optional)"}">
         <input name="email" type="email" maxlength="180" placeholder="${ne ? "इमेल (वैकल्पिक)" : "Email (optional)"}">
@@ -2590,23 +2579,29 @@ function appShellHtml(page, title, desc, lang = "en", feedbackOn = true, require
 </div>
 <style>
 html{overflow-x:hidden}
-body{box-sizing:border-box;padding-top:46px!important;overflow-x:hidden}
-#gsh-bar{position:fixed;top:0;left:0;right:0;height:46px;z-index:9990;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:space-between;padding:0 6px;gap:8px;font-family:system-ui,-apple-system,sans-serif;border-bottom:1px solid rgba(216,180,106,.35)}
-#gsh-home,#gsh-menu-btn,#gsh-d-close{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#f8fafc;font-size:18px;text-decoration:none;cursor:pointer;flex-shrink:0}
+body{box-sizing:border-box;padding-top:44px!important;overflow-x:hidden}
+header.bar,header.bar.no-print,header.topbar,header[role="banner"]:not(#gsh-bar),body>header:not(#gsh-bar){display:none!important}
+#gsh-pane-manual [data-lang="${ne ? "en" : "ne"}"]{display:none!important}
+#gsh-bar{position:fixed;top:0;left:0;right:0;height:44px;z-index:9990;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:space-between;padding:0 6px;gap:8px;font-family:system-ui,-apple-system,sans-serif;border-bottom:1px solid rgba(216,180,106,.35)}
+#gsh-home,#gsh-menu-btn,#gsh-d-close{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#f8fafc;font-size:18px;text-decoration:none;cursor:pointer;flex-shrink:0}
 #gsh-home:hover,#gsh-menu-btn:hover{background:rgba(255,255,255,.12)}
-#gsh-title{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;text-align:center;color:#f5e4ba}
+#gsh-title{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;text-align:center;color:#f5e4ba}
 #gsh-backdrop{position:fixed;inset:0;z-index:9995;background:rgba(15,23,42,.52)}
 #gsh-backdrop[hidden],#gsh-drawer[hidden],#gsh-gate[hidden],.gsh-pane[hidden]{display:none!important}
 #gsh-drawer{position:fixed;top:0;right:0;bottom:0;width:min(320px,88vw);z-index:9996;background:#ffffff;color:#111827;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;overflow-y:auto;box-shadow:-12px 0 36px rgba(15,23,42,.24)}
 #gsh-d-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 16px;background:#0f172a;color:#f5e4ba;font-size:14px}
 #gsh-d-nav{display:flex;flex-direction:column;border-bottom:1px solid #e5e7eb;padding:6px}
-#gsh-d-nav button,#gsh-d-nav a{width:100%;text-align:left;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:#111827;font:600 13.5px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#gsh-d-nav button,#gsh-d-nav a{width:100%;text-align:left;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#111827;font:600 13.5px system-ui,sans-serif;text-decoration:none;cursor:pointer}
 #gsh-d-nav button:hover,#gsh-d-nav a:hover,#gsh-d-nav button.on{background:#f3f1ec;color:#0f172a}
 #gsh-panes{padding:14px 16px;font-size:13.5px;line-height:1.55}
 .gsh-pane h4{margin:0 0 8px;font-size:14.5px;color:#0f172a}
 .gsh-pane p,.gsh-pane li{margin:0 0 8px;color:#334155}
 .gsh-pane ol{margin:0;padding-left:18px}
-.gsh-muted{color:#64748b!important;font-size:12.5px}
+.gsh-manual-body h2,.gsh-manual-body h3{font-size:13.5px;margin:10px 0 4px;color:#0f172a}
+.gsh-manual-body p{font-size:12.5px;line-height:1.55;margin:0 0 8px;color:#334155}
+.gsh-guide-hint{max-width:760px;margin:8px auto 0;padding:0 12px;text-align:center;font-family:system-ui,-apple-system,sans-serif}
+.gsh-guide-hint button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.gsh-guide-hint button:hover{border-color:#0f172a;color:#0f172a}
 .gsh-set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eef2f6}
 .gsh-set-row:last-child{border-bottom:0}
 .gsh-set-row span{font-size:13px;font-weight:600;color:#1e293b}
@@ -2625,7 +2620,7 @@ body{box-sizing:border-box;padding-top:46px!important;overflow-x:hidden}
 #gsh-gate-act{display:flex;gap:8px;justify-content:flex-end;align-items:center}
 #gsh-gate-back{padding:10px 14px;border-radius:8px;border:1px solid #cbd5e1;color:#334155;text-decoration:none;font-size:13.5px;font-weight:600}
 #gsh-gate-ok{padding:10px 18px;border:0;border-radius:8px;background:#0f172a;color:#f5e4ba;font-size:13.5px;font-weight:700;cursor:pointer}
-@media print{body{padding-top:0!important}#gsh-root,#gsh-bar,#gsh-drawer,#gsh-backdrop,#gsh-gate{display:none!important}}
+@media print{body{padding-top:0!important}#gsh-root,#gsh-bar,#gsh-drawer,#gsh-backdrop,#gsh-gate,.gsh-guide-hint{display:none!important}}
 </style>
 <script>
 (function(){
@@ -2638,15 +2633,18 @@ function showPane(name){
   document.querySelectorAll('.gsh-pane').forEach(function(p){p.hidden=p.id!=='gsh-pane-'+name;});
   document.querySelectorAll('#gsh-d-nav button[data-gsh-pane]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-gsh-pane')===name);});
 }
-function setDrawer(open){
+function setDrawer(open,pane){
   drawer.hidden=!open;bd.hidden=!open;menuBtn.setAttribute('aria-expanded',open?'true':'false');
-  if(open)showPane('settings');
+  if(open)showPane(pane||'settings');
 }
-menuBtn.addEventListener('click',function(){setDrawer(drawer.hidden);});
+menuBtn.addEventListener('click',function(){setDrawer(drawer.hidden,'settings');});
 closeBtn.addEventListener('click',function(){setDrawer(false);});
 bd.addEventListener('click',function(){setDrawer(false);});
 document.querySelectorAll('#gsh-d-nav button[data-gsh-pane]').forEach(function(b){
   b.addEventListener('click',function(){showPane(b.getAttribute('data-gsh-pane'));});
+});
+document.querySelectorAll('[data-gsh-open-pane]').forEach(function(b){
+  b.addEventListener('click',function(){setDrawer(true,b.getAttribute('data-gsh-open-pane')||'manual');});
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape')setDrawer(false);});
 var fsKey='granshi_fs_'+slug;
@@ -2671,7 +2669,7 @@ if(fb){fb.addEventListener('submit',function(e){
   var fd=new FormData(fb);
   fetch('/api/comments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({page_slug:slug,name:fd.get('name'),email:fd.get('email'),body:fd.get('body'),website:fd.get('website')})})
   .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}});})
-  .then(function(x){if(!x.ok)throw new Error(x.d.error||'Failed');msg.style.color='#166534';msg.textContent='${ne ? "धन्यवाद! सुझाव Admin लाई निजी रूपमा पठाइयो।" : "Thank you! Sent privately to Admin."}';fb.reset();})
+  .then(function(x){if(!x.ok)throw new Error(x.d.error||'Failed');msg.style.color='#166534';msg.textContent='${ne ? "धन्यवाद! तपाईंको सुझाव प्राप्त भयो।" : "Thank you! Your feedback has been received."}';fb.reset();})
   .catch(function(err){msg.style.color='#b91c1c';msg.textContent=err.message||'Error';});
 });}
 })();
@@ -2968,8 +2966,19 @@ async function renderAnyPage(page, env, u) {
     } else {
       html = `<base href="${base}">` + html;
     }
+    // Strip legacy "Granshi (gopalkoirala.com.np)" footers inside uploaded zip tools
+    html = html.replace(/<footer\b[^>]*class="[^"]*\bfoot\b[^"]*"[^>]*>[\s\S]*?gopalkoirala\.com\.np[\s\S]*?<\/footer>/gi, "");
+    // Extract <details class="guide-fold"><article class="guide">...</article></details> or plain <article class="guide">...</article> into Menu's User Manual pane
+    let manualHtml = "";
+    const guideRe = /(?:<details\b[^>]*class="[^"]*\bguide-fold\b[^"]*"[^>]*>[\s\S]*?)?<article\b[^>]*class="[^"]*\bguide\b[^"]*"[^>]*>([\s\S]*?)<\/article>(?:\s*<\/details>)?/i;
+    const guideMatch = html.match(guideRe);
+    if (guideMatch) {
+      manualHtml = guideMatch[1].trim();
+      const hintBtn = `<div class="gsh-guide-hint"><button type="button" data-gsh-open-pane="manual">${lang === "ne" ? "प्रयोग विधि हेर्न यहाँ वा ☰ मेनु खोल्नुहोस्" : "Open User Manual (☰ Menu)"}</button></div>`;
+      html = html.replace(guideRe, hintBtn);
+    }
     const requiresAgree = isSensitiveTool(page, title, desc);
-    const shell = appShellHtml(page, title, desc, lang, commentsOn, requiresAgree);
+    const shell = appShellHtml(page, title, desc, lang, commentsOn, requiresAgree, manualHtml);
     const noteFooter = granshiContentNoteFooterHtml(settings, lang);
     let injected = "";
     if (commentsOn && !html.includes('id="granshi-feedback"')) injected += widget + "\n";
