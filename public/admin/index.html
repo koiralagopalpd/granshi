@@ -156,7 +156,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
       <button type="button" data-tab="overview">Home</button>
       <button type="button" data-tab="departments">Content</button>
       <button type="button" data-tab="messages">Inbox</button>
-      <button type="button" data-tab="comments">Comments</button>
+      <button type="button" data-tab="comments">Feedback</button>
       <button type="button" data-tab="menus">Menus</button>
       <button type="button" data-tab="usefulLinks">Links</button>
       <button type="button" data-tab="settings">Settings</button>
@@ -474,7 +474,7 @@ function showApp(email){
   const initialTab=h==='#messages'?'messages':h==='#comments'?'comments':h==='#security'?'security':(saved.tab||'overview');
   tab(initialTab);
 }
-const titles={overview:'',departments:'Content & Departments',messages:'Inbox',comments:'Comments',menus:'Menus',usefulLinks:'Useful Links',settings:'Settings',security:'Security'};
+const titles={overview:'',departments:'Content & Departments',messages:'Inbox',comments:'Private Feedback',menus:'Menus',usefulLinks:'Useful Links',settings:'Settings',security:'Security'};
 
 async function tab(name){
   setRoute({tab:name});
@@ -583,7 +583,7 @@ async function renderAdminOverview(v){
    </div>
    <div class="row">
      <button class="btn" data-go="messages">Inbox (${newMessages} msg · ${newEmails} mail)</button>
-     <button class="btn" data-go="comments">Comments</button>
+     <button class="btn" data-go="comments">Private Feedback</button>
      <button class="btn" data-go="menus">Menus</button>
      <button class="btn" data-go="settings">Settings</button>
      <a class="btn" href="/" target="_blank" rel="noopener" style="text-decoration:none">Open Website ↗</a>
@@ -1719,7 +1719,7 @@ async function renderMessages(v){
 async function renderComments(v){
   let list=[];
   try{list=await api('/admin/comments')}catch(e){
-    v.innerHTML=`<div class="box"><div class="notice">Comments table चाहिन्छ। D1 Console मा यो SQL Run गर्नुहोस्:</div>
+    v.innerHTML=`<div class="box"><div class="notice">Feedback table चाहिन्छ। D1 Console मा यो SQL Run गर्नुहोस्:</div>
 <pre style="font-size:12px;overflow:auto">CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   page_slug TEXT NOT NULL,
@@ -1732,27 +1732,24 @@ async function renderComments(v){
 <p class="muted">${esc(e.message)}</p></div>`;
     return;
   }
-  const pending=list.filter(c=>c.status==='pending');
   v.innerHTML=`<div class="box">
-    <h3 style="margin-top:0">Page comments / feedback</h3>
-    <p class="muted">Visitor ले page मा comment पठाउँछ → यहाँ <b>Approve</b> गरेपछि मात्र public मा देखिन्छ।</p>
-    <p>Pending: <b>${pending.length}</b> · Total: ${list.length}</p>
+    <h3 style="margin-top:0">Private Feedback (Admin only)</h3>
+    <p class="muted">Visitor ले tool वा page बाट पठाएका सुझाव सार्वजनिक हुँदैनन् — यहाँ Admin ले मात्र देख्नुहुनेछ।</p>
+    <p>Total: <b>${list.length}</b></p>
     ${list.map(c=>`<div class="item" style="flex-direction:column;align-items:stretch">
       <div class="row" style="justify-content:space-between">
         <div><b>${esc(c.name)}</b> ${c.email?`&lt;${esc(c.email)}&gt;`:''}
-          <span class="badge ${c.status==='approved'?'published':c.status==='pending'?'new':'draft'}">${esc(c.status)}</span>
+          <span class="badge new">Private</span>
           <br><small class="muted">Page: /${esc(c.page_slug)} · ${esc((c.created_at||'').replace('T',' ').slice(0,19))}</small>
         </div>
         <div class="row" style="gap:4px">
-          ${c.status!=='approved'?`<button class="btn gold" style="padding:5px 8px;font-size:11px" data-ap="${c.id}">Approve</button>`:''}
           <button class="btn danger" style="padding:5px 8px;font-size:11px" data-dc="${c.id}">Del</button>
         </div>
       </div>
       <div style="margin-top:8px;white-space:pre-wrap">${esc(c.body)}</div>
-    </div>`).join('')||'<p class="muted">No comments yet</p>'}
+    </div>`).join('')||'<p class="muted">No private feedback yet</p>'}
   </div>`;
-  $$('[data-ap]').forEach(b=>b.onclick=async()=>{await api('/admin/comments/'+b.dataset.ap,{method:'POST',body:JSON.stringify({status:'approved'})});tab('comments')});
-  $$('[data-dc]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this comment?'))return;await api('/admin/comments/'+b.dataset.dc,{method:'DELETE'});tab('comments')});
+  $$('[data-dc]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this feedback?'))return;try{await api('/admin/comments/'+b.dataset.dc,{method:'DELETE'});showToast('Feedback deleted','ok');tab('comments')}catch(e){showToast(e.message||'Failed to delete feedback','err')}});
 }
 async function renderMenus(v){
   const list=await api('/admin/menus');
@@ -1790,7 +1787,7 @@ async function renderSettings(v){
       <div><label>Accent color</label><input id="s_a" value="${esc(s.accent_color||'#e5c77e')}"></div>
     </div>
     <label>Footer text</label><input id="s_f" value="${esc(s.footer_text||'')}">
-    <label style="display:block;margin-top:6px"><input type="checkbox" id="s_comments" ${s.comments_enabled==='0'?'':'checked'} style="width:auto;margin-right:6px">Enable page comments / feedback</label>
+    <label style="display:block;margin-top:6px"><input type="checkbox" id="s_comments" ${s.comments_enabled==='0'?'':'checked'} style="width:auto;margin-right:6px">Enable private feedback to Admin</label>
     <details style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary style="cursor:pointer;font-weight:600">Optional Hero &amp; About text</summary>
       <div class="grid2" style="margin-top:8px">
         <div><label>Hero image URL</label><div class="row" style="align-items:center"><input id="s_h" value="${esc(s.hero_image||'')}" style="flex:1;margin:0"><label class="btn" style="cursor:pointer;white-space:nowrap">Upload<input type="file" id="s_h_file" accept="image/*" hidden></label></div><span id="s_h_st" class="muted"></span></div>
