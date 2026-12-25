@@ -2381,31 +2381,39 @@ function commentsWidgetHtml(slug, lang = "en") {
   const s = escapeHtml(slug);
   const ne = lang === "ne";
   return `<section id="granshi-feedback" class="g-fb" data-slug="${s}">
-<button type="button" id="g-fb-open" class="g-fb-open">${ne ? "सुझाव वा त्रुटि रिपोर्ट पठाउनुहोस् (निजी)" : "Send private feedback to Admin"}</button>
+<div class="g-fb-head">
+  <div>
+    <strong>${ne ? "सुझाव तथा प्रतिक्रिया (Feedback)" : "Feedback & Suggestions"}</strong>
+    <p class="g-fb-sub">${ne ? "तपाईंको सुझाव सार्वजनिक हुँदैन — सिधै Admin लाई मात्र निजी रूपमा पुग्छ।" : "Private — never published on this page. Delivered only to Admin."}</p>
+  </div>
+  <button type="button" id="g-fb-open" class="g-fb-open">${ne ? "सुझाव पठाउनुहोस्" : "Send Feedback"}</button>
+</div>
 <form id="g-fb-form" class="g-fb-form" hidden>
-<p class="g-fb-note">${ne ? "तपाईंको सन्देश सार्वजनिक हुँदैन — Admin ले मात्र देख्नुहुनेछ।" : "Private — never published on this page. Only visible to Admin."}</p>
 <label>${ne ? "नाम (वैकल्पिक)" : "Name (optional)"}</label>
-<input name="name" maxlength="80" autocomplete="name">
+<input name="name" maxlength="80" autocomplete="name" placeholder="${ne ? "तपाईंको नाम" : "Your name"}">
 <label>${ne ? "इमेल (वैकल्पिक)" : "Email (optional)"}</label>
-<input name="email" type="email" maxlength="180" autocomplete="email">
+<input name="email" type="email" maxlength="180" autocomplete="email" placeholder="${ne ? "जवाफ चाहिए इमेल लेख्नुहोस्" : "Optional email for reply"}">
 <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">
-<label>${ne ? "सुझाव / सन्देश *" : "Suggestion / Feedback *"}</label>
-<textarea name="body" required maxlength="2000" rows="3"></textarea>
-<button type="submit">${ne ? "निजी रूपमा पठाउनुहोस्" : "Send privately"}</button>
+<label>${ne ? "सुझाव / त्रुटि / सन्देश *" : "Suggestion / Feedback *"}</label>
+<textarea name="body" required maxlength="2000" rows="3" placeholder="${ne ? "यहाँ आफ्नो सुझाव वा समस्या लेख्नुहोस्…" : "Share your suggestion or report an issue…"}"></textarea>
+<button type="submit">${ne ? "निजी रूपमा पठाउनुहोस्" : "Send Privately"}</button>
 <p id="g-fb-msg" class="g-fb-msg"></p>
 </form>
 </section>
 <style>
-.g-fb{max-width:760px;margin:24px auto 40px;padding:18px 4%;border-top:1px solid #e5e7eb;font-family:system-ui,sans-serif;color:#111827}
-.g-fb-open{display:inline-flex;align-items:center;padding:9px 15px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#111827;font:600 13px system-ui,sans-serif;cursor:pointer}
-.g-fb-open:hover{border-color:#0f172a}
+.g-fb{max-width:760px;margin:20px auto 32px;padding:16px 4%;border-top:1px solid #e5e7eb;font-family:system-ui,-apple-system,sans-serif;color:#111827}
+.g-fb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.g-fb-head strong{display:block;font-size:14.5px;color:#0f172a}
+.g-fb-sub{margin:3px 0 0;color:#64748b;font-size:12.5px}
+.g-fb-open{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid #0f172a;border-radius:8px;background:#0f172a;color:#f5e4ba;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.g-fb-open:hover{opacity:.9}
 .g-fb-form[hidden]{display:none!important}
 .g-fb-form{margin-top:12px;padding:16px;background:#fff;border:1px solid #e5e7eb;border-radius:12px}
-.g-fb-note{margin:0 0 8px;color:#525d70;font-size:12.5px}
-.g-fb-form label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px}
-.g-fb-form input,.g-fb-form textarea{width:100%;padding:9px 11px;border:1px solid #d1d5db;border-radius:8px;font:inherit;box-sizing:border-box;background:#faf9f6}
-.g-fb-form button[type=submit]{margin-top:10px;padding:9px 16px;border:0;border-radius:8px;background:#0f172a;color:#fff;font-weight:600;cursor:pointer}
+.g-fb-form label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px;color:#1e293b}
+.g-fb-form input,.g-fb-form textarea{width:100%;padding:9px 11px;border:1px solid #d1d5db;border-radius:8px;font:inherit;box-sizing:border-box;background:#faf9f6;color:#111827}
+.g-fb-form button[type=submit]{margin-top:10px;padding:9px 16px;border:0;border-radius:8px;background:#0f172a;color:#f5e4ba;font-weight:600;cursor:pointer}
 .g-fb-msg{font-size:12.5px;margin:8px 0 0}.g-fb-msg.ok{color:#166534}.g-fb-msg.err{color:#b91c1c}
+@media print{.g-fb{display:none!important}}
 </style>
 <script>
 (function(){
@@ -2424,13 +2432,32 @@ fetch('/api/comments',{method:'POST',headers:{'content-type':'application/json'}
 </script>`;
 }
 
-function appShellHtml(page, title, desc, lang = "en", feedbackOn = true) {
+function isSensitiveTool(page, title = "", desc = "") {
+  const kw = String(page?.seo_keywords || page?.keywords || "").toLowerCase();
+  if (/\[no-agree\]|\bno-agree\b/.test(kw)) return false;
+  if (/\[agree\]|\[sensitive\]|\bsensitive-tool\b|\brequires-agree\b/.test(kw)) return true;
+  const hay = [
+    page?.slug || "",
+    page?.title_en || "",
+    page?.title_ne || "",
+    page?.description_en || "",
+    page?.description_ne || "",
+    title,
+    desc,
+    kw,
+  ].join(" ").toLowerCase();
+  const enRe = /\b(legal|law|lawyer|contract|agreement|tamasuk|tamashuk|kapali|affidavit|deed|petition|court|notice|kanun|nyaya|loan|emi|interest|tax|vat|audit|ledger|samuha|sahakari|cooperative|byaj|bank|khata|payroll|pension|medical|health|medicine|symptom|diagnosis|dosage|prescription|clinic|doctor|hospital|visa|passport|citizenship|license|nagarikta|sarkari|government|immigration|embassy)\b/i;
+  const neRe = /(कानुन|कानूनी|अदालत|मुद्दा|तमसुक|कपाली|सम्झौता|करार|निवेदन|लिखत|बक्यौता|कर्जा|ऋण|ब्याज|कर|लेखा|समूह|सहकारी|खाता|बैंक|औषधि|स्वास्थ्य|रोग|लक्षण|डाक्टर|राहदानी|नागरिकता|लाइसेन्स|भिसा|सरकारी)/;
+  return enRe.test(hay) || neRe.test(hay);
+}
+
+function appShellHtml(page, title, desc, lang = "en", feedbackOn = true, requiresAgree = false) {
   const ne = lang === "ne";
   const slugSafe = escapeHtml(page.slug || "");
   const titleSafe = escapeHtml(title || page.slug || "Tool");
   const descSafe = escapeHtml(desc || (ne ? "दैनिक काम सजिलो बनाउने स्वतन्त्र डिजिटल उपकरण।" : "An independent digital utility designed for quick everyday use."));
   const altLangHref = ne ? "/" + encodeURIComponent(page.slug || "") : "/" + encodeURIComponent(page.slug || "") + "?lang=ne";
-  return `<div id="gsh-root" data-slug="${slugSafe}">
+  return `<div id="gsh-root" data-slug="${slugSafe}" data-require-agree="${requiresAgree ? "1" : "0"}">
 <header id="gsh-bar" role="banner">
   <a id="gsh-home" href="${ne ? "/?lang=ne" : "/"}" aria-label="${ne ? "सबै उपकरण" : "All tools"}">←</a>
   <strong id="gsh-title">${titleSafe}</strong>
@@ -2469,10 +2496,10 @@ function appShellHtml(page, title, desc, lang = "en", feedbackOn = true) {
         <span>${ne ? "प्रिन्ट / PDF" : "Print / PDF"}</span>
         <button type="button" class="gsh-act-btn" id="gsh-print-btn">${ne ? "प्रिन्ट" : "Print"}</button>
       </div>
-      <div class="gsh-set-row">
+      ${requiresAgree ? `<div class="gsh-set-row">
         <span>${ne ? "स्वागत सूचना" : "Welcome Notice"}</span>
         <button type="button" class="gsh-act-btn" id="gsh-reack-btn">${ne ? "फेरि देखाउनुहोस्" : "Show again"}</button>
-      </div>
+      </div>` : ""}
     </div>
     <div class="gsh-pane" id="gsh-pane-about" hidden>
       <h4>${ne ? "एपको बारेमा" : "About App"}</h4>
@@ -2587,9 +2614,10 @@ document.querySelectorAll('[data-gsh-fs]').forEach(function(b){
 });
 var printBtn=document.getElementById('gsh-print-btn');
 if(printBtn)printBtn.addEventListener('click',function(){setDrawer(false);setTimeout(function(){window.print();},120);});
+var requireAgree=root.getAttribute('data-require-agree')==='1';
 var reackBtn=document.getElementById('gsh-reack-btn');
 if(reackBtn)reackBtn.addEventListener('click',function(){try{localStorage.removeItem(ackKey);}catch(_){}setDrawer(false);gate.hidden=false;});
-try{if(localStorage.getItem(ackKey)!=='1')gate.hidden=false;}catch(_){gate.hidden=false;}
+if(requireAgree){try{if(localStorage.getItem(ackKey)!=='1')gate.hidden=false;}catch(_){gate.hidden=false;}}
 gateOk.addEventListener('click',function(){
   try{localStorage.setItem(ackKey,'1');}catch(_){}
   gate.hidden=true;
@@ -2897,10 +2925,14 @@ async function renderAnyPage(page, env, u) {
     } else {
       html = `<base href="${base}">` + html;
     }
-    const shell = appShellHtml(page, title, desc, lang, commentsOn);
-    if (!html.includes('id="gsh-root"')) {
-      if (/<\/body>/i.test(html)) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => shell + "\n</body>");
-      else html += shell;
+    const requiresAgree = isSensitiveTool(page, title, desc);
+    const shell = appShellHtml(page, title, desc, lang, commentsOn, requiresAgree);
+    let injected = "";
+    if (commentsOn && !html.includes('id="granshi-feedback"')) injected += widget + "\n";
+    if (!html.includes('id="gsh-root"')) injected += shell;
+    if (injected) {
+      if (/<\/body>/i.test(html)) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => injected + "\n</body>");
+      else html += injected;
     }
     return new Response(html, {
       headers: {
