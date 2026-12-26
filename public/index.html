@@ -325,33 +325,38 @@ button{font:inherit;cursor:pointer}
   font-variant-numeric:tabular-nums;
 }
 
-/* Single-line scrollable department filter bar */
+/* Compact wrapping 2-row department filter bar with counts */
 .filter-bar{
   display:flex;
   align-items:center;
-  gap:7px;
-  flex-wrap:nowrap;
-  overflow-x:auto;
-  scrollbar-width:none;
-  -webkit-overflow-scrolling:touch;
+  gap:6px;
+  flex-wrap:wrap;
   margin-bottom:14px;
-  padding:2px 0;
 }
-.filter-bar::-webkit-scrollbar{display:none}
 .filter-tab{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
   border:1px solid var(--line);
   background:var(--surface);
   color:var(--muted);
-  padding:7px 13px;
+  padding:6px 10px;
   border-radius:7px;
-  font-size:13px;
+  font-size:12.5px;
   font-weight:600;
   white-space:nowrap;
-  flex-shrink:0;
+  line-height:1.2;
   transition:background .15s,color .15s,border-color .15s;
 }
 .filter-tab:hover{color:var(--ink);border-color:var(--line-strong)}
 .filter-tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.filter-tab-cnt{
+  font-size:11px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  opacity:.72;
+}
+.filter-tab.active .filter-tab-cnt{opacity:.88}
 
 /* Compact Tile Grid: 3 cols mobile, 4-5 tablet, 6 desktop */
 .tile-grid{
@@ -599,7 +604,9 @@ footer{
   .search-wrap input,.btn-search{height:42px;font-size:14px}
   .btn-search{padding:0 13px}
   .section{padding:14px 0 12px}
-  .filter-tab{padding:7px 12px;font-size:12.5px}
+  .filter-bar{gap:5px;margin-bottom:12px}
+  .filter-tab{padding:5px 8px;font-size:11.5px;gap:4px}
+  .filter-tab-cnt{font-size:10.5px}
   /* 3 compact tiles per row on mobile */
   .tile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .tile{border-radius:9px}
@@ -704,7 +711,6 @@ footer{
     </div>
     <div class="foot-bottom">
       <span id="footerCopy">© Granshi — Gopal Prasad Koirala</span>
-      <a href="/sitemap" id="footerSitemapLink" style="color:#cbd5e1">Site Directory</a>
     </div>
   </div>
 </footer>
@@ -1003,14 +1009,25 @@ function renderFilterBar(){
   var bar=$("filterBar");clear(bar);
   if(!departments.length){bar.classList.add("hidden");return;}
   bar.classList.remove("hidden");
-  var tabs=[{id:"all",label:t("All","सबै")}];
-  departments.forEach(function(d){tabs.push({id:String(d.id),label:t(d.name_en,d.name_ne)||"Department"});});
+  var countMap={};
+  allPages.forEach(function(p){
+    var k=String(p.department_id||"");
+    if(k)countMap[k]=(countMap[k]||0)+1;
+  });
+  var totalCount=totalPublished||allPages.length;
+  var tabs=[{id:"all",label:t("All","सबै"),count:totalCount}];
+  departments.forEach(function(d){
+    var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
+    tabs.push({id:String(d.id),label:t(d.name_en,d.name_ne)||"Department",count:c});
+  });
   tabs.forEach(function(tab){
     var isOn=String(activeDept)===String(tab.id);
-    var b=el("button",isOn?"filter-tab active":"filter-tab",tab.label);
+    var b=el("button",isOn?"filter-tab active":"filter-tab");
     b.type="button";
     b.setAttribute("role","tab");
     b.setAttribute("aria-selected",isOn?"true":"false");
+    b.appendChild(document.createTextNode(tab.label));
+    b.appendChild(el("span","filter-tab-cnt",String(tab.count)));
     b.addEventListener("click",function(){
       activeDept=tab.id;
       shownCount=PAGE_STEP;
@@ -1219,13 +1236,8 @@ function renderFooter(){
       a.href=withLang("/dept/"+encodeURIComponent(d.slug||d.id));
       linksBox.appendChild(a);
     });
-    var sm=el("a","",t("Site Directory","साइट नक्सा"));
-    sm.href=withLang("/sitemap");linksBox.appendChild(sm);
   }
   $("footerCopy").textContent=settings.footer_text||"© Granshi — Gopal Prasad Koirala";
-  var fsm=$("footerSitemapLink");
-  fsm.textContent=t("Site Directory","साइट नक्सा");
-  fsm.href=withLang("/sitemap");
 }
 
 function applyTexts(){
