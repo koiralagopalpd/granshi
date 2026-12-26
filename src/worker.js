@@ -3069,25 +3069,54 @@ async function renderDepartmentPage(dept, env, u) {
     .all();
   const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
   const title = lang === "ne" && dept.name_ne ? dept.name_ne : dept.name_en;
+  const deptShortMap = [
+    [/land[-_\s]+area|ropani|bigha|land[-_\s]+conv/i, "Land Measurement", "जग्गा नाप"],
+    [/vat[-_\s]+(invoice|bill)|tax[-_\s]+invoice/i, "VAT Invoice", "भ्याट बिल"],
+    [/rent[-_\s]+agreement/i, "Rent Agreement", "घरभाडा सम्झौता"],
+    [/udharo|cashbook|shop[-_\s]+borrow/i, "Udharo Ledger", "उधारो खाता"],
+    [/samuha|saving[-_\s]+group/i, "Samuha Ledger", "समूह खाता"],
+    [/hardware[-_\s]+test|mobile.*test|phone[-_\s]+test/i, "Phone Tester", "फोन टेस्टर"],
+    [/image.*pdf|jpg.*pdf|photo[-_\s]+compress/i, "Image to PDF", "फोटो PDF"],
+    [/wi-?fi[-_\s]*qr|qr[-_\s]*wifi/i, "Wi-Fi QR", "वाइफाइ QR"],
+    [/house[-_\s]+(construct|estimat)/i, "House Estimate", "घर इस्टिमेट"],
+    [/health|bmi/i, "BMI & Health", "स्वास्थ्य BMI"],
+    [/invitation|greeting/i, "Invite Card", "निमन्त्रणा कार्ड"],
+    [/nivedan|application/i, "Nivedan Hub", "नेपाली निवेदन"],
+    [/\bcv\b|resume|biodata/i, "CV Builder", "CV बायोडाटा"],
+    [/govt|government[-_\s]+service/i, "Govt Services", "सरकारी सेवा"],
+    [/nepali[-_\s]+date|bs[-_\s]*ad/i, "BS-AD Date", "मिति रूपान्तरण"],
+  ];
+  const stripNoise = (s) => String(s || "").replace(/^[\s\-_—–|]+|[\s\-_—–|]+$/g, "").replace(/[-_]+/g, " ").replace(/\s{2,}/g, " ").trim();
   const deptShortTitle = (pg) => {
-    const custom = String(lang === "ne" ? (pg.thumbnail_title_ne || "") : (pg.thumbnail_title_en || "")).trim();
-    if (custom && custom.length <= 24) return custom;
     const raw = String(lang === "ne" ? (pg.title_ne || pg.title_en || "") : (pg.title_en || pg.title_ne || "")).trim();
-    let clean = raw.split(/[—–|:(\[]/)[0].trim();
+    const custom = String(lang === "ne" ? (pg.thumbnail_title_ne || "") : (pg.thumbnail_title_en || "")).trim();
+    const probe = `${pg.slug || ""} ${pg.title_en || ""} ${pg.title_ne || ""} ${custom}`;
+    for (const [re, en, ne] of deptShortMap) {
+      if (re.test(probe)) return lang === "ne" ? ne : en;
+    }
+    const customLooksSlug = /^-|-$|[a-z]-[a-z]/i.test(custom);
+    if (custom && custom.length <= 24 && !customLooksSlug) {
+      const cc = stripNoise(custom);
+      if (cc) return cc;
+    }
+    let clean = stripNoise(raw.split(/[—–|:(\[]/)[0]);
     if (lang !== "ne") {
       const trimmed = clean.replace(/\b(Nepal|Nepali|Free|Online|All-in-One|Studio|Pro|Complete|Ultimate|Interactive)\b/gi, "").replace(/\s{2,}/g, " ").trim();
       if (trimmed.length >= 4) clean = trimmed;
     }
-    const words = clean.split(/\s+/);
+    const words = clean.split(/\s+/).filter(Boolean);
     if (words.length > 3) clean = words.slice(0, 3).join(" ");
-    return clean || raw || "Tool";
+    if (!clean) clean = stripNoise(raw);
+    if (clean && lang !== "ne" && clean === clean.toLowerCase()) clean = clean.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+    return clean || "Tool";
   };
   const list = (pages.results || []).map((pg) => {
     const fullTitle = String(lang === "ne" ? (pg.title_ne || pg.title_en || "") : (pg.title_en || pg.title_ne || "")).trim();
     const label = deptShortTitle(pg);
+    const initial = ((label || "").match(/[A-Za-z0-9\u0900-\u097F]/) || ["G"])[0].toUpperCase();
     const media = pg.thumbnail_image
       ? `<img src="${escapeHtml(pg.thumbnail_image)}" alt="${escapeHtml(pg.thumbnail_alt || label)}" loading="lazy" referrerpolicy="no-referrer" style="object-position:${Number(pg.thumbnail_focal_x ?? 50)}% ${Number(pg.thumbnail_focal_y ?? 50)}%">`
-      : `<div class="dt-fb" aria-hidden="true">${escapeHtml((label || "G").slice(0, 1).toUpperCase())}</div>`;
+      : `<div class="dt-fb" aria-hidden="true">${escapeHtml(initial)}</div>`;
     return `<a class="dt-tile" href="/${escapeHtml(pg.slug)}${lang === "ne" ? "?lang=ne" : ""}" title="${escapeHtml(fullTitle)}"><div class="dt-media">${media}</div><div class="dt-name">${escapeHtml(label)}</div></a>`;
   }).join("");
   const countVal = (pages.results || []).length;

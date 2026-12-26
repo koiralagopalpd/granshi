@@ -449,6 +449,34 @@ button{font:inherit;cursor:pointer}
 }
 .btn-secondary:hover{background:var(--surface-alt);border-color:var(--ink)}
 .load-more-wrap{margin-top:18px;text-align:center}
+.games-apk-cta{
+  margin-top:16px;
+  padding:14px 16px;
+  border-radius:var(--radius);
+  background:linear-gradient(155deg,#0d1f1b,#0f172a);
+  border:1px solid #134e4a;
+  color:#f8fafc;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.games-apk-cta-txt strong{display:block;font-size:14px;color:#fff;margin-bottom:2px}
+.games-apk-cta-txt span{display:block;font-size:12.5px;color:#cbd5e1}
+.games-apk-cta-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:9px 15px;
+  border-radius:8px;
+  background:#10b981;
+  color:#06221a;
+  font-size:13px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.games-apk-cta-btn:hover{background:#34d399}
 
 /* Compact Footer */
 footer{
@@ -680,6 +708,7 @@ footer{
       <div class="load-more-wrap">
         <button id="loadMoreBtn" class="btn-secondary hidden" type="button">Load more</button>
       </div>
+      <div class="games-apk-cta hidden" id="gamesApkCta"></div>
     </div>
   </section>
 </main>
@@ -730,7 +759,8 @@ footer{
 
 <script>
 var lang="en",settings={},menus=[],departments=[],popular=[],allPages=[],serverSearchResults=null;
-var totalPublished=0,hasMoreServer=false,activeDept="all",filterQuery="",shownCount=36,loadingMore=false,searchTimer=0;
+var totalPublished=0,serverTotalPublished=0,hasMoreServer=false,activeDept="all",filterQuery="",shownCount=36,loadingMore=false,searchTimer=0;
+var extGamesMeta={apk_url:"",hub_url:"/games/"},extGamesRaw=[],mergedExtGamesCount=0;
 var PAGE_STEP=36;
 
 /* Smart keyword aliases for fast bilingual internal tool search */
@@ -753,21 +783,21 @@ var KEYWORDS={
 };
 
 var SHORT_MAP=[
-  [/land\s+area|ropani|bigha|land\s+conv/i,"Land Measurement","जग्गा नाप"],
-  [/vat\s+invoice|tax\s+invoice/i,"VAT Invoice","भ्याट बिल"],
-  [/rent\s+agreement/i,"Rent Agreement","घरभाडा सम्झौता"],
-  [/udharo|cashbook/i,"Udharo Ledger","उधारो खाता"],
-  [/samuha|saving\s+group/i,"Samuha Ledger","समूह खाता"],
-  [/hardware\s+test|mobile.*test/i,"Phone Tester","फोन टेस्टर"],
-  [/image.*pdf|jpg.*pdf/i,"Image to PDF","फोटो PDF"],
-  [/wi-?fi.*qr|qr.*wifi/i,"Wi-Fi QR","वाइफाइ QR"],
-  [/house\s+construct/i,"House Estimate","घर इस्टिमेट"],
+  [/land[-_\s]+area|ropani|bigha|land[-_\s]+conv/i,"Land Measurement","जग्गा नाप"],
+  [/vat[-_\s]+(invoice|bill)|tax[-_\s]+invoice/i,"VAT Invoice","भ्याट बिल"],
+  [/rent[-_\s]+agreement/i,"Rent Agreement","घरभाडा सम्झौता"],
+  [/udharo|cashbook|shop[-_\s]+borrow/i,"Udharo Ledger","उधारो खाता"],
+  [/samuha|saving[-_\s]+group/i,"Samuha Ledger","समूह खाता"],
+  [/hardware[-_\s]+test|mobile.*test|phone[-_\s]+test/i,"Phone Tester","फोन टेस्टर"],
+  [/image.*pdf|jpg.*pdf|photo[-_\s]+compress/i,"Image to PDF","फोटो PDF"],
+  [/wi-?fi[-_\s]*qr|qr[-_\s]*wifi/i,"Wi-Fi QR","वाइफाइ QR"],
+  [/house[-_\s]+(construct|estimat)/i,"House Estimate","घर इस्टिमेट"],
   [/health|bmi/i,"BMI & Health","स्वास्थ्य BMI"],
-  [/invitation\s+card/i,"Invite Card","निमन्त्रणा कार्ड"],
+  [/invitation|greeting/i,"Invite Card","निमन्त्रणा कार्ड"],
   [/nivedan|application/i,"Nivedan Hub","नेपाली निवेदन"],
-  [/cv|resume/i,"CV Builder","CV बायोडाटा"],
-  [/govt|government\s+service/i,"Govt Services","सरकारी सेवा"],
-  [/nepali\s+date|bs.*ad/i,"BS-AD Date","मिति रूपान्तरण"]
+  [/\bcv\b|resume|biodata/i,"CV Builder","CV बायोडाटा"],
+  [/govt|government[-_\s]+service/i,"Govt Services","सरकारी सेवा"],
+  [/nepali[-_\s]+date|bs[-_\s]*ad/i,"BS-AD Date","मिति रूपान्तरण"]
 ];
 
 try{
@@ -822,23 +852,151 @@ function closeMobileNav(){
   syncNavBackdrop();
 }
 
+function isGamesDeptObj(d){
+  return !!(d&&/game|खेल/i.test(String(d.slug||"")+" "+String(d.name_en||"")+" "+String(d.name_ne||"")));
+}
+function findGamesDept(){
+  for(var i=0;i<departments.length;i++){
+    if(isGamesDeptObj(departments[i]))return departments[i];
+  }
+  return null;
+}
+function normalizeGameUrl(raw){
+  var u=safeUrl(raw);
+  if(u==="#"||/^mailto:/i.test(u))return "";
+  return u;
+}
+function normalizeExternalGames(raw){
+  var meta={apk_url:"",hub_url:"/games/"};
+  var list=[];
+  if(Array.isArray(raw)){
+    list=raw;
+  }else if(raw&&typeof raw==="object"){
+    if(Array.isArray(raw.games))list=raw.games;
+    var apk=normalizeGameUrl(raw.apk_url||raw.apkUrl||"");
+    if(apk)meta.apk_url=apk;
+    var hub=normalizeGameUrl(raw.hub_url||raw.hubUrl||"");
+    if(hub)meta.hub_url=hub;
+  }
+  var seen={};
+  var items=[];
+  list.forEach(function(g,idx){
+    if(!g||typeof g!=="object")return;
+    var url=normalizeGameUrl(g.url||g.href||"");
+    if(!url)return;
+    var rawSlug=String(g.slug||g.id||"").trim().toLowerCase().replace(/[^a-z0-9\-_]+/g,"-").replace(/^-+|-+$/g,"");
+    var slug=rawSlug||("game-"+(idx+1));
+    var dedupKey=url.toLowerCase();
+    if(seen[dedupKey]||seen["s:"+slug])return;
+    seen[dedupKey]=true;
+    seen["s:"+slug]=true;
+    var nameEn=String(g.title_en||g.name_en||g.title||g.name||"").trim();
+    var nameNe=String(g.title_ne||g.name_ne||g.title||g.name||"").trim();
+    if(!nameEn&&!nameNe)return;
+    var thumb=normalizeGameUrl(g.thumbnail_image||g.thumb||g.image||g.icon||"");
+    var tags=g.category||g.tags||g.keywords||g.description||"";
+    if(Array.isArray(tags))tags=tags.join(" ");
+    items.push({
+      slug:slug,
+      title_en:nameEn||nameNe,
+      title_ne:nameNe||nameEn,
+      thumbnail_image:thumb,
+      description_en:String(tags||"").trim(),
+      description_ne:String(g.description_ne||g.category_ne||"").trim(),
+      _isGame:true,
+      _url:url
+    });
+  });
+  return {meta:meta,items:items};
+}
+function mergeExternalGames(){
+  var serverPages=allPages.filter(function(p){return !p._isGame;});
+  var gamesDept=findGamesDept();
+  if(!gamesDept||!extGamesRaw.length){
+    allPages=serverPages;
+    mergedExtGamesCount=0;
+    totalPublished=Math.max(serverTotalPublished,serverPages.length);
+    return;
+  }
+  var existingSlugs={},existingUrls={};
+  serverPages.forEach(function(p){
+    var sl=String(p.slug||"").toLowerCase();
+    if(sl)existingSlugs[sl]=true;
+    var eu=String(p.external_url||p.url||"").toLowerCase();
+    if(eu)existingUrls[eu]=true;
+  });
+  var added=[];
+  extGamesRaw.forEach(function(g){
+    if(existingSlugs[g.slug.toLowerCase()])return;
+    if(existingUrls[g._url.toLowerCase()])return;
+    added.push({
+      slug:g.slug,
+      title_en:g.title_en,
+      title_ne:g.title_ne,
+      thumbnail_image:g.thumbnail_image,
+      description_en:g.description_en,
+      description_ne:g.description_ne,
+      department_id:gamesDept.id,
+      dept_en:gamesDept.name_en,
+      dept_ne:gamesDept.name_ne,
+      _isGame:true,
+      _url:g._url
+    });
+  });
+  allPages=serverPages.concat(added);
+  mergedExtGamesCount=added.length;
+  totalPublished=Math.max(serverTotalPublished,serverPages.length)+mergedExtGamesCount;
+  delete deptPagesCache[String(gamesDept.id)];
+}
+function buildDeptCountMap(){
+  var countMap={};
+  allPages.forEach(function(p){
+    var k=String(p.department_id||"");
+    if(k)countMap[k]=(countMap[k]||0)+1;
+  });
+  return countMap;
+}
+function getDeptCount(d,countMap){
+  var base=typeof d._serverCount==="number"?d._serverCount:(typeof d.count==="number"?d.count:(countMap[String(d.id)]||0));
+  if(isGamesDeptObj(d))return base+mergedExtGamesCount;
+  return base;
+}
+function itemKey(p){
+  return p&&p._isGame?("g:"+String(p._url||p.slug||"")):("p:"+String(p&&p.slug||""));
+}
+function stripTitleNoise(s){
+  return String(s||"").replace(/^[\s\-_—–|]+|[\s\-_—–|]+$/g,"").replace(/[-_]+/g," ").replace(/\s{2,}/g," ").trim();
+}
 function shortTitle(p){
-  /* Prefer explicit short thumbnail title from Admin if concise */
-  var custom=lang==="ne"?(p.thumbnail_title_ne||""):(p.thumbnail_title_en||"");
-  if(custom&&custom.trim()&&custom.trim().length<=24)return custom.trim();
   var raw=String(lang==="ne"?(p.title_ne||p.title_en||""):(p.title_en||p.title_ne||"")).trim();
-  var probe=(p.slug||"")+" "+(p.title_en||"")+" "+(p.title_ne||"");
+  if(p&&p._isGame){
+    var gc=stripTitleNoise(raw);
+    if(gc.length>28){
+      var gw=gc.split(/\s+/).filter(Boolean);
+      if(gw.length>3)gc=gw.slice(0,3).join(" ");
+    }
+    return gc||"Game";
+  }
+  var custom=String(lang==="ne"?(p.thumbnail_title_ne||""):(p.thumbnail_title_en||"")).trim();
+  var probe=(p.slug||"")+" "+(p.title_en||"")+" "+(p.title_ne||"")+" "+custom;
   for(var i=0;i<SHORT_MAP.length;i++){
     if(SHORT_MAP[i][0].test(probe))return lang==="ne"?SHORT_MAP[i][2]:SHORT_MAP[i][1];
   }
-  var clean=raw.split(/[—–|:(\[]/)[0].trim();
+  var customLooksSlug=/^-|-$|[a-z]-[a-z]/i.test(custom);
+  if(custom&&custom.length<=24&&!customLooksSlug){
+    var cc=stripTitleNoise(custom);
+    if(cc)return cc;
+  }
+  var clean=stripTitleNoise(raw.split(/[—–|:(\[]/)[0]);
   if(lang==="en"){
     var trimmed=clean.replace(/\b(Nepal|Nepali|Free|Online|All-in-One|Studio|Pro|Complete|Ultimate|Interactive)\b/gi,"").replace(/\s{2,}/g," ").trim();
     if(trimmed.length>=4)clean=trimmed;
   }
-  var words=clean.split(/\s+/);
+  var words=clean.split(/\s+/).filter(Boolean);
   if(words.length>3)clean=words.slice(0,3).join(" ");
-  return clean||raw||"Tool";
+  if(!clean)clean=stripTitleNoise(raw);
+  if(clean&&lang==="en"&&clean===clean.toLowerCase())clean=clean.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase();});
+  return clean||"Tool";
 }
 
 function fillDeptPagesBox(box,d){
@@ -849,12 +1007,12 @@ function fillDeptPagesBox(box,d){
     list.slice(0,15).forEach(function(p){
       var title=shortTitle(p)||String(t(p.title_en,p.title_ne)||p.slug);
       var a=el("a","",title);
-      a.href=withLang("/"+encodeURIComponent(p.slug||""));
+      a.href=p._isGame&&p._url?safeUrl(p._url):withLang("/"+encodeURIComponent(p.slug||""));
       a.addEventListener("click",function(){closeMobileNav();});
       box.appendChild(a);
     });
     var viewAll=el("a","nav-dept-all",t("View all →","सबै हेर्नुहोस् →"));
-    viewAll.href=withLang("/"+encodeURIComponent(d.slug||d.id));
+    viewAll.href=isGamesDeptObj(d)?safeUrl(extGamesMeta.hub_url||"/games/"):withLang("/"+encodeURIComponent(d.slug||d.id));
     viewAll.addEventListener("click",function(){closeMobileNav();});
     box.appendChild(viewAll);
   }else if(hasMoreServer&&!deptPagesCache[deptId]){
@@ -883,11 +1041,7 @@ function buildExploreNavItem(label){
 
   var panel=el("div","nav-explore-panel");
   if(departments.length){
-    var countMap={};
-    allPages.forEach(function(p){
-      var k=String(p.department_id||"");
-      if(k)countMap[k]=(countMap[k]||0)+1;
-    });
+    var countMap=buildDeptCountMap();
     departments.forEach(function(d){
       var item=el("div","nav-dept-item");
       var dBtn=el("button","nav-dept-btn");
@@ -895,7 +1049,7 @@ function buildExploreNavItem(label){
       dBtn.setAttribute("aria-expanded","false");
       dBtn.appendChild(el("span","nav-dept-ic",String(d.icon||"✦").trim()||"✦"));
       dBtn.appendChild(el("span","nav-dept-label",t(d.name_en,d.name_ne)||"Department"));
-      var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
+      var c=getDeptCount(d,countMap);
       if(c>0)dBtn.appendChild(el("span","nav-dept-cnt",String(c)));
       dBtn.appendChild(el("span","nav-dept-arr","▸"));
       var pBox=el("div","nav-dept-pages");
@@ -967,11 +1121,12 @@ function makeTile(p){
   var full=String(lang==="ne"?(p.title_ne||p.title_en||""):(p.title_en||p.title_ne||"")).trim();
   var label=shortTitle(p);
   var a=el("a","tile");
-  a.href=withLang("/"+encodeURIComponent(p.slug||""));
+  a.href=p._isGame&&p._url?safeUrl(p._url):withLang("/"+encodeURIComponent(p.slug||""));
   if(full){a.title=full;a.setAttribute("aria-label",full);}
 
   var media=el("div","tile-media");
-  var fb=el("div","tile-fb",(label||"G").slice(0,1).toUpperCase());
+  var initial=((label||"").match(/[A-Za-z0-9\u0900-\u097F]/)||["G"])[0].toUpperCase();
+  var fb=el("div","tile-fb",initial);
   fb.setAttribute("aria-hidden","true");
   if(p.thumbnail_image){
     var img=document.createElement("img");
@@ -994,14 +1149,9 @@ function makeTile(p){
 }
 
 function getActiveDepts(){
-  var countMap={};
-  allPages.forEach(function(p){
-    var k=String(p.department_id||"");
-    if(k)countMap[k]=(countMap[k]||0)+1;
-  });
+  var countMap=buildDeptCountMap();
   return departments.filter(function(d){
-    var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
-    return c>0;
+    return getDeptCount(d,countMap)>0;
   });
 }
 
@@ -1009,16 +1159,11 @@ function renderFilterBar(){
   var bar=$("filterBar");clear(bar);
   if(!departments.length){bar.classList.add("hidden");return;}
   bar.classList.remove("hidden");
-  var countMap={};
-  allPages.forEach(function(p){
-    var k=String(p.department_id||"");
-    if(k)countMap[k]=(countMap[k]||0)+1;
-  });
+  var countMap=buildDeptCountMap();
   var totalCount=totalPublished||allPages.length;
   var tabs=[{id:"all",label:t("All","सबै"),count:totalCount}];
   departments.forEach(function(d){
-    var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
-    tabs.push({id:String(d.id),label:t(d.name_en,d.name_ne)||"Department",count:c});
+    tabs.push({id:String(d.id),label:t(d.name_en,d.name_ne)||"Department",count:getDeptCount(d,countMap)});
   });
   tabs.forEach(function(tab){
     var isOn=String(activeDept)===String(tab.id);
@@ -1097,13 +1242,16 @@ function renderContent(){
   var source=allPages.slice();
   if(q&&serverSearchResults&&serverSearchResults.length){
     var seen={};
-    source.forEach(function(p){seen[p.slug]=true;});
-    serverSearchResults.forEach(function(p){if(!seen[p.slug]){seen[p.slug]=true;source.push(p);}});
+    source.forEach(function(p){seen[itemKey(p)]=true;});
+    serverSearchResults.forEach(function(p){
+      var k=itemKey(p);
+      if(!seen[k]){seen[k]=true;source.push(p);}
+    });
   }
 
   var scored=[];
   source.forEach(function(p){
-    if(showFeat&&featSlugs[p.slug])return;
+    if(showFeat&&!p._isGame&&featSlugs[p.slug])return;
     if(activeDept!=="all"&&String(p.department_id)!==String(activeDept))return;
     var s=scoreMatch(p,q);
     if(s>0)scored.push({p:p,s:s});
@@ -1112,6 +1260,8 @@ function renderContent(){
   var pool=scored.map(function(x){return x.p;});
 
   var grid=$("pagesGrid");clear(grid);
+  var apkCta=$("gamesApkCta");
+  if(apkCta){apkCta.classList.add("hidden");clear(apkCta);}
   var headWrap=$("libraryHeadWrap");
   var countEl=$("libraryCount");
   if(q){
@@ -1123,6 +1273,9 @@ function renderContent(){
     countEl.textContent="";
   }
 
+  var selDept=activeDept!=="all"?departments.find(function(d){return String(d.id)===String(activeDept);}):null;
+  var isGamesDept=isGamesDeptObj(selDept);
+
   if(!pool.length){
     var empty=el("div","empty-state");
     if(q){
@@ -1133,12 +1286,29 @@ function renderContent(){
       resetBtn.addEventListener("click",clearSearch);
       empty.appendChild(resetBtn);
     }else if(activeDept!=="all"){
-      empty.appendChild(el("h3","",t("No items in this department yet","यस विभागमा अहिले सामग्री छैन")));
-      empty.appendChild(el("p","",t("Please check back soon or view all.","केही समयपछि हेर्नुहोस् वा सबै हेर्नुहोस्।")));
-      var allBtn=el("button","btn-secondary",t("Show all","सबै देखाउनुहोस्"));
-      allBtn.type="button";
-      allBtn.addEventListener("click",function(){activeDept="all";shownCount=PAGE_STEP;renderFilterBar();renderContent();});
-      empty.appendChild(allBtn);
+      if(isGamesDept){
+        empty.style.background="linear-gradient(155deg,#0d1f1b,#0f172a)";
+        empty.style.color="#f8fafc";
+        empty.style.borderColor="#134e4a";
+        empty.appendChild(el("h3","",t("Free Nepali Browser Games","निःशुल्क नेपाली खेलहरू")));
+        var gp=el("p","",t("Play classic Nepali & board games free in your browser — no login required.","नेपालका मौलिक र लोकप्रिय खेल कम्प्युटरसँग ब्राउजरमै निःशुल्क खेल्नुहोस्।"));
+        gp.style.color="#cbd5e1";
+        empty.appendChild(gp);
+        var playBtn=el("a","btn-secondary",t("Open Games Hub →","खेलहरू खोल्नुहोस् →"));
+        playBtn.href=safeUrl(extGamesMeta.hub_url||"/games/");
+        playBtn.style.background="#10b981";
+        playBtn.style.borderColor="#10b981";
+        playBtn.style.color="#06221a";
+        playBtn.style.fontWeight="700";
+        empty.appendChild(playBtn);
+      }else{
+        empty.appendChild(el("h3","",t("No items in this department yet","यस विभागमा अहिले सामग्री छैन")));
+        empty.appendChild(el("p","",t("Please check back soon or view all.","केही समयपछि हेर्नुहोस् वा सबै हेर्नुहोस्।")));
+        var allBtn=el("button","btn-secondary",t("Show all","सबै देखाउनुहोस्"));
+        allBtn.type="button";
+        allBtn.addEventListener("click",function(){activeDept="all";shownCount=PAGE_STEP;renderFilterBar();renderContent();});
+        empty.appendChild(allBtn);
+      }
     }else{
       empty.appendChild(el("h3","",t("Tools are being added","सामग्रीहरू थपिँदैछन्")));
       empty.appendChild(el("p","",t("Please check back soon.","केही समयपछि हेर्नुहोस्।")));
@@ -1152,6 +1322,18 @@ function renderContent(){
   var canMore=pool.length>shownCount||(activeDept==="all"&&!q&&hasMoreServer);
   $("loadMoreBtn").classList.toggle("hidden",!canMore);
   $("loadMoreBtn").textContent=t("Load more","थप हेर्नुहोस्");
+
+  if(isGamesDept&&!q&&extGamesMeta.apk_url&&apkCta){
+    var txt=el("div","games-apk-cta-txt");
+    txt.appendChild(el("strong","",t("Play online with friends on G Chautari","साथीसँग अनलाइन खेल्न G Chautari एप")));
+    txt.appendChild(el("span","",t("Browser play is free — get the Android APK for multiplayer & chat.","ब्राउजरमा निःशुल्क खेल्नुहोस्; साथीसँग खेल्न र च्याट गर्न APK डाउनलोड गर्नुहोस्।")));
+    var dl=el("a","games-apk-cta-btn",t("Download APK ↓","APK डाउनलोड ↓"));
+    dl.href=safeUrl(extGamesMeta.apk_url);
+    dl.setAttribute("rel","noopener noreferrer");
+    apkCta.appendChild(txt);
+    apkCta.appendChild(dl);
+    apkCta.classList.remove("hidden");
+  }
 }
 
 function clearSearch(){
@@ -1186,12 +1368,15 @@ function loadMore(){
   loadingMore=true;
   var btn=$("loadMoreBtn");
   btn.disabled=true;btn.textContent=t("Loading…","लोड हुँदैछ…");
-  fetch("/api/pages?offset="+allPages.length+"&limit=36")
+  var serverOffset=allPages.filter(function(p){return !p._isGame;}).length;
+  fetch("/api/pages?offset="+serverOffset+"&limit=36")
     .then(function(r){if(!r.ok)throw new Error("Load error");return r.json();})
     .then(function(d){
       allPages=allPages.concat(d.pages||[]);
+      mergeExternalGames();
       hasMoreServer=!!d.hasMore;
       shownCount+=PAGE_STEP;
+      renderNav();
       renderFilterBar();
       renderContent();
     })
@@ -1347,20 +1532,48 @@ document.addEventListener("keydown",function(e){
   });
 })();
 
+function loadExternalGames(){
+  fetch("/games/games.json")
+    .then(function(r){
+      if(!r.ok)return null;
+      var ct=(r.headers.get("content-type")||"").toLowerCase();
+      if(ct.indexOf("json")===-1)return null;
+      return r.json();
+    })
+    .then(function(raw){
+      if(!raw)return;
+      var norm=normalizeExternalGames(raw);
+      extGamesMeta=norm.meta;
+      extGamesRaw=norm.items;
+      if(departments.length){
+        mergeExternalGames();
+        applyTexts();
+      }
+    })
+    .catch(function(){});
+}
+
 fetch("/api/public")
   .then(function(r){return r.ok?r.json():null;})
   .then(function(d){
     if(!d)return;
     settings=d.settings||{};
     menus=d.menus||[];
-    departments=d.departments||[];
+    departments=(d.departments||[]).map(function(dep){
+      var copy=Object.assign({},dep);
+      if(typeof dep.count==="number")copy._serverCount=dep.count;
+      return copy;
+    });
     popular=d.popular||[];
     allPages=d.pages||[];
-    totalPublished=Number(d.total||allPages.length);
+    serverTotalPublished=Number(d.total||allPages.length);
+    totalPublished=serverTotalPublished;
     hasMoreServer=!!d.hasMore;
+    mergeExternalGames();
     applyTexts();
   })
   .catch(function(){applyTexts();});
+loadExternalGames();
 applyTexts();
 </script>
 </body>
