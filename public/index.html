@@ -110,6 +110,100 @@ button{font:inherit;cursor:pointer}
   transition:color .15s;
 }
 .navlinks a:hover{color:var(--ink)}
+.nav-explore{position:relative;display:flex;align-items:center}
+.nav-explore-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  border:0;
+  background:transparent;
+  font-size:13.5px;
+  font-weight:600;
+  color:var(--muted);
+  white-space:nowrap;
+  padding:4px 0;
+  transition:color .15s;
+}
+.nav-explore-btn:hover,.nav-explore.open>.nav-explore-btn{color:var(--ink)}
+.nav-chev{font-size:10px;transition:transform .16s}
+.nav-explore.open>.nav-explore-btn .nav-chev{transform:rotate(180deg)}
+.nav-explore-panel{
+  display:none;
+  position:absolute;
+  top:calc(100% + 12px);
+  left:-12px;
+  width:296px;
+  max-height:70vh;
+  overflow-y:auto;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:0 16px 36px rgba(15,23,42,.14);
+  padding:6px;
+  z-index:60;
+}
+.nav-explore.open .nav-explore-panel{display:block}
+.nav-dept-item{border-bottom:1px solid var(--line)}
+.nav-dept-item:last-child{border-bottom:0}
+.nav-dept-btn{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:10px 10px;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  font-size:13.5px;
+  font-weight:600;
+  text-align:left;
+  border-radius:8px;
+}
+.nav-dept-btn:hover{background:var(--surface-alt)}
+.nav-dept-ic{
+  width:24px;
+  height:24px;
+  border-radius:6px;
+  background:var(--surface-alt);
+  color:var(--navy);
+  display:grid;
+  place-items:center;
+  font-size:13px;
+  flex-shrink:0;
+}
+.nav-dept-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-dept-cnt{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
+.nav-dept-arr{font-size:11px;color:var(--muted);transition:transform .15s;flex-shrink:0}
+.nav-dept-item.open>.nav-dept-btn .nav-dept-arr{transform:rotate(90deg)}
+.nav-dept-pages{
+  display:none;
+  padding:2px 8px 8px 40px;
+  flex-direction:column;
+  gap:2px;
+}
+.nav-dept-item.open .nav-dept-pages{display:flex}
+.nav-dept-pages a{
+  display:block;
+  padding:6px 8px;
+  font-size:13px;
+  font-weight:500;
+  color:var(--muted);
+  border-radius:6px;
+  border-bottom:0!important;
+  white-space:normal;
+  line-height:1.3;
+}
+.nav-dept-pages a:hover{background:var(--surface-alt);color:var(--ink)}
+.nav-dept-pages a.nav-dept-all{color:var(--navy);font-weight:700}
+.nav-dept-empty{padding:4px 8px;font-size:12px;color:var(--muted)}
+.nav-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:35;
+  background:rgba(15,23,42,.22);
+}
+.nav-backdrop.open{display:block}
 .nav-actions{
   display:flex;
   align-items:center;
@@ -231,23 +325,29 @@ button{font:inherit;cursor:pointer}
   font-variant-numeric:tabular-nums;
 }
 
-/* Interactive Filter Tabs */
+/* Single-line scrollable department filter bar */
 .filter-bar{
   display:flex;
   align-items:center;
-  gap:6px;
-  flex-wrap:wrap;
+  gap:7px;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
   margin-bottom:14px;
+  padding:2px 0;
 }
+.filter-bar::-webkit-scrollbar{display:none}
 .filter-tab{
   border:1px solid var(--line);
   background:var(--surface);
   color:var(--muted);
-  padding:6px 12px;
+  padding:7px 13px;
   border-radius:7px;
-  font-size:12.5px;
+  font-size:13px;
   font-weight:600;
   white-space:nowrap;
+  flex-shrink:0;
   transition:background .15s,color .15s,border-color .15s;
 }
 .filter-tab:hover{color:var(--ink);border-color:var(--line-strong)}
@@ -308,58 +408,6 @@ button{font:inherit;cursor:pointer}
   -webkit-box-orient:vertical;
   overflow:hidden;
   min-height:36px;
-}
-
-/* Compact Departments list grid (no big thumbnails) */
-.dept-grid{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:10px;
-}
-.dept-chip{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding:10px 12px;
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-  min-width:0;
-  transition:border-color .15s,background .15s,transform .15s;
-}
-.dept-chip:hover{
-  border-color:var(--navy);
-  background:var(--surface-alt);
-  transform:translateY(-1px);
-}
-.dept-chip-ic{
-  width:30px;
-  height:30px;
-  border-radius:7px;
-  background:var(--surface-alt);
-  border:1px solid var(--line);
-  color:var(--navy);
-  display:grid;
-  place-items:center;
-  font-size:15px;
-  flex-shrink:0;
-}
-.dept-chip-name{
-  flex:1;
-  min-width:0;
-  font-size:13px;
-  font-weight:600;
-  color:var(--ink);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-.dept-chip-count{
-  font-size:11.5px;
-  font-weight:600;
-  color:var(--muted);
-  font-variant-numeric:tabular-nums;
-  flex-shrink:0;
 }
 
 .skeleton{
@@ -518,34 +566,45 @@ footer{
     top:52px;
     left:0;
     right:0;
+    max-height:calc(100vh - 64px);
+    overflow-y:auto;
     flex-direction:column;
     align-items:stretch;
     gap:0;
     background:var(--surface);
     border-bottom:1px solid var(--line);
-    padding:4px 4%;
-    box-shadow:0 12px 24px rgba(15,23,42,.08);
+    padding:4px 4% 10px;
+    box-shadow:0 12px 24px rgba(15,23,42,.12);
+    z-index:50;
   }
   .navlinks.open{display:flex}
-  .navlinks a{padding:11px 4px;border-bottom:1px solid var(--line);font-size:14px}
-  .navlinks a:last-child{border-bottom:0}
+  .navlinks>a{padding:12px 4px;border-bottom:1px solid var(--line);font-size:14.5px}
+  .navlinks>a:last-child{border-bottom:0}
+  .nav-explore{flex-direction:column;align-items:stretch;border-bottom:1px solid var(--line)}
+  .nav-explore-btn{width:100%;justify-content:space-between;padding:12px 4px;font-size:14.5px;color:var(--ink)}
+  .nav-explore-panel{
+    position:static;
+    width:100%;
+    max-height:none;
+    box-shadow:none;
+    border:0;
+    border-top:1px solid var(--line);
+    border-radius:0;
+    padding:4px 0 6px;
+    background:var(--paper);
+  }
   .btn-lang,.btn-install{padding:6px 10px;font-size:12px;min-height:36px}
   .hero{padding:16px 0 14px}
   .hero h1{font-size:1.38rem;margin-bottom:10px}
   .search-wrap input,.btn-search{height:42px;font-size:14px}
   .btn-search{padding:0 13px}
-  .section{padding:16px 0 12px}
-  .filter-bar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch}
-  .filter-tab{padding:6px 11px;font-size:12.5px}
+  .section{padding:14px 0 12px}
+  .filter-tab{padding:7px 12px;font-size:12.5px}
   /* 3 compact tiles per row on mobile */
   .tile-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .tile{border-radius:9px}
   .tile-name{padding:6px 5px 7px;font-size:11.5px;line-height:1.25;min-height:34px}
   .tile-fb{font-size:17px}
-  .dept-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .dept-chip{padding:9px 10px;gap:8px}
-  .dept-chip-ic{width:26px;height:26px;font-size:13.5px}
-  .dept-chip-name{font-size:12.5px}
   .footer-grid{grid-template-columns:1fr;gap:18px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -569,6 +628,7 @@ footer{
     </div>
   </div>
 </header>
+<div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
 
 <main>
   <section class="hero">
@@ -597,11 +657,11 @@ footer{
 
   <section class="section" id="library">
     <div class="wrap">
-      <div class="section-head">
-        <h2 id="libraryHead">Tools &amp; Pages</h2>
+      <div class="filter-bar hidden" id="filterBar" role="tablist" aria-label="Departments"></div>
+      <div class="section-head hidden" id="libraryHeadWrap">
+        <h2 id="libraryHead"></h2>
         <span class="meta-count" id="libraryCount"></span>
       </div>
-      <div class="filter-bar hidden" id="filterBar" role="tablist" aria-label="Filter by category"></div>
       <div class="tile-grid" id="pagesGrid">
         <div class="skeleton" aria-hidden="true"></div>
         <div class="skeleton" aria-hidden="true"></div>
@@ -613,16 +673,6 @@ footer{
       <div class="load-more-wrap">
         <button id="loadMoreBtn" class="btn-secondary hidden" type="button">Load more</button>
       </div>
-    </div>
-  </section>
-
-  <section class="section hidden" id="departments">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="deptsHead">Departments</h2>
-        <span class="meta-count" id="deptsCount"></span>
-      </div>
-      <div class="dept-grid" id="deptsGrid"></div>
     </div>
   </section>
 </main>
@@ -742,10 +792,28 @@ function el(tag,cls,text){
   return n;
 }
 function clear(node){while(node&&node.firstChild)node.removeChild(node.firstChild);}
+var deptPagesCache={};
+function syncNavBackdrop(){
+  var bd=$("navBackdrop");
+  if(!bd)return;
+  var navOpen=$("nav")&&$("nav").classList.contains("open");
+  var expOpen=!!document.querySelector(".nav-explore.open");
+  bd.classList.toggle("open",!!(navOpen||expOpen));
+}
+function closeExploreDropdown(){
+  document.querySelectorAll(".nav-explore.open").forEach(function(w){
+    w.classList.remove("open");
+    var b=w.querySelector(".nav-explore-btn");
+    if(b)b.setAttribute("aria-expanded","false");
+  });
+  syncNavBackdrop();
+}
 function closeMobileNav(){
   var nav=$("nav"),btn=$("hamb");
   if(nav)nav.classList.remove("open");
   if(btn)btn.setAttribute("aria-expanded","false");
+  closeExploreDropdown();
+  syncNavBackdrop();
 }
 
 function shortTitle(p){
@@ -767,36 +835,124 @@ function shortTitle(p){
   return clean||raw||"Tool";
 }
 
+function fillDeptPagesBox(box,d){
+  clear(box);
+  var deptId=String(d.id);
+  var list=deptPagesCache[deptId]||allPages.filter(function(p){return String(p.department_id)===deptId;});
+  if(list.length){
+    list.slice(0,15).forEach(function(p){
+      var title=shortTitle(p)||String(t(p.title_en,p.title_ne)||p.slug);
+      var a=el("a","",title);
+      a.href=withLang("/"+encodeURIComponent(p.slug||""));
+      a.addEventListener("click",function(){closeMobileNav();});
+      box.appendChild(a);
+    });
+    var viewAll=el("a","nav-dept-all",t("View all →","सबै हेर्नुहोस् →"));
+    viewAll.href=withLang("/dept/"+encodeURIComponent(d.slug||d.id));
+    viewAll.addEventListener("click",function(){closeMobileNav();});
+    box.appendChild(viewAll);
+  }else if(hasMoreServer&&!deptPagesCache[deptId]){
+    box.appendChild(el("div","nav-dept-empty",t("Loading…","लोड हुँदैछ…")));
+    fetch("/api/pages?dept="+encodeURIComponent(deptId)+"&limit=20")
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(data){
+        deptPagesCache[deptId]=(data&&data.pages)||[];
+        fillDeptPagesBox(box,d);
+      }).catch(function(){
+        deptPagesCache[deptId]=[];
+        fillDeptPagesBox(box,d);
+      });
+  }else{
+    box.appendChild(el("div","nav-dept-empty",t("No pages yet","अहिले पेज छैन")));
+  }
+}
+
+function buildExploreNavItem(label){
+  var wrap=el("div","nav-explore");
+  var btn=el("button","nav-explore-btn");
+  btn.type="button";
+  btn.setAttribute("aria-expanded","false");
+  btn.appendChild(document.createTextNode(label+" "));
+  btn.appendChild(el("span","nav-chev","▾"));
+
+  var panel=el("div","nav-explore-panel");
+  if(departments.length){
+    var countMap={};
+    allPages.forEach(function(p){
+      var k=String(p.department_id||"");
+      if(k)countMap[k]=(countMap[k]||0)+1;
+    });
+    departments.forEach(function(d){
+      var item=el("div","nav-dept-item");
+      var dBtn=el("button","nav-dept-btn");
+      dBtn.type="button";
+      dBtn.setAttribute("aria-expanded","false");
+      dBtn.appendChild(el("span","nav-dept-ic",String(d.icon||"✦").trim()||"✦"));
+      dBtn.appendChild(el("span","nav-dept-label",t(d.name_en,d.name_ne)||"Department"));
+      var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
+      if(c>0)dBtn.appendChild(el("span","nav-dept-cnt",String(c)));
+      dBtn.appendChild(el("span","nav-dept-arr","▸"));
+      var pBox=el("div","nav-dept-pages");
+      dBtn.addEventListener("click",function(e){
+        e.stopPropagation();
+        var willOpen=!item.classList.contains("open");
+        panel.querySelectorAll(".nav-dept-item.open").forEach(function(o){
+          if(o!==item){
+            o.classList.remove("open");
+            var ob=o.querySelector(".nav-dept-btn");
+            if(ob)ob.setAttribute("aria-expanded","false");
+          }
+        });
+        item.classList.toggle("open",willOpen);
+        dBtn.setAttribute("aria-expanded",willOpen?"true":"false");
+        if(willOpen)fillDeptPagesBox(pBox,d);
+      });
+      item.appendChild(dBtn);
+      item.appendChild(pBox);
+      panel.appendChild(item);
+    });
+  }else{
+    panel.appendChild(el("div","nav-dept-empty",t("No departments yet","अहिले विभाग छैन")));
+  }
+
+  btn.addEventListener("click",function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    var open=wrap.classList.toggle("open");
+    btn.setAttribute("aria-expanded",open?"true":"false");
+    syncNavBackdrop();
+  });
+  wrap.appendChild(btn);
+  wrap.appendChild(panel);
+  return wrap;
+}
+
 function renderNav(){
   var nav=$("nav");clear(nav);
   var src=menus.length?menus:[
     {label_en:"Home",label_ne:"गृहपृष्ठ",url:"/"},
-    {label_en:"Tools",label_ne:"उपकरण",url:"#library"},
-    {label_en:"Departments",label_ne:"विभागहरू",url:"#departments"},
+    {label_en:"Explore",label_ne:"अन्वेषण",url:"#departments"},
     {label_en:"About",label_ne:"परिचय",url:"/legal/about"},
     {label_en:"Contact",label_ne:"सम्पर्क",url:"/legal/contact"}
   ];
   var seen={};
   src.slice(0,5).forEach(function(m){
-    var raw=String(m.url||"/").trim(),low=raw.toLowerCase(),target=raw;
-    if(low==="#explore"||low==="#departments"||low==="/explore")target="#departments";
-    else if(low==="#library")target="#library";
-    else if(low==="#about"||low==="/legal/about")target="/legal/about";
+    var raw=String(m.url||"/").trim(),low=raw.toLowerCase(),label=t(m.label_en,m.label_ne);
+    var isExplore=low==="#explore"||low==="#departments"||low==="/explore"||low==="#library"||/explore|अन्वेषण|department|विभाग/i.test(String(m.label_en||"")+" "+String(m.label_ne||""));
+    if(isExplore){
+      if(seen["__explore"])return;
+      seen["__explore"]=true;
+      nav.appendChild(buildExploreNavItem(label||t("Explore","अन्वेषण")));
+      return;
+    }
+    var target=raw;
+    if(low==="#about"||low==="/legal/about")target="/legal/about";
     else if(low==="#contact"||low==="/legal/contact")target="/legal/contact";
     if(seen[target])return;
     seen[target]=true;
-    var a=el("a","",t(m.label_en,m.label_ne));
-    a.href=(target==="#library"||target==="#departments")?target:withLang(target);
-    a.addEventListener("click",function(e){
-      if(target==="#library"||target==="#departments"){
-        var sec=$(target.slice(1));
-        if(sec&&!sec.classList.contains("hidden")){
-          e.preventDefault();
-          sec.scrollIntoView({behavior:"smooth",block:"start"});
-        }
-      }
-      closeMobileNav();
-    });
+    var a=el("a","",label);
+    a.href=withLang(target);
+    a.addEventListener("click",function(){closeMobileNav();});
     nav.appendChild(a);
   });
 }
@@ -843,38 +999,12 @@ function getActiveDepts(){
   });
 }
 
-function renderDepartments(){
-  var sec=$("departments"),grid=$("deptsGrid"),countEl=$("deptsCount");
-  if(!sec||!grid)return;
-  clear(grid);
-  if(!departments.length){sec.classList.add("hidden");return;}
-  sec.classList.remove("hidden");
-  $("deptsHead").textContent=t("Departments","विभागहरू");
-  if(countEl)countEl.textContent=departments.length?String(departments.length):"";
-  var countMap={};
-  allPages.forEach(function(p){
-    var k=String(p.department_id||"");
-    if(k)countMap[k]=(countMap[k]||0)+1;
-  });
-  departments.forEach(function(d){
-    var name=t(d.name_en,d.name_ne)||"Department";
-    var a=el("a","dept-chip");
-    a.href=withLang("/dept/"+encodeURIComponent(d.slug||d.id));
-    a.appendChild(el("span","dept-chip-ic",String(d.icon||"✦").trim()||"✦"));
-    a.appendChild(el("span","dept-chip-name",name));
-    var c=typeof d.count==="number"?d.count:(countMap[String(d.id)]||0);
-    if(c>0)a.appendChild(el("span","dept-chip-count",String(c)));
-    grid.appendChild(a);
-  });
-}
-
 function renderFilterBar(){
   var bar=$("filterBar");clear(bar);
-  var activeList=getActiveDepts();
-  if(activeList.length<2){bar.classList.add("hidden");return;}
+  if(!departments.length){bar.classList.add("hidden");return;}
   bar.classList.remove("hidden");
   var tabs=[{id:"all",label:t("All","सबै")}];
-  activeList.forEach(function(d){tabs.push({id:String(d.id),label:t(d.name_en,d.name_ne)});});
+  departments.forEach(function(d){tabs.push({id:String(d.id),label:t(d.name_en,d.name_ne)||"Department"});});
   tabs.forEach(function(tab){
     var isOn=String(activeDept)===String(tab.id);
     var b=el("button",isOn?"filter-tab active":"filter-tab",tab.label);
@@ -965,14 +1095,15 @@ function renderContent(){
   var pool=scored.map(function(x){return x.p;});
 
   var grid=$("pagesGrid");clear(grid);
+  var headWrap=$("libraryHeadWrap");
   var countEl=$("libraryCount");
   if(q){
+    if(headWrap)headWrap.classList.remove("hidden");
     $("libraryHead").textContent=t("Search Results","खोज नतिजा");
     countEl.textContent=pool.length?pool.length+" "+t("found","भेटियो"):"";
   }else{
-    $("libraryHead").textContent=t("Tools & Pages","उपकरण तथा पेज");
-    var c=activeDept==="all"?(totalPublished||allPages.length):pool.length;
-    countEl.textContent=c?c:"";
+    if(headWrap)headWrap.classList.add("hidden");
+    countEl.textContent="";
   }
 
   if(!pool.length){
@@ -984,6 +1115,13 @@ function renderContent(){
       resetBtn.type="button";
       resetBtn.addEventListener("click",clearSearch);
       empty.appendChild(resetBtn);
+    }else if(activeDept!=="all"){
+      empty.appendChild(el("h3","",t("No items in this department yet","यस विभागमा अहिले सामग्री छैन")));
+      empty.appendChild(el("p","",t("Please check back soon or view all.","केही समयपछि हेर्नुहोस् वा सबै हेर्नुहोस्।")));
+      var allBtn=el("button","btn-secondary",t("Show all","सबै देखाउनुहोस्"));
+      allBtn.type="button";
+      allBtn.addEventListener("click",function(){activeDept="all";shownCount=PAGE_STEP;renderFilterBar();renderContent();});
+      empty.appendChild(allBtn);
     }else{
       empty.appendChild(el("h3","",t("Tools are being added","सामग्रीहरू थपिँदैछन्")));
       empty.appendChild(el("p","",t("Please check back soon.","केही समयपछि हेर्नुहोस्।")));
@@ -1115,7 +1253,6 @@ function applyTexts(){
   renderNav();
   renderFilterBar();
   renderContent();
-  renderDepartments();
   renderFooter();
 }
 
@@ -1148,9 +1285,22 @@ $("langBtn").addEventListener("click",function(){
   try{localStorage.setItem("granshi_lang",lang);}catch(_){}
   applyTexts();
 });
-$("hamb").addEventListener("click",function(){
+$("hamb").addEventListener("click",function(e){
+  e.stopPropagation();
   var open=$("nav").classList.toggle("open");
   this.setAttribute("aria-expanded",open?"true":"false");
+  if(!open)closeExploreDropdown();
+  syncNavBackdrop();
+});
+$("navBackdrop").addEventListener("click",closeMobileNav);
+$("navBackdrop").addEventListener("pointerdown",closeMobileNav);
+document.addEventListener("pointerdown",function(e){
+  var nav=$("nav"),hamb=$("hamb"),exp=document.querySelector(".nav-explore.open");
+  var navOpen=nav&&nav.classList.contains("open");
+  if(!navOpen&&!exp)return;
+  if(nav&&nav.contains(e.target))return;
+  if(hamb&&hamb.contains(e.target))return;
+  closeMobileNav();
 });
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){closeMobileNav();$("iosModal").classList.remove("open");}
