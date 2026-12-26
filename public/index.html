@@ -854,7 +854,7 @@ function fillDeptPagesBox(box,d){
       box.appendChild(a);
     });
     var viewAll=el("a","nav-dept-all",t("View all →","सबै हेर्नुहोस् →"));
-    viewAll.href=withLang("/dept/"+encodeURIComponent(d.slug||d.id));
+    viewAll.href=withLang("/"+encodeURIComponent(d.slug||d.id));
     viewAll.addEventListener("click",function(){closeMobileNav();});
     box.appendChild(viewAll);
   }else if(hasMoreServer&&!deptPagesCache[deptId]){
@@ -1233,7 +1233,7 @@ function renderFooter(){
     if(!qDepts.length)qDepts=departments;
     qDepts.slice(0,4).forEach(function(d){
       var a=el("a","",t(d.name_en,d.name_ne));
-      a.href=withLang("/dept/"+encodeURIComponent(d.slug||d.id));
+      a.href=withLang("/"+encodeURIComponent(d.slug||d.id));
       linksBox.appendChild(a);
     });
   }

@@ -775,9 +775,9 @@ function openDeptActionSheet(d,list){
     bd=document.createElement('div');bd.id='deptActionBd';bd.className='dept-sheet-bd';bd.hidden=true;
     document.body.appendChild(bd);
   }
-  const url=location.origin+'/dept/'+encodeURIComponent(d.slug||d.id);
+  const url=location.origin+'/'+encodeURIComponent(d.slug||d.id);
   bd.innerHTML=`<div class="dept-sheet" role="dialog" aria-modal="true">
-    <div class="dept-sheet-hd"><b>${esc(d.name_en||'Department')}</b><small>/dept/${esc(d.slug||d.id)}</small></div>
+    <div class="dept-sheet-hd"><b>${esc(d.name_en||'Department')}</b><small>/${esc(d.slug||d.id)}</small></div>
     <button type="button" data-act="open">Open Department</button>
     <button type="button" data-act="edit">Edit Name / Details</button>
     <button type="button" data-act="copy">Copy Link</button>
@@ -818,7 +818,7 @@ async function renderDepartments(v){
         <div class="admin-dept-ic" aria-hidden="true">${esc(d.icon||'✦')}</div>
         <div class="admin-dept-copy">
           <b>${esc(d.name_en||'Department')}${d.visible===0?' <span class="badge draft">Hidden</span>':''}</b>
-          <small>${esc(d.name_ne||'')} · /dept/${esc(d.slug||d.id)}</small>
+          <small>${esc(d.name_ne||'')} · /${esc(d.slug||d.id)}</small>
         </div>
         <button type="button" class="admin-dept-more" data-more="${d.id}" aria-label="Actions">⋮</button>
       </div>`).join('')||'<p class="muted" style="padding:14px">No departments yet.</p>'}

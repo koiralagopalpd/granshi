@@ -1850,7 +1850,7 @@ async function api(req, env, ctx = null) {
           x.name_ne || "",
           x.description_en || "",
           x.description_ne || "",
-          x.url || `/dept/${slug}`,
+          x.url || `/${slug}`,
           x.icon || "✦",
           x.email || "",
           nextImage,
@@ -1870,7 +1870,7 @@ async function api(req, env, ctx = null) {
           x.name_ne || "",
           x.description_en || "",
           x.description_ne || "",
-          x.url || `/dept/${slug}`,
+          x.url || `/${slug}`,
           x.icon || "✦",
           x.email || "",
           "",
@@ -2845,7 +2845,7 @@ export default {
       const pages = await safeAll(env, "SELECT slug,updated_at FROM pages WHERE published=1 AND slug IS NOT NULL AND slug<>'' ORDER BY updated_at DESC LIMIT 5000");
       for (const page of pages) addUrl("/" + encodeURIComponent(String(page.slug).split("/").pop()), page.updated_at);
       const departments = await safeAll(env, "SELECT slug FROM departments WHERE visible=1 AND slug IS NOT NULL AND slug<>'' ORDER BY sort_order LIMIT 500");
-      for (const dept of departments) addUrl("/dept/" + encodeURIComponent(dept.slug));
+      for (const dept of departments) addUrl("/" + encodeURIComponent(dept.slug));
       for (const slug of ["about","contact","privacy","terms","disclaimer","cookies","copyright"]) addUrl("/legal/" + slug);
       const entries = [...urls.values()].sort((a,b) => a.loc.localeCompare(b.loc)).map(item =>
         "<url><loc>" + xmlEscape(item.loc) + "</loc>" +
@@ -2867,7 +2867,7 @@ export default {
       const depts = await safeAll(env, "SELECT id,slug,name_en,name_ne FROM departments WHERE visible=1 ORDER BY sort_order LIMIT 200");
       const pgs = await safeAll(env, "SELECT slug,title_en,title_ne,updated_at FROM pages WHERE published=1 ORDER BY updated_at DESC LIMIT 500");
       const title = lang === "ne" ? "वेबसाइट निर्देशिका (Sitemap)" : "Site Directory";
-      const deptLinks = depts.map(d => `<li><a href="/dept/${escapeHtml(d.slug||d.id)}?lang=${lang}">${escapeHtml(lang==="ne"&&d.name_ne?d.name_ne:d.name_en)}</a></li>`).join("");
+      const deptLinks = depts.map(d => `<li><a href="/${escapeHtml(d.slug||d.id)}?lang=${lang}">${escapeHtml(lang==="ne"&&d.name_ne?d.name_ne:d.name_en)}</a></li>`).join("");
       const pageLinks = pgs.map(p => `<li><a href="/${escapeHtml(p.slug)}?lang=${lang}">${escapeHtml(lang==="ne"&&p.title_ne?p.title_ne:p.title_en)}</a> <small style="color:#64748b">${escapeHtml(String(p.updated_at||"").slice(0,10))}</small></li>`).join("");
       const legalLinks = ["about","contact","privacy","terms","disclaimer","cookies","copyright"].map(s => `<li><a href="/legal/${s}?lang=${lang}">${escapeHtml(s[0].toUpperCase()+s.slice(1))}</a></li>`).join("");
       const bodyHtml = `<section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${lang==="ne"?"वेबसाइटमा प्रकाशित विभाग, लेख, उपकरण तथा नीति पृष्ठहरूको पूर्ण सूची। (Search Engine का लागि XML संस्करण /sitemap.xml मा उपलब्ध छ।)":"Complete directory of published departments, articles, tools, and policy pages. (Machine-readable XML for search engines lives at /sitemap.xml.)"}</p></div></section><article class="wrap"><div class="blk-cols"><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"विभागहरू":"Departments"}</h2><ul style="line-height:2">${deptLinks||"<li>—</li>"}</ul><h2 class="blk-h">${lang==="ne"?"जानकारी तथा नीतिहरू":"Information & Policies"}</h2><ul style="line-height:2">${legalLinks}</ul></div><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"प्रकाशित पेज तथा उपकरणहरू":"Published Pages & Tools"}</h2><ul style="line-height:2">${pageLinks||"<li>—</li>"}</ul></div></div></article>`;
@@ -2989,80 +2989,18 @@ export default {
         return new Response(pageChrome(title, content.slice(0, 155), bodyHtml, settings, lang), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
       }
     }
-    // Department listing page
+    // Legacy /dept/:slug URL -> 301 redirect to clean /:slug
     if (u.pathname.startsWith("/dept/")) {
       const slug = u.pathname.slice(6).replace(/\/$/, "");
-      try {
-        let dept = null;
-        if (/^\d+$/.test(slug)) {
-          dept = await env.DB.prepare(
-            "SELECT * FROM departments WHERE id=? AND visible=1"
-          )
-            .bind(Number(slug))
-            .first();
-        }
-        if (!dept) {
-          try {
-            dept = await env.DB.prepare(
-              "SELECT * FROM departments WHERE slug=? AND visible=1"
-            )
-              .bind(slug)
-              .first();
-          } catch (_) {
-            dept = null;
+      if (slug) {
+        try {
+          const dept = await findVisibleDepartment(env, slug);
+          if (dept) {
+            const target = `/${encodeURIComponent(dept.slug || dept.id)}${u.search}`;
+            return Response.redirect(new URL(target, u.origin).toString(), 301);
           }
-        }
-        if (!dept) {
-          const all = await safeAll(
-            env,
-            "SELECT * FROM departments WHERE visible=1"
-          );
-          dept =
-            all.find(
-              (d) => (d.slug && d.slug === slug) || String(d.id) === slug
-            ) || null;
-        }
-        if (dept) {
-          const settings = await getSettings(env);
-          const pages = await env.DB.prepare(
-            "SELECT slug,title_en,title_ne,description_en,description_ne,thumbnail_image,thumbnail_title_en,thumbnail_title_ne,thumbnail_summary_en,thumbnail_summary_ne,thumbnail_alt,thumbnail_focal_x,thumbnail_focal_y,updated_at,content FROM pages WHERE department_id=? AND published=1 ORDER BY sort_order,updated_at DESC"
-          )
-            .bind(dept.id)
-            .all();
-          const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
-          const title =
-            lang === "ne" && dept.name_ne ? dept.name_ne : dept.name_en;
-          const deptShortTitle = (pg) => {
-            const custom = String(lang === "ne" ? (pg.thumbnail_title_ne || "") : (pg.thumbnail_title_en || "")).trim();
-            if (custom && custom.length <= 24) return custom;
-            const raw = String(lang === "ne" ? (pg.title_ne || pg.title_en || "") : (pg.title_en || pg.title_ne || "")).trim();
-            let clean = raw.split(/[—–|:(\[]/)[0].trim();
-            if (lang !== "ne") {
-              const trimmed = clean.replace(/\b(Nepal|Nepali|Free|Online|All-in-One|Studio|Pro|Complete|Ultimate|Interactive)\b/gi, "").replace(/\s{2,}/g, " ").trim();
-              if (trimmed.length >= 4) clean = trimmed;
-            }
-            const words = clean.split(/\s+/);
-            if (words.length > 3) clean = words.slice(0, 3).join(" ");
-            return clean || raw || "Tool";
-          };
-          const list = (pages.results || []).map((pg) => {
-            const fullTitle = String(lang === "ne" ? (pg.title_ne || pg.title_en || "") : (pg.title_en || pg.title_ne || "")).trim();
-            const label = deptShortTitle(pg);
-            const media = pg.thumbnail_image
-              ? `<img src="${escapeHtml(pg.thumbnail_image)}" alt="${escapeHtml(pg.thumbnail_alt || label)}" loading="lazy" referrerpolicy="no-referrer" style="object-position:${Number(pg.thumbnail_focal_x ?? 50)}% ${Number(pg.thumbnail_focal_y ?? 50)}%">`
-              : `<div class="dt-fb" aria-hidden="true">${escapeHtml((label || "G").slice(0, 1).toUpperCase())}</div>`;
-            return `<a class="dt-tile" href="/${escapeHtml(pg.slug)}${lang === "ne" ? "?lang=ne" : ""}" title="${escapeHtml(fullTitle)}"><div class="dt-media">${media}</div><div class="dt-name">${escapeHtml(label)}</div></a>`;
-          }).join("");
-          const countVal = (pages.results || []).length;
-          const body = `<section class="page-hero" style="padding:20px 0 16px"><div class="wrap" style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1 style="font-size:clamp(1.35rem,3vw,1.85rem);margin:0">${escapeHtml(title)}</h1><span class="dt-count">${countVal}</span></div></section><section class="wrap" style="padding:18px 0 42px"><div class="dt-grid">${list || `<div class="dt-empty"><p>${lang === "ne" ? "यस विभागमा अहिले सामग्री छैन।" : "No items in this department yet."}</p><a class="btn" href="/${lang === "ne" ? "?lang=ne" : ""}">${lang === "ne" ? "गृहपृष्ठमा जानुहोस्" : "Back to Home"}</a></div>`}</div><style>.dt-count{font-size:13px;font-weight:700;color:#525d70;font-variant-numeric:tabular-nums}.dt-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.dt-tile{display:flex;flex-direction:column;background:#fff;border:1px solid #e5e3dc;border-radius:10px;overflow:hidden;transition:transform .16s,border-color .16s}.dt-tile:hover{transform:translateY(-2px);border-color:#cfccc3}.dt-media{width:100%;aspect-ratio:16/10;background:#0f172a;overflow:hidden;display:grid;place-items:center}.dt-media img{width:100%;height:100%;object-fit:cover;display:block}.dt-fb{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(145deg,#182438,#0f172a);color:#f2d99e;font-family:"Fraunces",Georgia,serif;font-size:20px;font-weight:700}.dt-name{padding:8px 8px 9px;font-size:12.5px;font-weight:600;line-height:1.3;text-align:center;color:#111827;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}.dt-empty{grid-column:1/-1;background:#fff;border:1px solid #e5e3dc;border-radius:10px;padding:24px 18px;text-align:center}.dt-empty p{margin:0 0 14px;color:#525d70;font-size:14px}@media(max-width:1024px){.dt-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}}@media(max-width:820px){.dt-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}@media(max-width:640px){.dt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dt-tile{border-radius:9px}.dt-name{padding:6px 5px 7px;font-size:11.5px;line-height:1.25;min-height:34px}.dt-fb{font-size:17px}}</style></section>`;
-          return new Response(
-            pageChrome(title, dept.description_en || "", body, settings, lang),
-            {
-              headers: { "content-type": "text/html; charset=utf-8" },
-            }
-          );
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
     }
     if (
       u.pathname !== "/" &&
@@ -3079,6 +3017,13 @@ export default {
             .first();
           if (page) return await renderAnyPage(page, env, u);
         } catch (_) {}
+        const reserved = new Set(["api", "media", "legal", "sitemap", "robots", "admin"]);
+        if (!reserved.has(slug.toLowerCase())) {
+          try {
+            const dept = await findVisibleDepartment(env, slug);
+            if (dept) return await renderDepartmentPage(dept, env, u);
+          } catch (_) {}
+        }
       }
     }
     const assetRes = await env.ASSETS.fetch(req);
@@ -3095,6 +3040,62 @@ export default {
     return assetRes;
   },
 };
+
+async function findVisibleDepartment(env, slug) {
+  let dept = null;
+  if (/^\d+$/.test(slug)) {
+    dept = await env.DB.prepare("SELECT * FROM departments WHERE id=? AND visible=1").bind(Number(slug)).first();
+  }
+  if (!dept) {
+    try {
+      dept = await env.DB.prepare("SELECT * FROM departments WHERE slug=? AND visible=1").bind(slug).first();
+    } catch (_) {
+      dept = null;
+    }
+  }
+  if (!dept) {
+    const all = await safeAll(env, "SELECT * FROM departments WHERE visible=1");
+    dept = all.find((d) => (d.slug && d.slug === slug) || String(d.id) === slug) || null;
+  }
+  return dept;
+}
+
+async function renderDepartmentPage(dept, env, u) {
+  const settings = await getSettings(env);
+  const pages = await env.DB.prepare(
+    "SELECT slug,title_en,title_ne,description_en,description_ne,thumbnail_image,thumbnail_title_en,thumbnail_title_ne,thumbnail_summary_en,thumbnail_summary_ne,thumbnail_alt,thumbnail_focal_x,thumbnail_focal_y,updated_at,content FROM pages WHERE department_id=? AND published=1 ORDER BY sort_order,updated_at DESC"
+  )
+    .bind(dept.id)
+    .all();
+  const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
+  const title = lang === "ne" && dept.name_ne ? dept.name_ne : dept.name_en;
+  const deptShortTitle = (pg) => {
+    const custom = String(lang === "ne" ? (pg.thumbnail_title_ne || "") : (pg.thumbnail_title_en || "")).trim();
+    if (custom && custom.length <= 24) return custom;
+    const raw = String(lang === "ne" ? (pg.title_ne || pg.title_en || "") : (pg.title_en || pg.title_ne || "")).trim();
+    let clean = raw.split(/[—–|:(\[]/)[0].trim();
+    if (lang !== "ne") {
+      const trimmed = clean.replace(/\b(Nepal|Nepali|Free|Online|All-in-One|Studio|Pro|Complete|Ultimate|Interactive)\b/gi, "").replace(/\s{2,}/g, " ").trim();
+      if (trimmed.length >= 4) clean = trimmed;
+    }
+    const words = clean.split(/\s+/);
+    if (words.length > 3) clean = words.slice(0, 3).join(" ");
+    return clean || raw || "Tool";
+  };
+  const list = (pages.results || []).map((pg) => {
+    const fullTitle = String(lang === "ne" ? (pg.title_ne || pg.title_en || "") : (pg.title_en || pg.title_ne || "")).trim();
+    const label = deptShortTitle(pg);
+    const media = pg.thumbnail_image
+      ? `<img src="${escapeHtml(pg.thumbnail_image)}" alt="${escapeHtml(pg.thumbnail_alt || label)}" loading="lazy" referrerpolicy="no-referrer" style="object-position:${Number(pg.thumbnail_focal_x ?? 50)}% ${Number(pg.thumbnail_focal_y ?? 50)}%">`
+      : `<div class="dt-fb" aria-hidden="true">${escapeHtml((label || "G").slice(0, 1).toUpperCase())}</div>`;
+    return `<a class="dt-tile" href="/${escapeHtml(pg.slug)}${lang === "ne" ? "?lang=ne" : ""}" title="${escapeHtml(fullTitle)}"><div class="dt-media">${media}</div><div class="dt-name">${escapeHtml(label)}</div></a>`;
+  }).join("");
+  const countVal = (pages.results || []).length;
+  const body = `<section class="page-hero" style="padding:20px 0 16px"><div class="wrap" style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1 style="font-size:clamp(1.35rem,3vw,1.85rem);margin:0">${escapeHtml(title)}</h1><span class="dt-count">${countVal}</span></div></section><section class="wrap" style="padding:18px 0 42px"><div class="dt-grid">${list || `<div class="dt-empty"><p>${lang === "ne" ? "यस विभागमा अहिले सामग्री छैन।" : "No items in this department yet."}</p><a class="btn" href="/${lang === "ne" ? "?lang=ne" : ""}">${lang === "ne" ? "गृहपृष्ठमा जानुहोस्" : "Back to Home"}</a></div>`}</div><style>.dt-count{font-size:13px;font-weight:700;color:#525d70;font-variant-numeric:tabular-nums}.dt-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.dt-tile{display:flex;flex-direction:column;background:#fff;border:1px solid #e5e3dc;border-radius:10px;overflow:hidden;transition:transform .16s,border-color .16s}.dt-tile:hover{transform:translateY(-2px);border-color:#cfccc3}.dt-media{width:100%;aspect-ratio:16/10;background:#0f172a;overflow:hidden;display:grid;place-items:center}.dt-media img{width:100%;height:100%;object-fit:cover;display:block}.dt-fb{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(145deg,#182438,#0f172a);color:#f2d99e;font-family:"Fraunces",Georgia,serif;font-size:20px;font-weight:700}.dt-name{padding:8px 8px 9px;font-size:12.5px;font-weight:600;line-height:1.3;text-align:center;color:#111827;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}.dt-empty{grid-column:1/-1;background:#fff;border:1px solid #e5e3dc;border-radius:10px;padding:24px 18px;text-align:center}.dt-empty p{margin:0 0 14px;color:#525d70;font-size:14px}@media(max-width:1024px){.dt-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}}@media(max-width:820px){.dt-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}@media(max-width:640px){.dt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dt-tile{border-radius:9px}.dt-name{padding:6px 5px 7px;font-size:11.5px;line-height:1.25;min-height:34px}.dt-fb{font-size:17px}}</style></section>`;
+  return new Response(pageChrome(title, dept.description_en || "", body, settings, lang), {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}
 
 async function renderAnyPage(page, env, u) {
   const settings = await getSettings(env);
