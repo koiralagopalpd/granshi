@@ -3157,13 +3157,72 @@ async function renderAnyPage(page, env, u) {
   const isLink = String(page.template || "").startsWith("link:");
   if (isLink) {
     const targetUrl = String(page.template).slice(5).trim();
+    let parsedTarget = null;
+    try { parsedTarget = new URL(targetUrl); } catch {}
+    if (!parsedTarget || !["http:", "https:"].includes(parsedTarget.protocol)) {
+      return new Response(pageChrome(title, desc, `<article class="wrap"><p class="blk-p">${lang === "ne" ? "यो लिंक उपलब्ध छैन।" : "This link is unavailable."}</p></article>`, settings, lang), {
+        status: 400,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      });
+    }
+    const safeUrl = parsedTarget.toString();
+    const host = parsedTarget.hostname.toLowerCase();
+    const pathLower = parsedTarget.pathname.toLowerCase();
+    const isApkFile = /\.(apk|aab)($|\?)/i.test(pathLower + parsedTarget.search);
+    const isReleasePage = host === "github.com" && /\/releases(\/|$)/i.test(pathLower);
+    const isPlayStore = host === "play.google.com";
+    const isNonEmbedHost = isApkFile || isReleasePage || isPlayStore || /(^|\.)(github\.com|gitlab\.com|bitbucket\.org|facebook\.com|instagram\.com|t\.me|whatsapp\.com|apps\.apple\.com)$/.test(host);
     const safeThumb = page.thumbnail_image
-      ? `<div style="margin:0 0 24px;border-radius:14px;overflow:hidden;border:1px solid var(--line)"><img src="${escapeHtml(page.thumbnail_image)}" alt="${escapeHtml(page.thumbnail_alt || title)}" style="width:100%;max-height:380px;object-fit:cover;display:block"></div>`
+      ? `<div style="margin:0 0 20px;border-radius:12px;overflow:hidden;border:1px solid var(--line);max-width:420px"><img src="${escapeHtml(page.thumbnail_image)}" alt="${escapeHtml(page.thumbnail_alt || title)}" style="width:100%;max-height:260px;object-fit:cover;display:block"></div>`
       : "";
-    const launchLabel = lang === "ne" ? "एप / लिंक खोल्नुहोस् ↗" : "Launch App / Open Link ↗";
-    const domainLabel = (() => { try { return new URL(targetUrl).hostname; } catch { return targetUrl; } })();
-    const body = `<section class="page-hero"><div class="wrap"><span style="display:block;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--gold);margin-bottom:8px">${lang === "ne" ? "बाह्य एप तथा लिंक" : "App &amp; Curated Link"} · ${escapeHtml(domainLabel)}</span><h1>${escapeHtml(title)}</h1>${desc ? `<p>${escapeHtml(desc)}</p>` : ""}<p style="margin-top:20px"><a class="btn" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer">${launchLabel}</a></p></div></section><article class="wrap">${safeThumb}${page.thumbnail_summary_en || page.thumbnail_summary_ne ? `<p class="blk-p">${escapeHtml(lang === "ne" ? (page.thumbnail_summary_ne || page.thumbnail_summary_en) : (page.thumbnail_summary_en || desc))}</p>` : ""}<p><a class="btn" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer">${launchLabel}</a></p></article>${widget}`;
-    return new Response(pageChrome(title, desc, body, settings, lang), {
+    const summaryText = lang === "ne" ? (page.thumbnail_summary_ne || page.thumbnail_summary_en || "") : (page.thumbnail_summary_en || "");
+
+    if (isNonEmbedHost) {
+      let badgeLabel = lang === "ne" ? "बाह्य लिंक" : "External Link";
+      let btnLabel = lang === "ne" ? "खोल्नुहोस् ↗" : "Open ↗";
+      let helperNote = "";
+      let linkAttrs = `target="_blank" rel="noopener noreferrer"`;
+      if (isApkFile) {
+        badgeLabel = lang === "ne" ? "Android एप (APK डाउनलोड)" : "Android App (APK Download)";
+        btnLabel = lang === "ne" ? "APK डाउनलोड गर्नुहोस् ↓" : "Download APK ↓";
+        linkAttrs = `download rel="noopener noreferrer"`;
+        helperNote = lang === "ne"
+          ? "डाउनलोड सुरु भएन वा WebView भित्र खुल्यो भने Copy Link गरेर Chrome ब्राउजरमा पेस्ट गरी डाउनलोड गर्नुहोस्।"
+          : "If download does not start inside an in-app browser, tap Copy Link and open it in Chrome.";
+      } else if (isReleasePage) {
+        badgeLabel = lang === "ne" ? "GitHub Release (APK डाउनलोड)" : "GitHub Release (APK Download)";
+        btnLabel = lang === "ne" ? "Release / APK खोल्नुहोस् ↗" : "Open Release / APK ↗";
+        helperNote = lang === "ne"
+          ? "खुलेको पेजमा तल Assets भित्रको .apk फाइलमा थिचेर डाउनलोड गर्नुहोस्।"
+          : "Tap the .apk file under Assets on the release page to download.";
+      } else if (isPlayStore) {
+        badgeLabel = "Google Play";
+        btnLabel = lang === "ne" ? "Play Store बाट डाउनलोड ↗" : "Get on Google Play ↗";
+      }
+      const copyBtn = isApkFile
+        ? `<button type="button" id="glkCopyBtn" style="display:inline-flex;align-items:center;padding:11px 16px;border-radius:9px;border:1px solid #cfccc3;background:#fff;color:#111827;font-weight:600;font-size:14px;cursor:pointer">${lang === "ne" ? "लिंक कपी" : "Copy Link"}</button>`
+        : "";
+      const copyScript = isApkFile
+        ? `<script>(function(){var b=document.getElementById("glkCopyBtn");if(!b)return;b.addEventListener("click",function(){var u=${JSON.stringify(safeUrl).replace(/</g, "\\u003c")};var done=function(){var old=b.textContent;b.textContent=${JSON.stringify(lang === "ne" ? "कपी भयो ✓" : "Copied ✓")};setTimeout(function(){b.textContent=old;},1800);};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done).catch(done);}else{var i=document.createElement("input");i.value=u;document.body.appendChild(i);i.select();try{document.execCommand("copy");}catch(_){}i.remove();done();}});})();</script>`
+        : "";
+      const body = `<section class="page-hero" style="padding:26px 0 22px"><div class="wrap"><span style="display:block;font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--gold);margin-bottom:6px">${escapeHtml(badgeLabel)} · ${escapeHtml(host)}</span><h1 style="font-size:clamp(1.45rem,3vw,2.1rem);margin:0">${escapeHtml(title)}</h1>${desc ? `<p style="margin-top:8px;font-size:14.5px">${escapeHtml(desc)}</p>` : ""}<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn" href="${escapeHtml(safeUrl)}" ${linkAttrs}>${btnLabel}</a>${copyBtn}</div>${helperNote ? `<p style="margin-top:10px;font-size:12.5px;color:var(--muted);max-width:56ch">${escapeHtml(helperNote)}</p>` : ""}</div></section><article class="wrap" style="padding:22px 0 36px">${safeThumb}${summaryText ? `<p class="blk-p">${escapeHtml(summaryText)}</p>` : ""}</article>${copyScript}${widget}`;
+      return new Response(pageChrome(title, desc, body, settings, lang), {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "public, max-age=60",
+        },
+      });
+    }
+
+    // Playable web app / browser game: render compact 44px bar + full-viewport iframe
+    const backHref = lang === "ne" ? "/?lang=ne" : "/";
+    const openLabel = lang === "ne" ? "फुल स्क्रिन ↗" : "Full View ↗";
+    const fallbackNote = lang === "ne"
+      ? `यदि तलको स्क्रिन लोड भएन भने <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0f172a;font-weight:700;text-decoration:underline">${escapeHtml(host)} मा सिधै खोल्नुहोस् ↗</a>`
+      : `If the screen below stays blank, <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0f172a;font-weight:700;text-decoration:underline">open directly on ${escapeHtml(host)} ↗</a>`;
+    const noteFooter = granshiContentNoteFooterHtml(settings, lang);
+    const embedHtml = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc || "")}"><style>*{box-sizing:border-box}html,body{margin:0;padding:0;background:#faf9f6;color:#111827;font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}.glk-bar{position:sticky;top:0;z-index:20;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#0f172a;color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}.glk-btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border-radius:7px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0}.glk-btn:hover{background:rgba(255,255,255,.2)}.glk-title{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.glk-frame{display:block;width:100%;height:calc(100vh - 44px);min-height:500px;border:0;background:#fff}.glk-fallback{padding:8px 12px;text-align:center;font-size:12px;color:#525d70;background:#f1efe9;border-top:1px solid #e5e3dc}</style></head><body><header class="glk-bar"><a class="glk-btn" href="${backHref}" aria-label="Back">←</a><div class="glk-title">${escapeHtml(title)}</div><a class="glk-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${openLabel}</a></header><iframe class="glk-frame" src="${escapeHtml(safeUrl)}" title="${escapeHtml(title)}" allow="fullscreen; autoplay; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"></iframe><div class="glk-fallback">${fallbackNote}</div>${commentsOn ? widget : ""}${noteFooter}</body></html>`;
+    return new Response(embedHtml, {
       headers: {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "public, max-age=60",
