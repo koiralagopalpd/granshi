@@ -17,14 +17,20 @@ jobs:
       - name: Check inline browser scripts
         run: |
           python - <<'PY'
-          import re, pathlib, subprocess
+          import json, re, pathlib, subprocess
           for file in [pathlib.Path("public/index.html"), pathlib.Path("public/admin/index.html")]:
               html=file.read_text()
-              for i, script in enumerate(re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", html, re.I)):
-                  if script.strip():
-                      out=pathlib.Path("/tmp") / f"{file.stem}-{i}.js"
-                      out.write_text(script)
-                      subprocess.run(["node","--check",str(out)],check=True)
+              for i, m in enumerate(re.finditer(r"<script(\s[^>]*)?>([\s\S]*?)</script>", html, re.I)):
+                  attrs=(m.group(1) or "").lower()
+                  script=m.group(2)
+                  if not script.strip():
+                      continue
+                  if "application/ld+json" in attrs or "application/json" in attrs:
+                      json.loads(script)
+                      continue
+                  out=pathlib.Path("/tmp") / f"{file.stem}-{i}.js"
+                  out.write_text(script)
+                  subprocess.run(["node","--check",str(out)],check=True)
           PY
       - name: Apply every migration to a fresh SQLite database
         run: |
