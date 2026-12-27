@@ -794,12 +794,155 @@ function renderBlocks(content, lang = "en") {
     .join("\n");
 }
 
-function granshiHeader(lang = "en", settings = {}) {
-  const nextLang = lang === "en" ? "ne" : "en";
+const CANONICAL_PROD_ORIGIN = "https://gopalkoirala.com.np";
+
+// Verified legacy slug redirects observed in live uploaded ZIP tool language-switchers and old nav aliases.
+// Each target is verified against published D1 records before redirecting (never blind 301s).
+const LEGACY_SLUG_REDIRECTS = {
+  "explore": "/",
+  "nepal-udharo-daily-cashbook": "/shop-borrowing-account-and-daily-account-book",
+  "nepal-bmi-health-guide": "/health-bmi-ideal-weight-and-daily-water-calorie-guide",
+  "mobile-phone-hardware-tester": "/mobile-first-advanced-hardware-and-sensor-testing-studio",
+  "nepali-invitation-card-maker": "/nepali-invitation-and-greeting-card-maker",
+  "image-kb-resizer-pdf-studio": "/photo-compressed-and-pdf-creation-studio",
+  "wifi-qr-poster-password-studio": "/wi-fi-qr-poster-and-secure-password-studio",
+  "nepal-house-construction-estimator": "/nepal-house-construction-cost-and-materials-estimate-studio",
+  "nepal-vat-invoice-studio": "/vat-bill-studio",
+  "emi-interest-calculator-nepal": "/emi-interest-calculator",
+  "nepali-date-converter-bs-ad": "/nepali-date-converter",
+};
+
+const LEGACY_DEPT_REDIRECTS = {
+  "smart-tools": "tools",
+};
+
+function seoOrigin(u) {
+  try {
+    const host = String(u?.hostname || "").toLowerCase();
+    if (host === "gopalkoirala.com.np" || host === "www.gopalkoirala.com.np") {
+      return CANONICAL_PROD_ORIGIN;
+    }
+    return u?.origin || CANONICAL_PROD_ORIGIN;
+  } catch {
+    return CANONICAL_PROD_ORIGIN;
+  }
+}
+
+function normalizeSeoPathname(pathname) {
+  const raw = String(pathname || "/").trim();
+  if (!raw || raw === "/") return "/";
+  const clean = raw.startsWith("/") ? raw : "/" + raw;
+  return clean.replace(/\/+$/, "") || "/";
+}
+
+function buildSeoHeadTags({ origin, pathname = "/", lang = "en", hasNepaliVariant = true, title = "", desc = "", image = "", noindex = false } = {}) {
+  if (noindex) {
+    return `<meta name="robots" content="noindex, follow">`;
+  }
+  const baseOrigin = origin || CANONICAL_PROD_ORIGIN;
+  const cleanPath = normalizeSeoPathname(pathname);
+  const enUrl = baseOrigin + cleanPath;
+  const neUrl = baseOrigin + cleanPath + "?lang=ne";
+  const selfUrl = lang === "ne" && hasNepaliVariant ? neUrl : enUrl;
+  const tags = [
+    `<link rel="canonical" href="${escapeHtml(selfUrl)}">`,
+  ];
+  if (hasNepaliVariant) {
+    tags.push(`<link rel="alternate" hreflang="en" href="${escapeHtml(enUrl)}">`);
+    tags.push(`<link rel="alternate" hreflang="ne" href="${escapeHtml(neUrl)}">`);
+    tags.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(enUrl)}">`);
+  }
+  tags.push(`<meta property="og:type" content="website">`);
+  tags.push(`<meta property="og:url" content="${escapeHtml(selfUrl)}">`);
+  if (title) tags.push(`<meta property="og:title" content="${escapeHtml(title)}">`);
+  if (desc) tags.push(`<meta property="og:description" content="${escapeHtml(desc)}">`);
+  if (image && /^https?:\/\//i.test(image)) {
+    tags.push(`<meta property="og:image" content="${escapeHtml(image)}">`);
+  } else if (image && image.startsWith("/") && !image.startsWith("//")) {
+    tags.push(`<meta property="og:image" content="${escapeHtml(baseOrigin + image)}">`);
+  }
+  tags.push(`<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">`);
+  if (title) tags.push(`<meta name="twitter:title" content="${escapeHtml(title)}">`);
+  if (desc) tags.push(`<meta name="twitter:description" content="${escapeHtml(desc)}">`);
+  return tags.join("");
+}
+
+function injectSeoHead(html, tags) {
+  let out = String(html || "");
+  out = out.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>\s*/gi, "");
+  out = out.replace(/<link\b[^>]*hreflang=["'][^"']*["'][^>]*>\s*/gi, "");
+  out = out.replace(/<meta\b[^>]*property=["']og:url["'][^>]*>\s*/gi, "");
+  out = out.replace(/<meta\b[^>]*property=["']og:type["'][^>]*>\s*/gi, "");
+  out = out.replace(/<meta\b[^>]*property=["']og:title["'][^>]*>\s*/gi, "");
+  out = out.replace(/<meta\b[^>]*property=["']og:description["'][^>]*>\s*/gi, "");
+  out = out.replace(/<meta\b[^>]*name=["']twitter:card["'][^>]*>\s*/gi, "");
+  out = out.replace(/<meta\b[^>]*name=["']twitter:title["'][^>]*>\s*/gi, "");
+  out = out.replace(/<meta\b[^>]*name=["']twitter:description["'][^>]*>\s*/gi, "");
+  if (/<\/head>/i.test(out)) {
+    return out.replace(/<\/head>/i, () => tags + "\n</head>");
+  }
+  if (/<head[^>]*>/i.test(out)) {
+    return out.replace(/<head[^>]*>/i, (m) => m + "\n" + tags);
+  }
+  return tags + "\n" + out;
+}
+
+function sanitizeZipToolInternalLinks(html, currentSlug) {
+  const safeSlug = encodeURIComponent(String(currentSlug || ""));
+  let out = String(html || "");
+  // Rewrite hardcoded ZIP language-switcher anchors (swEn / swNe) to the real current slug with clean EN URL.
+  if (safeSlug) {
+    out = out.replace(
+      /(<a\b[^>]*\bid=["']swEn["'][^>]*\bhref=["'])[^"']*?(["'])/gi,
+      `$1/${safeSlug}$2`
+    );
+    out = out.replace(
+      /(<a\b[^>]*\bhref=["'])[^"']*?(["'][^>]*\bid=["']swEn["'])/gi,
+      `$1/${safeSlug}$2`
+    );
+    out = out.replace(
+      /(<a\b[^>]*\bid=["']swNe["'][^>]*\bhref=["'])[^"']*?(["'])/gi,
+      `$1/${safeSlug}?lang=ne$2`
+    );
+    out = out.replace(
+      /(<a\b[^>]*\bhref=["'])[^"']*?(["'][^>]*\bid=["']swNe["'])/gi,
+      `$1/${safeSlug}?lang=ne$2`
+    );
+  }
+  // Remove redundant ?lang=en from internal JS onclick redirects (location.pathname+'?lang=en' -> location.pathname)
+  out = out.replace(/location\.pathname\s*\+\s*['"]\?lang=en['"]/gi, "location.pathname");
+  // Strip redundant ?lang=en on same-origin root-relative href="/...?lang=en" links (preserve any other query params)
+  out = out.replace(/(\bhref=["'])(\/[^"'#]*)\?lang=en(&|(?=["'#]))/gi, (_m, pre, path, tail) => {
+    return tail === "&" ? `${pre}${path}?` : `${pre}${path}`;
+  });
+  out = out.replace(/(\bhref=["']\/[^"'#]*\?[^"'#]*?)&amp;lang=en(?=&|["'#])/gi, "$1");
+  out = out.replace(/(\bhref=["']\/[^"'#]*\?[^"'#]*?)&lang=en(?=&|["'#])/gi, "$1");
+  // Rewrite legacy /dept/smart-tools links inside uploaded tools to /tools
+  out = out.replace(/(\bhref=["'])\/dept\/smart-tools(\?lang=ne)?(["'#])/gi, "$1/tools$2$3");
+  return out;
+}
+
+function pageHasNepaliContent(page) {
+  if (!page) return false;
+  const titleEn = String(page.title_en || "").trim();
+  const titleNe = String(page.title_ne || "").trim();
+  const descNe = String(page.description_ne || "").trim();
+  const content = String(page.content || "");
+  if (titleNe && titleNe !== titleEn) return true;
+  if (descNe) return true;
+  if (/"(?:text_ne|title_ne|html_ne|subtitle_ne|caption_ne)"\s*:\s*"[^"]+/.test(content)) return true;
+  return false;
+}
+
+function granshiHeader(lang = "en", settings = {}, pathname = "") {
   const shortBrand = String(settings.brand_name || "Granshi").split("—")[0].trim() || "Granshi";
   const initial = shortBrand.slice(0, 1).toUpperCase();
   const homeUrl = lang === "ne" ? "/?lang=ne" : "/";
-  return '<header id="granshi-site-header"><div class="granshi-header-inner"><a class="granshi-header-logo" href="' + homeUrl + '" aria-label="' + escapeHtml(shortBrand) + ' Home"><span class="granshi-header-mark" aria-hidden="true">' + escapeHtml(initial) + '</span><span class="granshi-header-wordmark">' + escapeHtml(shortBrand) + '</span></a><nav class="granshi-header-actions" aria-label="Website controls"><a class="granshi-header-home" href="' + homeUrl + '">' + (lang === "en" ? "← Home" : "← गृहपृष्ठ") + '</a><a class="granshi-header-language" href="?lang=' + nextLang + '">' + (lang === "en" ? "नेपाली" : "English") + '</a></nav></div></header>';
+  const cleanPath = pathname ? normalizeSeoPathname(pathname) : "";
+  const switchHref = lang === "en"
+    ? (cleanPath ? cleanPath + "?lang=ne" : "?lang=ne")
+    : (cleanPath || "./");
+  return '<header id="granshi-site-header"><div class="granshi-header-inner"><a class="granshi-header-logo" href="' + homeUrl + '" aria-label="' + escapeHtml(shortBrand) + ' Home"><span class="granshi-header-mark" aria-hidden="true">' + escapeHtml(initial) + '</span><span class="granshi-header-wordmark">' + escapeHtml(shortBrand) + '</span></a><nav class="granshi-header-actions" aria-label="Website controls"><a class="granshi-header-home" href="' + homeUrl + '">' + (lang === "en" ? "← Home" : "← गृहपृष्ठ") + '</a><a class="granshi-header-language" href="' + escapeHtml(switchHref) + '">' + (lang === "en" ? "नेपाली" : "English") + '</a></nav></div></header>';
 }
 
 const GRANSHI_HEADER_CSS = `
@@ -827,6 +970,7 @@ function granshiContentNoteFooterHtml(settings, lang = "en") {
   const primary = settings?.primary_color || "#0f172a";
   const noteHtml = granshiContentNoteText(lang);
   const footText = escapeHtml(settings?.footer_text || "© Granshi — Gopal Prasad Koirala");
+  const qs = ne ? "?lang=ne" : "";
   return `<footer id="granshi-content-note" style="background:${escapeHtml(primary)};color:#cbd5e1;padding:24px 16px 26px;font:13px/1.6 system-ui,-apple-system,sans-serif;box-sizing:border-box;width:100%;text-align:left;border-top:1px solid rgba(216,180,106,.28)">
 <div class="gcn-wrap">
   <div class="gcn-top">
@@ -835,13 +979,13 @@ function granshiContentNoteFooterHtml(settings, lang = "en") {
   <details class="gcn-policies">
     <summary>${ne ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary>
     <nav aria-label="About and website policies">
-      <a href="/legal/about?lang=${lang}">${ne ? "हाम्रोबारे" : "About"}</a>
-      <a href="/legal/contact?lang=${lang}">${ne ? "सम्पर्क" : "Contact"}</a>
-      <a href="/legal/privacy?lang=${lang}">${ne ? "गोपनीयता नीति" : "Privacy Policy"}</a>
-      <a href="/legal/terms?lang=${lang}">${ne ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a>
-      <a href="/legal/disclaimer?lang=${lang}">${ne ? "अस्वीकरण" : "Disclaimer"}</a>
-      <a href="/legal/cookies?lang=${lang}">${ne ? "कुकी नीति" : "Cookie Policy"}</a>
-      <a href="/legal/copyright?lang=${lang}">${ne ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a>
+      <a href="/legal/about${qs}">${ne ? "हाम्रोबारे" : "About"}</a>
+      <a href="/legal/contact${qs}">${ne ? "सम्पर्क" : "Contact"}</a>
+      <a href="/legal/privacy${qs}">${ne ? "गोपनीयता नीति" : "Privacy Policy"}</a>
+      <a href="/legal/terms${qs}">${ne ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a>
+      <a href="/legal/disclaimer${qs}">${ne ? "अस्वीकरण" : "Disclaimer"}</a>
+      <a href="/legal/cookies${qs}">${ne ? "कुकी नीति" : "Cookie Policy"}</a>
+      <a href="/legal/copyright${qs}">${ne ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a>
     </nav>
   </details>
   <div class="gcn-note">${noteHtml}</div>
@@ -861,13 +1005,27 @@ function granshiContentNoteFooterHtml(settings, lang = "en") {
 @media print{#granshi-content-note{display:none!important}}
 </style>`;
 }
-function pageChrome(title, desc, bodyHtml, settings, lang = "en") {
+function pageChrome(title, desc, bodyHtml, settings, lang = "en", seo = null) {
   const brand = settings.brand_name || "Granshi";
   const shortBrand = String(brand).split("—")[0].trim() || "Granshi";
   const primary = settings.primary_color || "#0f172a";
   const accent = settings.accent_color || "#b8862d";
   const noteHtml = granshiContentNoteText(lang);
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · ${escapeHtml(shortBrand)}</title><meta name="description" content="${escapeHtml(desc || "")}"><meta name="theme-color" content="${escapeHtml(primary)}"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${escapeHtml(shortBrand)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--navy:${escapeHtml(primary)};--gold:${escapeHtml(accent)};--paper:#faf9f6;--surface:#ffffff;--ink:#111827;--muted:#525d70;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.7;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}.wrap{width:min(1060px,92%);margin:auto}.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:9px;font-weight:600;font-size:14px;background:var(--navy);color:#fff}${GRANSHI_HEADER_CSS}.page-hero{background:var(--surface);border-bottom:1px solid var(--line);padding:42px 0 32px}.page-hero h1{margin:0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.15;letter-spacing:-0.02em;color:var(--ink);text-wrap:balance;max-width:24ch}.page-hero p{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:16px}article{padding:36px 0 56px}article.wrap{max-width:min(800px,92%)}.blk-h{margin:30px 0 12px;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;line-height:1.25;color:var(--ink)}.blk-p{line-height:1.78;color:#27303f;margin:0 0 16px;font-size:16px}.blk-img{margin:24px 0}.blk-img img{max-width:100%;border-radius:12px;border:1px solid var(--line)}.blk-img figcaption{font-size:13px;color:var(--muted);margin-top:8px}.blk-quote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 4px;margin:26px 0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:1.12rem;color:var(--ink)}.blk-quote p{margin:0}.blk-quote cite{display:block;margin-top:8px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-style:normal;color:var(--muted)}.blk-hr{border:0;border-top:1px solid var(--line);margin:32px 0}.blk-cols{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:18px;margin:22px 0}.blk-col{background:var(--surface);padding:18px;border-radius:12px;border:1px solid var(--line)}.blk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:22px 0}.blk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}.blk-card h3{margin:6px 0 8px;font-size:16px}.blk-card p{margin:0 0 10px;color:var(--muted);font-size:14px}.blk-card a{font-size:13px;font-weight:600;color:var(--navy)}.blk-hero{min-height:260px;background-size:cover;background-position:center;color:#fff;border-radius:16px;position:relative;margin:12px 0 28px;overflow:hidden}.blk-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0f172ae6,#0f172a70)}.blk-hero-inner{position:relative;padding:38px}.blk-video{position:relative;padding-bottom:56.25%;height:0;margin:22px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.blk-video iframe,.blk-video video{position:absolute;inset:0;width:100%;height:100%}footer.site-foot{background:var(--navy);color:#cbd5e1;padding:32px 0 28px;font-size:13.5px}.legal-footer-policies{margin:16px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;text-align:left}.legal-footer-policies summary{cursor:pointer;color:#f5e4ba;font-weight:600;font-size:13px}.legal-footer-policies nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}.legal-footer-policies a{color:#cbd5e1;font-size:12.5px}.legal-footer-policies a:hover{color:#fff}@media(max-width:700px){.blk-cols{grid-template-columns:1fr}.page-hero{padding:30px 0 24px}}</style></head><body>${granshiHeader(lang, settings)}${bodyHtml}<footer class="site-foot"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${escapeHtml(settings.footer_text || "© Granshi — Gopal Prasad Koirala")}</span></div><details class="legal-footer-policies"><summary>${lang === "ne" ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary><nav aria-label="About and website policies"><a href="/legal/about?lang=${lang}">${lang === "ne" ? "हाम्रोबारे" : "About"}</a><a href="/legal/contact?lang=${lang}">${lang === "ne" ? "सम्पर्क" : "Contact"}</a><a href="/legal/privacy?lang=${lang}">${lang === "ne" ? "गोपनीयता नीति" : "Privacy Policy"}</a><a href="/legal/terms?lang=${lang}">${lang === "ne" ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a><a href="/legal/disclaimer?lang=${lang}">${lang === "ne" ? "अस्वीकरण" : "Disclaimer"}</a><a href="/legal/cookies?lang=${lang}">${lang === "ne" ? "कुकी नीति" : "Cookie Policy"}</a><a href="/legal/copyright?lang=${lang}">${lang === "ne" ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a></nav></details><div style="margin:14px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;font-size:12px;line-height:1.65;color:#94a3b8">${noteHtml}</div></div></footer></body></html>`;
+  const qs = lang === "ne" ? "?lang=ne" : "";
+  const fullTitle = `${title} · ${shortBrand}`;
+  const seoTags = seo
+    ? buildSeoHeadTags({
+        origin: seo.origin || CANONICAL_PROD_ORIGIN,
+        pathname: seo.pathname || "/",
+        lang,
+        hasNepaliVariant: seo.hasNepaliVariant !== false,
+        title: fullTitle,
+        desc: desc || "",
+        image: seo.image || "",
+        noindex: !!seo.noindex,
+      })
+    : "";
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(fullTitle)}</title><meta name="description" content="${escapeHtml(desc || "")}">${seoTags}<meta name="theme-color" content="${escapeHtml(primary)}"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${escapeHtml(shortBrand)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--navy:${escapeHtml(primary)};--gold:${escapeHtml(accent)};--paper:#faf9f6;--surface:#ffffff;--ink:#111827;--muted:#525d70;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.7;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}.wrap{width:min(1060px,92%);margin:auto}.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:9px;font-weight:600;font-size:14px;background:var(--navy);color:#fff}${GRANSHI_HEADER_CSS}.page-hero{background:var(--surface);border-bottom:1px solid var(--line);padding:42px 0 32px}.page-hero h1{margin:0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.15;letter-spacing:-0.02em;color:var(--ink);text-wrap:balance;max-width:24ch}.page-hero p{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:16px}article{padding:36px 0 56px}article.wrap{max-width:min(800px,92%)}.blk-h{margin:30px 0 12px;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;line-height:1.25;color:var(--ink)}.blk-p{line-height:1.78;color:#27303f;margin:0 0 16px;font-size:16px}.blk-img{margin:24px 0}.blk-img img{max-width:100%;border-radius:12px;border:1px solid var(--line)}.blk-img figcaption{font-size:13px;color:var(--muted);margin-top:8px}.blk-quote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 4px;margin:26px 0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:1.12rem;color:var(--ink)}.blk-quote p{margin:0}.blk-quote cite{display:block;margin-top:8px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-style:normal;color:var(--muted)}.blk-hr{border:0;border-top:1px solid var(--line);margin:32px 0}.blk-cols{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:18px;margin:22px 0}.blk-col{background:var(--surface);padding:18px;border-radius:12px;border:1px solid var(--line)}.blk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:22px 0}.blk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}.blk-card h3{margin:6px 0 8px;font-size:16px}.blk-card p{margin:0 0 10px;color:var(--muted);font-size:14px}.blk-card a{font-size:13px;font-weight:600;color:var(--navy)}.blk-hero{min-height:260px;background-size:cover;background-position:center;color:#fff;border-radius:16px;position:relative;margin:12px 0 28px;overflow:hidden}.blk-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0f172ae6,#0f172a70)}.blk-hero-inner{position:relative;padding:38px}.blk-video{position:relative;padding-bottom:56.25%;height:0;margin:22px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.blk-video iframe,.blk-video video{position:absolute;inset:0;width:100%;height:100%}footer.site-foot{background:var(--navy);color:#cbd5e1;padding:32px 0 28px;font-size:13.5px}.legal-footer-policies{margin:16px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;text-align:left}.legal-footer-policies summary{cursor:pointer;color:#f5e4ba;font-weight:600;font-size:13px}.legal-footer-policies nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}.legal-footer-policies a{color:#cbd5e1;font-size:12.5px}.legal-footer-policies a:hover{color:#fff}@media(max-width:700px){.blk-cols{grid-template-columns:1fr}.page-hero{padding:30px 0 24px}}</style></head><body>${granshiHeader(lang, settings, seo?.pathname || "")}${bodyHtml}<footer class="site-foot"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${escapeHtml(settings.footer_text || "© Granshi — Gopal Prasad Koirala")}</span></div><details class="legal-footer-policies"><summary>${lang === "ne" ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary><nav aria-label="About and website policies"><a href="/legal/about${qs}">${lang === "ne" ? "हाम्रोबारे" : "About"}</a><a href="/legal/contact${qs}">${lang === "ne" ? "सम्पर्क" : "Contact"}</a><a href="/legal/privacy${qs}">${lang === "ne" ? "गोपनीयता नीति" : "Privacy Policy"}</a><a href="/legal/terms${qs}">${lang === "ne" ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a><a href="/legal/disclaimer${qs}">${lang === "ne" ? "अस्वीकरण" : "Disclaimer"}</a><a href="/legal/cookies${qs}">${lang === "ne" ? "कुकी नीति" : "Cookie Policy"}</a><a href="/legal/copyright${qs}">${lang === "ne" ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a></nav></details><div style="margin:14px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;font-size:12px;line-height:1.65;color:#94a3b8">${noteHtml}</div></div></footer></body></html>`;
 }
 
 async function sendEmail(env, { to, subject, html, replyTo, attachments = [], from = "info@gopalkoirala.com.np" }) {
@@ -2830,9 +2988,34 @@ export default {
   },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
+    const isPublicHtmlMethod = req.method === "GET" || req.method === "HEAD";
+    const isExcludedFromCanonical =
+      u.pathname.startsWith("/api/") ||
+      u.pathname.startsWith("/admin") ||
+      u.pathname.startsWith("/_preview/") ||
+      u.pathname.startsWith("/_p/") ||
+      u.pathname.startsWith("/media/") ||
+      u.pathname === "/sitemap.xml" ||
+      u.pathname === "/robots.txt";
+    // Consolidate /index.html -> / and redundant ?lang=en -> clean URL (301) for public GET/HEAD pages.
+    if (isPublicHtmlMethod && !isExcludedFromCanonical) {
+      let needsRedirect = false;
+      const target = new URL(u.toString());
+      if (target.pathname === "/index.html") {
+        target.pathname = "/";
+        needsRedirect = true;
+      }
+      if (target.searchParams.get("lang") === "en") {
+        target.searchParams.delete("lang");
+        needsRedirect = true;
+      }
+      if (needsRedirect) {
+        return Response.redirect(target.toString(), 301);
+      }
+    }
     // Public SEO routes: generate from currently published database content.
     if (u.pathname === "/sitemap.xml") {
-      const origin = u.origin;
+      const origin = seoOrigin(u);
       const xmlEscape = (value) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
       const urls = new Map();
       const addUrl = (path, updatedAt = "") => {
@@ -2857,21 +3040,22 @@ export default {
       });
     }
     if (u.pathname === "/robots.txt") {
-      return new Response("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /_preview/\nSitemap: " + u.origin + "/sitemap.xml\n", {
+      return new Response("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /_preview/\nSitemap: " + seoOrigin(u) + "/sitemap.xml\n", {
         headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300" }
       });
     }
     if (u.pathname === "/sitemap") {
       const settings = await getSettings(env);
       const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
+      const qs = lang === "ne" ? "?lang=ne" : "";
       const depts = await safeAll(env, "SELECT id,slug,name_en,name_ne FROM departments WHERE visible=1 ORDER BY sort_order LIMIT 200");
       const pgs = await safeAll(env, "SELECT slug,title_en,title_ne,updated_at FROM pages WHERE published=1 ORDER BY updated_at DESC LIMIT 500");
       const title = lang === "ne" ? "वेबसाइट निर्देशिका (Sitemap)" : "Site Directory";
-      const deptLinks = depts.map(d => `<li><a href="/${escapeHtml(d.slug||d.id)}?lang=${lang}">${escapeHtml(lang==="ne"&&d.name_ne?d.name_ne:d.name_en)}</a></li>`).join("");
-      const pageLinks = pgs.map(p => `<li><a href="/${escapeHtml(p.slug)}?lang=${lang}">${escapeHtml(lang==="ne"&&p.title_ne?p.title_ne:p.title_en)}</a> <small style="color:#64748b">${escapeHtml(String(p.updated_at||"").slice(0,10))}</small></li>`).join("");
-      const legalLinks = ["about","contact","privacy","terms","disclaimer","cookies","copyright"].map(s => `<li><a href="/legal/${s}?lang=${lang}">${escapeHtml(s[0].toUpperCase()+s.slice(1))}</a></li>`).join("");
+      const deptLinks = depts.map(d => `<li><a href="/${escapeHtml(d.slug||d.id)}${qs}">${escapeHtml(lang==="ne"&&d.name_ne?d.name_ne:d.name_en)}</a></li>`).join("");
+      const pageLinks = pgs.map(p => `<li><a href="/${escapeHtml(p.slug)}${qs}">${escapeHtml(lang==="ne"&&p.title_ne?p.title_ne:p.title_en)}</a> <small style="color:#64748b">${escapeHtml(String(p.updated_at||"").slice(0,10))}</small></li>`).join("");
+      const legalLinks = ["about","contact","privacy","terms","disclaimer","cookies","copyright"].map(s => `<li><a href="/legal/${s}${qs}">${escapeHtml(s[0].toUpperCase()+s.slice(1))}</a></li>`).join("");
       const bodyHtml = `<section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${lang==="ne"?"वेबसाइटमा प्रकाशित विभाग, लेख, उपकरण तथा नीति पृष्ठहरूको पूर्ण सूची। (Search Engine का लागि XML संस्करण /sitemap.xml मा उपलब्ध छ।)":"Complete directory of published departments, articles, tools, and policy pages. (Machine-readable XML for search engines lives at /sitemap.xml.)"}</p></div></section><article class="wrap"><div class="blk-cols"><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"विभागहरू":"Departments"}</h2><ul style="line-height:2">${deptLinks||"<li>—</li>"}</ul><h2 class="blk-h">${lang==="ne"?"जानकारी तथा नीतिहरू":"Information & Policies"}</h2><ul style="line-height:2">${legalLinks}</ul></div><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"प्रकाशित पेज तथा उपकरणहरू":"Published Pages & Tools"}</h2><ul style="line-height:2">${pageLinks||"<li>—</li>"}</ul></div></div></article>`;
-      return new Response(pageChrome(title, "Site directory and published links", bodyHtml, settings, lang), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=120" } });
+      return new Response(pageChrome(title, "Site directory and published links", bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/sitemap", hasNepaliVariant: true }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=120" } });
     }
     if (u.pathname.startsWith("/api/")) {
       try {
@@ -2921,7 +3105,10 @@ export default {
           if (!who)
             return new Response("Login required for preview", { status: 401 });
         }
-        return await renderAnyPage(page, env, u);
+        const previewRes = await renderAnyPage(page, env, u);
+        const ph = new Headers(previewRes.headers);
+        ph.set("x-robots-tag", "noindex, nofollow");
+        return new Response(previewRes.body, { status: previewRes.status, headers: ph });
       } catch (e) {
         return new Response("Preview error: " + String(e), { status: 500 });
       }
@@ -2986,7 +3173,7 @@ export default {
         const kicker = lang === 'ne' ? 'जानकारी तथा नीति' : 'Information &amp; Policy';
         const contactFormHtml = slug === 'contact' ? `<div style="margin-top:28px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:22px"><h2 style="margin:0 0 6px;font-family:Fraunces,Georgia,serif;font-size:1.35rem">${lang==='ne'?'सीधा सन्देश पठाउनुहोस्':'Send a Direct Message'}</h2><p style="margin:0 0 16px;color:#525d70;font-size:14px">${lang==='ne'?'प्रश्न, सुझाव वा सहकार्यको लागि तलको फारम भर्नुहोस्।':'Fill out the form below for inquiries, feedback, or corrections.'}</p><form id="legalContactForm"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${lang==='ne'?'तपाईंको नाम *':'Your name *'}</label><input name="name" required maxlength="120" style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></div><div><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${lang==='ne'?'इमेल *':'Your email *'}</label><input name="email" type="email" required maxlength="180" style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></div></div><div><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${lang==='ne'?'विषय':'Subject'}</label><input name="subject" maxlength="200" style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></div><div><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${lang==='ne'?'सन्देश *':'Message *'}</label><textarea name="body" required maxlength="5000" rows="4" style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></textarea></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap"><button type="submit" class="btn">${lang==='ne'?'सन्देश पठाउनुहोस्':'Send Message'}</button><span id="lcStatus" style="font-size:13px;font-weight:600"></span></div></form></div><script>(function(){var f=document.getElementById('legalContactForm'),st=document.getElementById('lcStatus');if(!f)return;f.addEventListener('submit',function(e){e.preventDefault();var fd=new FormData(f),btn=f.querySelector('button[type=submit]');btn.disabled=true;st.style.color='#525d70';st.textContent='${lang==='ne'?'पठाइँदैछ…':'Sending…'}';fetch('/api/contact',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:fd.get('name'),email:fd.get('email'),subject:fd.get('subject'),body:fd.get('body')})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(x){if(!x.ok)throw new Error(x.d.error||'Failed');st.style.color='#166534';st.textContent='${lang==='ne'?'सन्देश पठाइयो। धन्यवाद!':'Message sent. Thank you!'}';f.reset()}).catch(function(err){st.style.color='#b91c1c';st.textContent=err.message||'Error'}).finally(function(){btn.disabled=false})})})();</script>` : '';
         const bodyHtml = '<section class="page-hero"><div class="wrap"><span style="display:block;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--gold);margin-bottom:8px">' + kicker + '</span><h1>' + escapeHtml(title) + '</h1></div></section><article class="wrap">' + content.split(/\n+/).map(x => '<p class="blk-p">' + escapeHtml(x) + '</p>').join('') + contactFormHtml + '</article>';
-        return new Response(pageChrome(title, content.slice(0, 155), bodyHtml, settings, lang), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+        return new Response(pageChrome(title, content.slice(0, 155), bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/legal/" + slug, hasNepaliVariant: true }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
       }
     }
     // Legacy /dept/:slug URL -> 301 redirect to clean /:slug
@@ -2994,7 +3181,7 @@ export default {
       const slug = u.pathname.slice(6).replace(/\/$/, "");
       if (slug) {
         try {
-          const dept = await findVisibleDepartment(env, slug);
+          const dept = await findVisibleDepartment(env, slug) || (LEGACY_DEPT_REDIRECTS[slug.toLowerCase()] ? await findVisibleDepartment(env, LEGACY_DEPT_REDIRECTS[slug.toLowerCase()]) : null);
           if (dept) {
             const target = `/${encodeURIComponent(dept.slug || dept.id)}${u.search}`;
             return Response.redirect(new URL(target, u.origin).toString(), 301);
@@ -3023,16 +3210,54 @@ export default {
             const dept = await findVisibleDepartment(env, slug);
             if (dept) return await renderDepartmentPage(dept, env, u);
           } catch (_) {}
+          // Verified legacy slug redirects: only 301 when the destination is a real published target.
+          const legacyTarget = LEGACY_SLUG_REDIRECTS[slug.toLowerCase()];
+          if (legacyTarget && (req.method === "GET" || req.method === "HEAD")) {
+            const qs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
+            if (legacyTarget === "/") {
+              return Response.redirect(new URL("/" + qs, u.origin).toString(), 301);
+            }
+            const targetSlug = legacyTarget.replace(/^\//, "");
+            try {
+              const targetPage = await env.DB.prepare("SELECT slug FROM pages WHERE slug=? AND published=1").bind(targetSlug).first();
+              if (targetPage) {
+                return Response.redirect(new URL("/" + encodeURIComponent(targetPage.slug) + qs, u.origin).toString(), 301);
+              }
+            } catch (_) {}
+          }
         }
       }
     }
     const assetRes = await env.ASSETS.fetch(req);
+    if (u.pathname === "/" && assetRes.ok && (assetRes.headers.get("content-type") || "").includes("text/html")) {
+      const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
+      const settings = await getSettings(env);
+      const shortBrand = String(settings.brand_name || "Granshi").split("—")[0].trim() || "Granshi";
+      const homeTitle = settings.brand_name || `${shortBrand} — Digital Tools & Guides`;
+      const homeDesc = lang === "ne"
+        ? (settings.about_ne || "गोपाल प्रसाद कोइरालाद्वारा तयार गरिएका उपयोगी डिजिटल उपकरण र गाइडहरू।")
+        : (settings.about_en || "Practical digital tools, clear guides and everyday resources by Gopal Koirala.");
+      let html = await assetRes.text();
+      html = html.replace(/<html\s+lang=["'][^"']*["']/i, `<html lang="${lang}"`);
+      const homeTags = buildSeoHeadTags({
+        origin: seoOrigin(u),
+        pathname: "/",
+        lang,
+        hasNepaliVariant: true,
+        title: homeTitle,
+        desc: homeDesc,
+      });
+      html = injectSeoHead(html, homeTags);
+      const hh = new Headers(assetRes.headers);
+      hh.delete("content-length");
+      return new Response(html, { status: assetRes.status, headers: hh });
+    }
     if (assetRes.status === 404 && !u.pathname.split("/").pop()?.includes(".")) {
       const settings = await getSettings(env);
       const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
       const title = lang === "ne" ? "पेज भेटिएन (404)" : "Page Not Found (404)";
       const body404 = `<section class="page-hero"><div class="wrap"><h1>404</h1><p>${lang === "ne" ? "माफ गर्नुहोला, तपाईंले खोज्नुभएको पृष्ठ भेटिएन वा प्रकाशित गरिएको छैन।" : "Sorry, the page you requested could not be found or is not published."}</p><p style="margin-top:18px"><a class="btn" href="/${lang === "ne" ? "?lang=ne" : ""}">${lang === "ne" ? "गृहपृष्ठमा फर्कनुहोस्" : "Back to Home"}</a></p></div></section>`;
-      return new Response(pageChrome(title, "", body404, settings, lang), {
+      return new Response(pageChrome(title, "", body404, settings, lang, { noindex: true }), {
         status: 404,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
@@ -3121,7 +3346,12 @@ async function renderDepartmentPage(dept, env, u) {
   }).join("");
   const countVal = (pages.results || []).length;
   const body = `<section class="page-hero" style="padding:20px 0 16px"><div class="wrap" style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap"><h1 style="font-size:clamp(1.35rem,3vw,1.85rem);margin:0">${escapeHtml(title)}</h1><span class="dt-count">${countVal}</span></div></section><section class="wrap" style="padding:18px 0 42px"><div class="dt-grid">${list || `<div class="dt-empty"><p>${lang === "ne" ? "यस विभागमा अहिले सामग्री छैन।" : "No items in this department yet."}</p><a class="btn" href="/${lang === "ne" ? "?lang=ne" : ""}">${lang === "ne" ? "गृहपृष्ठमा जानुहोस्" : "Back to Home"}</a></div>`}</div><style>.dt-count{font-size:13px;font-weight:700;color:#525d70;font-variant-numeric:tabular-nums}.dt-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.dt-tile{display:flex;flex-direction:column;background:#fff;border:1px solid #e5e3dc;border-radius:10px;overflow:hidden;transition:transform .16s,border-color .16s}.dt-tile:hover{transform:translateY(-2px);border-color:#cfccc3}.dt-media{width:100%;aspect-ratio:16/10;background:#0f172a;overflow:hidden;display:grid;place-items:center}.dt-media img{width:100%;height:100%;object-fit:cover;display:block}.dt-fb{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(145deg,#182438,#0f172a);color:#f2d99e;font-family:"Fraunces",Georgia,serif;font-size:20px;font-weight:700}.dt-name{padding:8px 8px 9px;font-size:12.5px;font-weight:600;line-height:1.3;text-align:center;color:#111827;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}.dt-empty{grid-column:1/-1;background:#fff;border:1px solid #e5e3dc;border-radius:10px;padding:24px 18px;text-align:center}.dt-empty p{margin:0 0 14px;color:#525d70;font-size:14px}@media(max-width:1024px){.dt-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}}@media(max-width:820px){.dt-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}@media(max-width:640px){.dt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dt-tile{border-radius:9px}.dt-name{padding:6px 5px 7px;font-size:11.5px;line-height:1.25;min-height:34px}.dt-fb{font-size:17px}}</style></section>`;
-  return new Response(pageChrome(title, dept.description_en || "", body, settings, lang), {
+  return new Response(pageChrome(title, lang === "ne" && dept.description_ne ? dept.description_ne : (dept.description_en || ""), body, settings, lang, {
+    origin: seoOrigin(u),
+    pathname: "/" + encodeURIComponent(dept.slug || dept.id),
+    hasNepaliVariant: true,
+    image: dept.image || "",
+  }), {
     headers: { "content-type": "text/html; charset=utf-8" },
   });
 }
@@ -3177,6 +3407,21 @@ async function renderAnyPage(page, env, u) {
       if (/<\/body>/i.test(html)) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => injected + "\n</body>");
       else html += injected;
     }
+    html = sanitizeZipToolInternalLinks(html, page.slug);
+    const hasNe = Boolean(
+      (page.title_ne && String(page.title_ne).trim() && String(page.title_ne).trim() !== String(page.title_en || "").trim()) ||
+      /data-lang=["']ne["']|lang\s*===?\s*["']ne["']/i.test(html)
+    );
+    const seoTags = buildSeoHeadTags({
+      origin: seoOrigin(u),
+      pathname: "/" + encodeURIComponent(page.slug),
+      lang,
+      hasNepaliVariant: hasNe,
+      title,
+      desc,
+      image: page.thumbnail_image || "",
+    });
+    html = injectSeoHead(html, seoTags);
     return new Response(html, {
       headers: {
         "content-type": "text/html; charset=utf-8",
@@ -3190,7 +3435,7 @@ async function renderAnyPage(page, env, u) {
     let parsedTarget = null;
     try { parsedTarget = new URL(targetUrl); } catch {}
     if (!parsedTarget || !["http:", "https:"].includes(parsedTarget.protocol)) {
-      return new Response(pageChrome(title, desc, `<article class="wrap"><p class="blk-p">${lang === "ne" ? "यो लिंक उपलब्ध छैन।" : "This link is unavailable."}</p></article>`, settings, lang), {
+      return new Response(pageChrome(title, desc, `<article class="wrap"><p class="blk-p">${lang === "ne" ? "यो लिंक उपलब्ध छैन।" : "This link is unavailable."}</p></article>`, settings, lang, { noindex: true }), {
         status: 400,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
@@ -3236,7 +3481,13 @@ async function renderAnyPage(page, env, u) {
         ? `<script>(function(){var b=document.getElementById("glkCopyBtn");if(!b)return;b.addEventListener("click",function(){var u=${JSON.stringify(safeUrl).replace(/</g, "\\u003c")};var done=function(){var old=b.textContent;b.textContent=${JSON.stringify(lang === "ne" ? "कपी भयो ✓" : "Copied ✓")};setTimeout(function(){b.textContent=old;},1800);};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done).catch(done);}else{var i=document.createElement("input");i.value=u;document.body.appendChild(i);i.select();try{document.execCommand("copy");}catch(_){}i.remove();done();}});})();</script>`
         : "";
       const body = `<section class="page-hero" style="padding:26px 0 22px"><div class="wrap"><span style="display:block;font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--gold);margin-bottom:6px">${escapeHtml(badgeLabel)} · ${escapeHtml(host)}</span><h1 style="font-size:clamp(1.45rem,3vw,2.1rem);margin:0">${escapeHtml(title)}</h1>${desc ? `<p style="margin-top:8px;font-size:14.5px">${escapeHtml(desc)}</p>` : ""}<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn" href="${escapeHtml(safeUrl)}" ${linkAttrs}>${btnLabel}</a>${copyBtn}</div>${helperNote ? `<p style="margin-top:10px;font-size:12.5px;color:var(--muted);max-width:56ch">${escapeHtml(helperNote)}</p>` : ""}</div></section><article class="wrap" style="padding:22px 0 36px">${safeThumb}${summaryText ? `<p class="blk-p">${escapeHtml(summaryText)}</p>` : ""}</article>${copyScript}${widget}`;
-      return new Response(pageChrome(title, desc, body, settings, lang), {
+      const hasNeLink = pageHasNepaliContent(page);
+      return new Response(pageChrome(title, desc, body, settings, lang, {
+        origin: seoOrigin(u),
+        pathname: "/" + encodeURIComponent(page.slug),
+        hasNepaliVariant: hasNeLink,
+        image: page.thumbnail_image || "",
+      }), {
         headers: {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "public, max-age=60",
@@ -3251,7 +3502,17 @@ async function renderAnyPage(page, env, u) {
       ? `यदि तलको स्क्रिन लोड भएन भने <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0f172a;font-weight:700;text-decoration:underline">${escapeHtml(host)} मा सिधै खोल्नुहोस् ↗</a>`
       : `If the screen below stays blank, <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0f172a;font-weight:700;text-decoration:underline">open directly on ${escapeHtml(host)} ↗</a>`;
     const noteFooter = granshiContentNoteFooterHtml(settings, lang);
-    const embedHtml = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc || "")}"><style>*{box-sizing:border-box}html,body{margin:0;padding:0;background:#faf9f6;color:#111827;font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}.glk-bar{position:sticky;top:0;z-index:20;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#0f172a;color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}.glk-btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border-radius:7px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0}.glk-btn:hover{background:rgba(255,255,255,.2)}.glk-title{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.glk-frame{display:block;width:100%;height:calc(100vh - 44px);min-height:500px;border:0;background:#fff}.glk-fallback{padding:8px 12px;text-align:center;font-size:12px;color:#525d70;background:#f1efe9;border-top:1px solid #e5e3dc}</style></head><body><header class="glk-bar"><a class="glk-btn" href="${backHref}" aria-label="Back">←</a><div class="glk-title">${escapeHtml(title)}</div><a class="glk-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${openLabel}</a></header><iframe class="glk-frame" src="${escapeHtml(safeUrl)}" title="${escapeHtml(title)}" allow="fullscreen; autoplay; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"></iframe><div class="glk-fallback">${fallbackNote}</div>${commentsOn ? widget : ""}${noteFooter}</body></html>`;
+    const hasNeEmbed = pageHasNepaliContent(page);
+    const embedSeoTags = buildSeoHeadTags({
+      origin: seoOrigin(u),
+      pathname: "/" + encodeURIComponent(page.slug),
+      lang,
+      hasNepaliVariant: hasNeEmbed,
+      title,
+      desc,
+      image: page.thumbnail_image || "",
+    });
+    const embedHtml = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc || "")}">${embedSeoTags}<style>*{box-sizing:border-box}html,body{margin:0;padding:0;background:#faf9f6;color:#111827;font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}.glk-bar{position:sticky;top:0;z-index:20;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#0f172a;color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}.glk-btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border-radius:7px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0}.glk-btn:hover{background:rgba(255,255,255,.2)}.glk-title{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.glk-frame{display:block;width:100%;height:calc(100vh - 44px);min-height:500px;border:0;background:#fff}.glk-fallback{padding:8px 12px;text-align:center;font-size:12px;color:#525d70;background:#f1efe9;border-top:1px solid #e5e3dc}</style></head><body><header class="glk-bar"><a class="glk-btn" href="${backHref}" aria-label="Back">←</a><div class="glk-title">${escapeHtml(title)}</div><a class="glk-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${openLabel}</a></header><iframe class="glk-frame" src="${escapeHtml(safeUrl)}" title="${escapeHtml(title)}" allow="fullscreen; autoplay; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"></iframe><div class="glk-fallback">${fallbackNote}</div>${commentsOn ? widget : ""}${noteFooter}</body></html>`;
     return new Response(embedHtml, {
       headers: {
         "content-type": "text/html; charset=utf-8",
@@ -3259,8 +3520,14 @@ async function renderAnyPage(page, env, u) {
       },
     });
   }
+  const hasNeBlocks = pageHasNepaliContent(page);
   const body = `<section class="page-hero"><div class="wrap"><h1>${escapeHtml( title )}</h1>${ desc ? `<p>${escapeHtml(desc)}</p>` : "" }</div></section><article class="wrap">${renderBlocks( page.content, lang )}</article>${widget}`;
-  return new Response(pageChrome(title, desc, body, settings, lang), {
+  return new Response(pageChrome(title, desc, body, settings, lang, {
+    origin: seoOrigin(u),
+    pathname: "/" + encodeURIComponent(page.slug),
+    hasNepaliVariant: hasNeBlocks,
+    image: page.thumbnail_image || "",
+  }), {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=60",
