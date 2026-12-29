@@ -126,9 +126,26 @@ async function ensureHubTables(env) {
     last_health_ms INTEGER,
     last_health_error TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
+    description_en TEXT NOT NULL DEFAULT '',
+    description_ne TEXT NOT NULL DEFAULT '',
+    icon_url TEXT NOT NULL DEFAULT '',
+    show_in_public INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    download_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`).run();
+  // Safe incremental column upgrades for existing Cloudflare D1 databases
+  for (const colDef of [
+    "description_en TEXT NOT NULL DEFAULT ''",
+    "description_ne TEXT NOT NULL DEFAULT ''",
+    "icon_url TEXT NOT NULL DEFAULT ''",
+    "show_in_public INTEGER NOT NULL DEFAULT 1",
+    "sort_order INTEGER NOT NULL DEFAULT 0",
+    "download_count INTEGER NOT NULL DEFAULT 0",
+  ]) {
+    try { await env.DB.prepare(`ALTER TABLE connected_apps ADD COLUMN ${colDef}`).run(); } catch {}
+  }
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS hub_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     app_id TEXT NOT NULL,
@@ -242,17 +259,25 @@ async function logHubAudit(env, adminEmail, appId, action, summary) {
 }
 
 function publicAppConfigRow(row) {
+  const safeApk = sanitizePublicAppConfigUrl(row.apk_url);
   return {
     ok: true,
     app_id: row.app_id,
     name: row.name,
     app_type: row.app_type,
+    description_en: row.description_en || "",
+    description_ne: row.description_ne || "",
+    icon_url: sanitizePublicAppConfigUrl(row.icon_url),
     page_url: row.page_slug ? "/" + encodeURIComponent(row.page_slug) : "",
+    open_url: sanitizePublicAppConfigUrl(row.base_url || (row.page_slug ? "/" + encodeURIComponent(row.page_slug) : "")),
     enabled: Boolean(row.enabled),
+    show_in_public: row.show_in_public === undefined ? true : Boolean(row.show_in_public),
     status: row.maintenance_mode ? "maintenance" : (row.status || "live"),
     latest_version: row.latest_version || "",
     min_version: row.min_version || "",
-    apk_url: sanitizePublicAppConfigUrl(row.apk_url),
+    apk_url: safeApk,
+    public_download_url: safeApk ? "/download/" + encodeURIComponent(row.app_id) : "",
+    download_count: Number(row.download_count || 0),
     notice_en: row.notice_en || "",
     notice_ne: row.notice_ne || "",
     notice_level: HUB_NOTICE_LEVELS.has(row.notice_level) ? row.notice_level : "info",
@@ -265,6 +290,7 @@ function publicAppConfigRow(row) {
 }
 
 function adminAppRow(row, unreadMap = {}) {
+  const safeApk = sanitizePublicAppConfigUrl(row.apk_url);
   return {
     id: row.id,
     app_id: row.app_id,
@@ -279,6 +305,13 @@ function adminAppRow(row, unreadMap = {}) {
     latest_version: row.latest_version || "",
     min_version: row.min_version || "",
     apk_url: row.apk_url || "",
+    public_download_url: safeApk ? "/download/" + encodeURIComponent(row.app_id) : "",
+    download_count: Number(row.download_count || 0),
+    description_en: row.description_en || "",
+    description_ne: row.description_ne || "",
+    icon_url: row.icon_url || "",
+    show_in_public: row.show_in_public === undefined ? true : Boolean(row.show_in_public),
+    sort_order: Number(row.sort_order || 0),
     notice_en: row.notice_en || "",
     notice_ne: row.notice_ne || "",
     notice_level: row.notice_level || "info",
@@ -1600,6 +1633,23 @@ async function api(req, env, ctx = null) {
     return json(publicAppConfigRow(row), 200, corsHeaders);
   }
 
+  // Public read-only Granshi Apps directory list (zero secrets)
+  if (p === "/api/public/apps" && (method === "GET" || method === "OPTIONS")) {
+    const corsHeaders = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": "content-type",
+      "cache-control": "public, max-age=60",
+    };
+    if (method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+    await ensureHubTables(env);
+    const rows = await safeAll(
+      env,
+      "SELECT * FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1 ORDER BY COALESCE(sort_order,0) ASC, name ASC"
+    );
+    return json({ ok: true, apps: rows.map(publicAppConfigRow) }, 200, corsHeaders);
+  }
+
   // Server-to-server Hub Bridge endpoints (authenticated via per-app X-App-Id + X-Hub-Key SHA-256 hash)
   if (p === "/api/hub/events" && method === "POST") {
     const v = await verifyHubBridgeAuth(req, env);
@@ -2315,6 +2365,12 @@ async function api(req, env, ctx = null) {
     const adminApiUrl = String(x.admin_api_url || "").trim().slice(0, 300);
     const notes = String(x.notes || "").trim().slice(0, 600);
     const enabled = x.enabled === false || x.enabled === 0 ? 0 : 1;
+    const descriptionEn = String(x.description_en ?? "").trim().slice(0, 600);
+    const descriptionNe = String(x.description_ne ?? "").trim().slice(0, 600);
+    const iconUrl = String(x.icon_url ?? "").trim().slice(0, 400);
+    const showInPublic = x.show_in_public === false || x.show_in_public === 0 || x.show_in_public === "0" ? 0 : 1;
+    const sortOrder = Number.isFinite(Number(x.sort_order)) ? Math.round(Number(x.sort_order)) : 0;
+    if (iconUrl && !sanitizePublicAppConfigUrl(iconUrl)) return json({ error: "Icon URL must be a valid https://, http://, or /path URL." }, 400);
     if (!isSafeExternalHttpsUrl(baseUrl, true)) return json({ error: "Base URL must be a valid public https:// URL." }, 400);
     if (!isSafeExternalHttpsUrl(healthUrl, true)) return json({ error: "Health URL must be a valid public https:// URL." }, 400);
     if (!isSafeExternalHttpsUrl(adminApiUrl, true)) return json({ error: "Admin Bridge URL must be a valid public https:// URL." }, 400);
@@ -2322,8 +2378,24 @@ async function api(req, env, ctx = null) {
     const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
     if (existing) {
       await env.DB.prepare(
-        "UPDATE connected_apps SET name=?, app_type=?, page_slug=?, base_url=?, health_url=?, admin_api_url=?, notes=?, enabled=?, updated_at=? WHERE app_id=?"
-      ).bind(name, existing.is_builtin ? "website" : appType, pageSlug, baseUrl, healthUrl, adminApiUrl, notes, existing.is_builtin ? 1 : enabled, now, appId).run();
+        "UPDATE connected_apps SET name=?, app_type=?, page_slug=?, base_url=?, health_url=?, admin_api_url=?, notes=?, description_en=?, description_ne=?, icon_url=?, show_in_public=?, sort_order=?, enabled=?, updated_at=? WHERE app_id=?"
+      ).bind(
+        name,
+        existing.is_builtin ? "website" : appType,
+        pageSlug,
+        baseUrl,
+        healthUrl,
+        adminApiUrl,
+        notes,
+        x.description_en !== undefined ? descriptionEn : (existing.description_en || ""),
+        x.description_ne !== undefined ? descriptionNe : (existing.description_ne || ""),
+        x.icon_url !== undefined ? iconUrl : (existing.icon_url || ""),
+        x.show_in_public !== undefined ? showInPublic : (existing.show_in_public === undefined ? 1 : Number(existing.show_in_public)),
+        x.sort_order !== undefined ? sortOrder : Number(existing.sort_order || 0),
+        existing.is_builtin ? 1 : enabled,
+        now,
+        appId
+      ).run();
       await logHubAudit(env, who, appId, "update_app", `Updated app profile: ${name}`);
       const updated = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
       return json({ ok: true, created: false, app: adminAppRow(updated) });
@@ -2331,8 +2403,8 @@ async function api(req, env, ctx = null) {
     const { secret, prefix } = generateHubSecret();
     const secretHash = await sha256HexStr(secret);
     await env.DB.prepare(
-      "INSERT INTO connected_apps(app_id,name,app_type,page_slug,base_url,health_url,admin_api_url,secret_prefix,secret_hash,enabled,is_builtin,status,notes,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,'pending',?,?,?)"
-    ).bind(appId, name, appType, pageSlug, baseUrl, healthUrl, adminApiUrl, prefix, secretHash, enabled, notes, now, now).run();
+      "INSERT INTO connected_apps(app_id,name,app_type,page_slug,base_url,health_url,admin_api_url,secret_prefix,secret_hash,enabled,is_builtin,status,notes,description_en,description_ne,icon_url,show_in_public,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,'pending',?,?,?,?,?,?,?,?)"
+    ).bind(appId, name, appType, pageSlug, baseUrl, healthUrl, adminApiUrl, prefix, secretHash, enabled, notes, descriptionEn, descriptionNe, iconUrl, showInPublic, sortOrder, now, now).run();
     await logHubAudit(env, who, appId, "create_app", `Connected new app: ${name} (${appType})`);
     const created = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
     return json({ ok: true, created: true, app: adminAppRow(created), secret_once: secret });
@@ -2385,12 +2457,24 @@ async function api(req, env, ctx = null) {
         return json({ error: "Invalid JSON syntax in custom config." }, 400);
       }
     }
+    const descriptionEn = String(x.description_en ?? existing.description_en ?? "").trim().slice(0, 600);
+    const descriptionNe = String(x.description_ne ?? existing.description_ne ?? "").trim().slice(0, 600);
+    const iconUrl = String(x.icon_url ?? existing.icon_url ?? "").trim().slice(0, 400);
+    if (iconUrl && !sanitizePublicAppConfigUrl(iconUrl)) {
+      return json({ error: "Icon URL must be a valid https://, http://, or /path URL." }, 400);
+    }
+    const showInPublic = x.show_in_public !== undefined
+      ? (x.show_in_public === true || x.show_in_public === 1 || x.show_in_public === "1" ? 1 : 0)
+      : (existing.show_in_public === undefined ? 1 : Number(existing.show_in_public));
+    const sortOrder = x.sort_order !== undefined && Number.isFinite(Number(x.sort_order))
+      ? Math.round(Number(x.sort_order))
+      : Number(existing.sort_order || 0);
     const nextStatus = maintenanceMode ? "maintenance" : (existing.status === "maintenance" ? "live" : existing.status);
     const now = new Date().toISOString();
     await env.DB.prepare(
-      "UPDATE connected_apps SET latest_version=?, min_version=?, apk_url=?, notice_en=?, notice_ne=?, notice_level=?, maintenance_mode=?, maintenance_msg_en=?, maintenance_msg_ne=?, config_json=?, status=?, updated_at=? WHERE app_id=?"
-    ).bind(latestVersion, minVersion, apkUrl, noticeEn, noticeNe, noticeLevel, maintenanceMode, maintenanceMsgEn, maintenanceMsgNe, configJsonStr, nextStatus, now, appId).run();
-    await logHubAudit(env, who, appId, "update_config", `Updated remote config (v${latestVersion || "—"}, maintenance=${maintenanceMode ? "ON" : "OFF"})`);
+      "UPDATE connected_apps SET latest_version=?, min_version=?, apk_url=?, description_en=?, description_ne=?, icon_url=?, show_in_public=?, sort_order=?, notice_en=?, notice_ne=?, notice_level=?, maintenance_mode=?, maintenance_msg_en=?, maintenance_msg_ne=?, config_json=?, status=?, updated_at=? WHERE app_id=?"
+    ).bind(latestVersion, minVersion, apkUrl, descriptionEn, descriptionNe, iconUrl, showInPublic, sortOrder, noticeEn, noticeNe, noticeLevel, maintenanceMode, maintenanceMsgEn, maintenanceMsgNe, configJsonStr, nextStatus, now, appId).run();
+    await logHubAudit(env, who, appId, "update_config", `Updated controls (v${latestVersion || "—"}, public=${showInPublic ? "ON" : "OFF"}, maintenance=${maintenanceMode ? "ON" : "OFF"})`);
     const updated = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
     return json({ ok: true, app: adminAppRow(updated), public_config: publicAppConfigRow(updated) });
   }
@@ -2528,6 +2612,117 @@ async function api(req, env, ctx = null) {
     await ensureHubTables(env);
     const logs = await safeAll(env, "SELECT * FROM hub_audit_logs ORDER BY created_at DESC, id DESC LIMIT 100");
     return json({ logs });
+  }
+
+  // Unified Inbox stream across all Granshi properties (contact messages + feedback + app alerts)
+  if (p === "/api/admin/inbox/all" && method === "GET") {
+    await ensureHubTables(env);
+    const filterApp = normalizeHubAppId(u.searchParams.get("app_id") || "");
+    const filterStatus = String(u.searchParams.get("status") || "").trim().toLowerCase();
+    const filterSource = String(u.searchParams.get("source") || "").trim().toLowerCase();
+    const items = [];
+
+    if (!filterSource || filterSource === "alert") {
+      const evSql = filterApp
+        ? "SELECT e.*, a.name AS app_name FROM hub_events e LEFT JOIN connected_apps a ON a.app_id=e.app_id WHERE e.app_id=? ORDER BY e.created_at DESC, e.id DESC LIMIT 100"
+        : "SELECT e.*, a.name AS app_name FROM hub_events e LEFT JOIN connected_apps a ON a.app_id=e.app_id ORDER BY e.created_at DESC, e.id DESC LIMIT 100";
+      const evRows = filterApp ? await safeAll(env, evSql, filterApp) : await safeAll(env, evSql);
+      for (const e of evRows) {
+        const isUnread = e.status === "unread";
+        if (filterStatus === "unread" && !isUnread) continue;
+        if (filterStatus === "resolved" && e.status !== "resolved") continue;
+        items.push({
+          uid: "alert:" + e.id,
+          id: e.id,
+          source: "alert",
+          app_id: e.app_id,
+          app_name: e.app_name || e.app_id,
+          title: e.title || "(no title)",
+          body: e.body || "",
+          sender_name: e.sender_name || "",
+          sender_email: e.sender_email || "",
+          severity: e.severity || "info",
+          event_type: e.event_type || "info",
+          status: e.status || "unread",
+          is_read: !isUnread,
+          reply_text: "",
+          created_at: e.created_at || "",
+        });
+      }
+    }
+
+    if ((!filterApp || filterApp === "granshi") && (!filterSource || filterSource === "contact")) {
+      const msgRows = await safeAll(
+        env,
+        "SELECT m.*, CASE WHEN r.message_id IS NULL THEN 0 ELSE 1 END AS is_read FROM messages m LEFT JOIN admin_message_reads r ON r.message_id=m.id AND r.admin_email=? WHERE (m.reply_text IS NULL OR (m.reply_text NOT LIKE ? AND m.reply_text NOT LIKE ?)) ORDER BY m.created_at DESC LIMIT 100",
+        who,
+        '{"inbound":true%',
+        '{"outbound":true%'
+      );
+      for (const m of msgRows) {
+        const isUnread = !Number(m.is_read);
+        const st = m.status === "replied" ? "resolved" : (isUnread ? "unread" : "read");
+        if (filterStatus === "unread" && !isUnread) continue;
+        if (filterStatus === "resolved" && st !== "resolved") continue;
+        items.push({
+          uid: "contact:" + m.id,
+          id: m.id,
+          source: "contact",
+          app_id: "granshi",
+          app_name: "Granshi Website",
+          title: m.subject || "(no subject)",
+          body: m.body || "",
+          sender_name: m.name || "",
+          sender_email: m.email || "",
+          severity: "info",
+          event_type: "contact",
+          status: st,
+          is_read: !isUnread,
+          reply_text: m.reply_text || "",
+          created_at: m.created_at || "",
+        });
+      }
+    }
+
+    if ((!filterApp || filterApp === "granshi") && (!filterSource || filterSource === "feedback")) {
+      const cmtRows = await safeAll(env, "SELECT * FROM comments ORDER BY created_at DESC LIMIT 100");
+      for (const c of cmtRows) {
+        const st = c.status === "resolved" ? "resolved" : "read";
+        if (filterStatus === "unread") continue;
+        if (filterStatus === "resolved" && st !== "resolved") continue;
+        items.push({
+          uid: "feedback:" + c.id,
+          id: c.id,
+          source: "feedback",
+          app_id: "granshi",
+          app_name: "Granshi Website",
+          title: c.page_slug ? "/" + c.page_slug : "Page feedback",
+          body: c.body || "",
+          sender_name: c.name || "Visitor",
+          sender_email: c.email || "",
+          severity: "info",
+          event_type: "feedback",
+          status: st,
+          is_read: true,
+          reply_text: "",
+          created_at: c.created_at || "",
+        });
+      }
+    }
+
+    items.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    const appRows = await safeAll(env, "SELECT app_id, name, is_builtin FROM connected_apps ORDER BY is_builtin DESC, name ASC");
+    const unreadAlerts = await env.DB.prepare("SELECT COUNT(*) AS n FROM hub_events WHERE status='unread'").first().catch(() => ({ n: 0 }));
+    const unreadContacts = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM messages m LEFT JOIN admin_message_reads r ON r.message_id=m.id AND r.admin_email=? WHERE (m.reply_text IS NULL OR (m.reply_text NOT LIKE ? AND m.reply_text NOT LIKE ?)) AND r.message_id IS NULL"
+    ).bind(who, '{"inbound":true%', '{"outbound":true%').first().catch(() => ({ n: 0 }));
+    return json({
+      items: items.slice(0, 150),
+      apps: appRows,
+      unread_total: Number(unreadAlerts?.n || 0) + Number(unreadContacts?.n || 0),
+      unread_alerts: Number(unreadAlerts?.n || 0),
+      unread_contacts: Number(unreadContacts?.n || 0),
+    });
   }
 
   // Mark either a Contact Us message or an inbound mailbox email as read for this admin.
@@ -3596,6 +3791,7 @@ export default {
       u.pathname.startsWith("/_preview/") ||
       u.pathname.startsWith("/_p/") ||
       u.pathname.startsWith("/media/") ||
+      u.pathname.startsWith("/download/") ||
       u.pathname === "/sitemap.xml" ||
       u.pathname === "/robots.txt";
     // Consolidate /index.html -> / and redundant ?lang=en -> clean URL (301) for public GET/HEAD pages.
@@ -3614,6 +3810,112 @@ export default {
         return Response.redirect(target.toString(), 301);
       }
     }
+    // Stable shared APK download redirect: /download/<app-id> -> current apk_url (never stale)
+    if (u.pathname.startsWith("/download/") && (req.method === "GET" || req.method === "HEAD")) {
+      await ensureHubTables(env);
+      const dlAppId = normalizeHubAppId(decodeURIComponent(u.pathname.slice("/download/".length).split("/")[0] || ""));
+      if (!dlAppId) return new Response("Not found", { status: 404, headers: { "x-robots-tag": "noindex" } });
+      const appRow = await env.DB.prepare("SELECT app_id, name, apk_url, enabled FROM connected_apps WHERE app_id=? AND enabled=1").bind(dlAppId).first().catch(() => null);
+      const targetUrl = sanitizePublicAppConfigUrl(appRow?.apk_url || "");
+      if (!appRow || !targetUrl) {
+        return new Response("Download not available for this app.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } });
+      }
+      const absTarget = targetUrl.startsWith("/") ? seoOrigin(u) + targetUrl : targetUrl;
+      if (req.method === "GET") {
+        const inc = env.DB.prepare("UPDATE connected_apps SET download_count = COALESCE(download_count, 0) + 1 WHERE app_id=?").bind(dlAppId).run().catch(() => {});
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(inc);
+        else await inc;
+      }
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: absTarget,
+          "cache-control": "no-store",
+          "x-robots-tag": "noindex",
+        },
+      });
+    }
+    // Public Granshi Apps & Downloads catalog page powered directly by Granshi Central
+    if ((u.pathname === "/apps" || u.pathname === "/apps/") && (req.method === "GET" || req.method === "HEAD")) {
+      await ensureHubTables(env);
+      const settings = await getSettings(env);
+      const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
+      const ne = lang === "ne";
+      const qs = ne ? "?lang=ne" : "";
+      const rows = await safeAll(
+        env,
+        "SELECT * FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1 ORDER BY COALESCE(sort_order,0) ASC, name ASC"
+      );
+      const title = ne ? "ग्रान्शी एप्स र डाउनलोडहरू" : "Granshi Apps & Downloads";
+      const desc = ne
+        ? "ग्रान्शीका सबै आधिकारिक वेब एप तथा एन्ड्रोइड APK डाउनलोडहरू एकै ठाउँमा।"
+        : "All official Granshi web apps and Android APK downloads in one place.";
+      const typeLabel = (t) => {
+        if (t === "apk") return ne ? "एन्ड्रोइड APK" : "Android APK";
+        if (t === "hybrid") return ne ? "वेब + APK" : "Web + APK";
+        return ne ? "वेब एप" : "Web App";
+      };
+      const cardsHtml = rows.length
+        ? `<div class="g-apps-grid">${rows.map((a) => {
+            const safeApk = sanitizePublicAppConfigUrl(a.apk_url);
+            const dlHref = safeApk ? `/download/${encodeURIComponent(a.app_id)}` : "";
+            const webHref = sanitizePublicAppConfigUrl(a.base_url || "");
+            const detailHref = a.page_slug ? `/${encodeURIComponent(a.page_slug)}${qs}` : "";
+            const safeIcon = sanitizePublicAppConfigUrl(a.icon_url);
+            const initial = String(a.name || "G").trim().charAt(0).toUpperCase() || "G";
+            const appDesc = ne ? (a.description_ne || a.description_en || "") : (a.description_en || a.description_ne || "");
+            const notice = ne ? (a.notice_ne || a.notice_en || "") : (a.notice_en || a.notice_ne || "");
+            const maint = Boolean(a.maintenance_mode);
+            const maintMsg = ne ? (a.maintenance_msg_ne || a.maintenance_msg_en || "अहिले मर्मतमा छ।") : (a.maintenance_msg_en || a.maintenance_msg_ne || "Temporarily under maintenance.");
+            const metaParts = [escapeHtml(typeLabel(a.app_type))];
+            if (a.latest_version) metaParts.push("v" + escapeHtml(a.latest_version));
+            if (Number(a.download_count || 0) > 0 && dlHref) metaParts.push(Number(a.download_count).toLocaleString() + (ne ? " डाउनलोड" : " downloads"));
+            const iconHtml = safeIcon
+              ? `<img src="${escapeHtml(safeIcon)}" alt="${escapeHtml(a.name)}" loading="lazy" width="48" height="48">`
+              : `<span>${escapeHtml(initial)}</span>`;
+            const btns = [];
+            if (dlHref) btns.push(`<a class="g-app-btn g-app-btn-primary" href="${escapeHtml(dlHref)}" rel="nofollow noopener">${ne ? "APK डाउनलोड" : "Download APK"}</a>`);
+            if (webHref) btns.push(`<a class="g-app-btn ${dlHref ? "g-app-btn-ghost" : "g-app-btn-primary"}" href="${escapeHtml(webHref)}" target="_blank" rel="noopener noreferrer">${ne ? "वेब एप खोल्नुहोस् ↗" : "Open App ↗"}</a>`);
+            if (detailHref) btns.push(`<a class="g-app-btn g-app-btn-ghost" href="${escapeHtml(detailHref)}">${ne ? "विवरण" : "Details"}</a>`);
+            return `<article class="g-app-card">
+              <div class="g-app-top">
+                <div class="g-app-ico">${iconHtml}</div>
+                <div class="g-app-id">
+                  <h2>${escapeHtml(a.name)}</h2>
+                  <p class="g-app-meta">${metaParts.join(" · ")}</p>
+                </div>
+              </div>
+              ${appDesc ? `<p class="g-app-desc">${escapeHtml(appDesc)}</p>` : ""}
+              ${maint ? `<p class="g-app-note is-maint">${escapeHtml(maintMsg)}</p>` : (notice ? `<p class="g-app-note">${escapeHtml(notice)}</p>` : "")}
+              <div class="g-app-actions">${btns.join("")}</div>
+            </article>`;
+          }).join("")}</div>`
+        : `<div class="g-apps-empty"><p>${ne ? "अहिले सार्वजनिक एपहरू थपिने क्रममा छन्। छिट्टै यहाँ उपलब्ध हुनेछन्।" : "Official Granshi apps will appear here as soon as they are published from Granshi Central."}</p><a class="g-app-btn g-app-btn-ghost" href="${ne ? "/?lang=ne" : "/"}">${ne ? "← गृहपृष्ठमा फर्कनुहोस्" : "← Back to Home"}</a></div>`;
+      const appsCss = `<style>
+        .g-apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin:24px 0 40px}
+        .g-app-card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+        .g-app-top{display:flex;align-items:center;gap:12px}
+        .g-app-ico{width:48px;height:48px;border-radius:12px;background:#101a2c;color:#f5e4ba;display:grid;place-items:center;font:800 20px system-ui,sans-serif;overflow:hidden;flex-shrink:0}
+        .g-app-ico img{width:100%;height:100%;object-fit:cover;display:block}
+        .g-app-id h2{margin:0;font-size:17px;color:#101a2c;line-height:1.25}
+        .g-app-meta{margin:3px 0 0;font-size:12.5px;color:#64748b}
+        .g-app-desc{margin:0;font-size:14px;line-height:1.55;color:#334155}
+        .g-app-note{margin:0;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#334155}
+        .g-app-note.is-maint{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+        .g-app-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+        .g-app-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:9px;font:600 13.5px system-ui,sans-serif;text-decoration:none;border:1px solid transparent}
+        .g-app-btn-primary{background:#101a2c;color:#f5e4ba}
+        .g-app-btn-primary:hover{background:#1c2d4b}
+        .g-app-btn-ghost{background:#f1f5f9;color:#101a2c;border-color:#e2e8f0}
+        .g-app-btn-ghost:hover{background:#e2e8f0}
+        .g-apps-empty{margin:24px 0 40px;padding:28px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;text-align:center;color:#475569}
+      </style>`;
+      const bodyHtml = `${appsCss}<section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(desc)}</p></div></section><section class="wrap">${cardsHtml}</section>`;
+      return new Response(
+        pageChrome(title, desc, bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/apps", hasNepaliVariant: true }),
+        { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } }
+      );
+    }
     // Public SEO routes: generate from currently published database content.
     if (u.pathname === "/sitemap.xml") {
       const origin = seoOrigin(u);
@@ -3626,6 +3928,8 @@ export default {
         if (!previous || entry.updatedAt > previous.updatedAt) urls.set(loc, entry);
       };
       addUrl("/");
+      const pubAppsCnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1").first().catch(() => ({ n: 0 }));
+      if (Number(pubAppsCnt?.n || 0) > 0) addUrl("/apps");
       const pages = await safeAll(env, "SELECT slug,updated_at FROM pages WHERE published=1 AND slug IS NOT NULL AND slug<>'' ORDER BY updated_at DESC LIMIT 5000");
       for (const page of pages) addUrl("/" + encodeURIComponent(String(page.slug).split("/").pop()), page.updated_at);
       const departments = await safeAll(env, "SELECT slug FROM departments WHERE visible=1 AND slug IS NOT NULL AND slug<>'' ORDER BY sort_order LIMIT 500");
