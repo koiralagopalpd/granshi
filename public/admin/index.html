@@ -2249,7 +2249,7 @@ function drawPropControls(body,a,refresh){
   let prettyJson='{}';
   try{prettyJson=JSON.stringify(JSON.parse(a.config_json||'{}'),null,2);}catch{prettyJson=a.config_json||'{}';}
   const publicCatalogHtml=a.is_builtin?'':`
-    <h4 style="margin:0 0 8px;font-size:14px;color:#101a2c">Public Listing (/apps)</h4>
+    <h4 style="margin:0 0 8px;font-size:14px;color:#101a2c">Public Listing (/apps) &amp; APK Download Link</h4>
     <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 10px"><input type="checkbox" id="hc_pub" ${a.show_in_public===false?'':'checked'} style="width:auto;margin:0"> Show on public <code>/apps</code> page</label>
     <div class="grid2">
       <div><label>Description (EN)</label><textarea id="hc_den" rows="2" placeholder="Short summary shown to visitors">${esc(a.description_en||'')}</textarea></div>
@@ -2257,10 +2257,13 @@ function drawPropControls(body,a,refresh){
       <div><label>Icon URL (optional)</label><input id="hc_icon" value="${esc(a.icon_url||'')}" placeholder="https://.../icon.png or /media/..."></div>
       <div><label>Sort Order</label><input id="hc_sort" type="number" value="${Number(a.sort_order||0)}"></div>
     </div>
-    ${a.public_download_url?`<div style="margin:6px 0 10px;padding:10px 12px;border:1px solid #d8b46a88;border-radius:10px;background:#fdfbf5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
-      <div><small class="muted" style="display:block">Permanent APK Download Link (${Number(a.download_count||0)} downloads)</small><code style="font-size:12.5px">${esc(stableDlFull)}</code></div>
-      <button type="button" class="btn btn-ghost" id="hcCopyDl" style="padding:5px 10px;font-size:12px">Copy Link</button>
-    </div>`:''}
+    <div style="margin:6px 0 10px;padding:10px 12px;border:1px solid ${a.public_download_url?'#d8b46a88':'#e2e8f0'};border-radius:10px;background:${a.public_download_url?'#fdfbf5':'#f8fafc'};display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+      <div>
+        <small class="muted" style="display:block">${a.public_download_url?`Permanent APK Download Link · Active (${Number(a.download_count||0)} downloads)`:'Permanent APK Download Link (enter Latest APK URL below &amp; Save to activate)'}</small>
+        <code style="font-size:12.5px">${esc(stableDlFull)}</code>
+      </div>
+      ${a.public_download_url?'<button type="button" class="btn btn-ghost" id="hcCopyDl" style="padding:5px 10px;font-size:12px">Copy Link</button>':''}
+    </div>
     <div class="sec-divider"></div>`;
 
   body.innerHTML=`<div class="box" style="margin-top:0">
@@ -2272,7 +2275,7 @@ function drawPropControls(body,a,refresh){
     <div class="grid2">
       <div><label>Latest Version</label><input id="hc_lver" value="${esc(a.latest_version||'')}" placeholder="e.g. 1.4.0"></div>
       <div><label>Minimum Supported Version</label><input id="hc_mver" value="${esc(a.min_version||'')}" placeholder="e.g. 1.2.0"></div>
-      <div><label>Latest APK / Download URL (GitHub Release or R2)</label><input id="hc_apk" value="${esc(a.apk_url||'')}" placeholder="https://.../app-latest.apk"></div>
+      <div><label>Latest APK / Download URL (source .apk link)</label><input id="hc_apk" value="${esc(a.apk_url||'')}" placeholder="https://.../app-latest.apk"></div>
       <div><label>Notice Level</label><select id="hc_nlevel">
         <option value="info" ${a.notice_level==='info'?'selected':''}>Info</option>
         <option value="warn" ${a.notice_level==='warn'?'selected':''}>Warning</option>
