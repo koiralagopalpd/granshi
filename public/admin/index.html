@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101a2c">
-<title>Granshi Admin</title>
+<title>Granshi Central Admin</title>
 <link rel="manifest" href="/admin-manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -136,12 +136,49 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .mail-app{padding:16px!important}.mail-top,.mail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.mail-top h3{margin:0}.mail-switch,.mail-folders{display:flex;gap:7px;flex-wrap:wrap}.mail-list{border:1px solid #e4e8ef;border-radius:12px;overflow:hidden;margin-top:12px}.mail-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 14px;border-bottom:1px solid #e9edf3;background:#fff}.mail-row:last-child{border-bottom:0}.mail-row.unread{background:#edf4ff}.mail-row.unread .mail-sender b,.mail-row.unread .mail-subject{color:#174ea6;font-weight:800}.mail-row-main{min-width:0;flex:1}.mail-sender{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:13px}.mail-sender span,.mail-sender small,.mail-row p{color:#718096;font-size:12px}.mail-sender small{margin-left:auto}.mail-subject{display:block;margin-top:6px;font-size:14px}.mail-row p{margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mail-row-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}.mail-reading{margin-top:14px;background:#fff;border:1px solid #e2e7ef;border-radius:14px;padding:clamp(14px,3vw,26px)}.mail-reading h2{font-size:21px;margin:20px 0 14px;overflow-wrap:anywhere}.mail-meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #e9edf3;font-size:13px}.mail-meta small{margin-left:auto;color:#778195}.mail-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;padding:20px 0;min-height:90px}.mail-compose-overlay{position:fixed;inset:0;z-index:1000;background:#101a2caa;display:flex;align-items:center;justify-content:center;padding:12px}.mail-compose{width:min(820px,100%);height:min(94dvh,900px);background:#fff;border-radius:16px;display:flex;flex-direction:column;box-shadow:0 20px 70px #0005;overflow:hidden}.mail-compose>header,.mail-compose>footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #e8ecf2}.mail-compose>footer{border-top:1px solid #e8ecf2;border-bottom:0;margin-top:auto}.mail-compose-fields{padding:14px 18px;overflow:auto}.mail-compose-fields label{display:block;font-size:12px;font-weight:750;margin:9px 0 3px}.mail-compose-fields input,.mail-compose-fields textarea{margin:0 0 7px}.mail-compose-fields textarea{min-height:240px;resize:vertical}.mail-toolbar{margin:14px 0}@media(max-width:600px){.mail-row{padding:11px;align-items:flex-start}.mail-row-actions{flex-direction:column;align-items:flex-end}.mail-sender small{margin-left:0}.mail-compose-overlay{padding:0;align-items:stretch}.mail-compose{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.mail-compose-fields textarea{min-height:42vh}.mail-reading{padding:14px}.mail-reading h2{font-size:18px}}
 
 .mail-attachments{margin:15px 0;padding:12px;border:1px dashed #cbd5e1;border-radius:10px}.mail-attachments>label{display:inline-block;padding:9px 13px;background:#f1f5f9;border-radius:8px;cursor:pointer}.mail-attachments input[type=file]{display:block;margin:8px 0;max-width:100%}.mail-attachments small{display:block;color:#64748b}.mail-attachment-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #e8edf3;font-size:13px;overflow-wrap:anywhere}
+.ov-stats.ov-stats-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:720px){.ov-stats.ov-stats-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hub-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.hub-subtabs button{background:#e7ecf4;color:#172640;border:1px solid transparent;border-radius:9px;padding:8px 13px;font-weight:700;font-size:13px;cursor:pointer;min-height:38px}
+.hub-subtabs button.on{background:#101a2c;color:#f5e4ba;border-color:#d8b46a66}
+.hub-apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:10px}
+.hub-app-card{background:#fff;border:1px solid #dfe5ef;border-radius:13px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.hub-app-card.is-builtin{border-color:#d8b46a;background:linear-gradient(180deg,#fffcf3 0%,#fff 46%)}
+.hub-app-card.is-selected{outline:2px solid #d8b46a;outline-offset:1px}
+.hub-app-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hub-app-title{display:flex;align-items:center;gap:8px;min-width:0}
+.hub-app-title b{font-size:15px;color:#101a2c;overflow-wrap:anywhere}
+.hub-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:#94a3b8;display:inline-block}
+.hub-dot.live{background:#16a34a;box-shadow:0 0 0 3px #16a34a26}
+.hub-dot.maintenance{background:#d97706;box-shadow:0 0 0 3px #d9770626}
+.hub-dot.degraded{background:#ea580c;box-shadow:0 0 0 3px #ea580c26}
+.hub-dot.down{background:#dc2626;box-shadow:0 0 0 3px #dc262626}
+.hub-dot.pending{background:#64748b}
+.hub-meta{font-size:12px;color:#5c6b82;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hub-type{background:#eef2f8;color:#172640;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.hub-type.builtin{background:#d8b46a44;color:#6c4e0e}
+.hub-type.warn{background:#fef3c7;color:#92400e}
+.hub-type.alert{background:#fee2e2;color:#991b1b}
+.hub-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px;margin-top:10px}
+.hub-chip{border:1px solid #e2e7ef;background:#f9fbfe;border-radius:11px;padding:11px;display:flex;flex-direction:column;gap:7px}
+.hub-chip.is-builtin{border-color:#d8b46a99;background:#fffbf0}
+.hub-secret-box{background:#fff8e6;border:2px solid #d8b46a;border-radius:12px;padding:14px;margin:10px 0}
+.hub-secret-box code{word-break:break-all;font-size:12.5px}
+.hub-code{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55;margin:8px 0;white-space:pre}
+.hub-event-card{border:1px solid #dfe5ef;border-radius:11px;padding:12px 14px;margin:9px 0;background:#fff}
+.hub-event-card.is-unread{border-left:4px solid #1a56db;background:#f4f8ff}
+.hub-sev-info{background:#e8f0fe;color:#1a56db}
+.hub-sev-warn{background:#fef3c7;color:#92400e}
+.hub-sev-critical{background:#fee2e2;color:#991b1b}
+.hub-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.55;margin:7px 0;color:#243248}
+.hub-audit-row{border-bottom:1px solid #eaedf3;padding:9px 0;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hub-audit-row:last-child{border-bottom:0}
 </style>
 </head>
 <body>
 <div id="login" class="login">
-  <h1>GRANSHI ADMIN</h1>
-  <p class="muted">Department-centric control panel</p>
+  <h1>GRANSHI CENTRAL</h1>
+  <p class="muted">Unified website, web app &amp; APK control center</p>
   <div id="setupNote" class="notice hidden">First run: need SETUP_TOKEN secret.</div>
   <label>Email</label><input id="email" type="email">
   <label>Password</label><input id="password" type="password">
@@ -160,16 +197,17 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 <div id="app" class="shell hidden">
   <header class="side">
     <div class="side-top">
-      <button type="button" class="brand-home" id="brandHome" aria-label="Granshi Admin Home">Granshi Admin</button>
+      <button type="button" class="brand-home" id="brandHome" aria-label="Granshi Central Admin Home">Granshi Central</button>
       <div class="row" style="gap:6px;flex-wrap:nowrap">
         <a href="/" target="_blank" rel="noopener" class="btn" style="background:#1c2d4b;border:1px solid #d8b46a44;padding:6px 10px;font-size:12px;text-decoration:none;white-space:nowrap">↗ Site</a>
         <button type="button" class="btn gold hidden" id="adminInstallBtn" style="padding:6px 10px;font-size:12px;white-space:nowrap">＋ App</button>
-        <button type="button" class="btn" id="adminAlertBtn" style="background:#1c2d4b;border:1px solid #d8b46a44;padding:6px 9px;font-size:12px" title="Inbox &amp; Email Notifications">🔔 <span id="adminNotifCount" class="hidden">0</span></button>
+        <button type="button" class="btn" id="adminAlertBtn" style="background:#1c2d4b;border:1px solid #d8b46a44;padding:6px 9px;font-size:12px" title="Inbox, Email &amp; Central App Alerts">🔔 <span id="adminNotifCount" class="hidden">0</span></button>
         <button id="logout" class="btn danger" style="padding:6px 10px;font-size:12px;white-space:nowrap">Logout</button>
       </div>
     </div>
     <nav class="admin-tabs" id="adminNavTabs" aria-label="Admin sections">
       <button type="button" data-tab="overview">Home</button>
+      <button type="button" data-tab="apps">Apps Hub</button>
       <button type="button" data-tab="departments">Content</button>
       <button type="button" data-tab="messages">Inbox</button>
       <button type="button" data-tab="comments">Feedback</button>
@@ -237,7 +275,7 @@ $('#recoverBtn').onclick=async()=>{
 };
 $('#logout').onclick=async()=>{await api('/auth/logout',{method:'POST'});location.reload()};
 $('#exitFocus').onclick=()=>{setRoute({tab:'overview',deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab('overview')};
-let adminAlertTimer=0;
+let adminAlertTimer=0, _lastHubUnread=0, _lastMsgUnread=0;
 function urlB64ToU8(base64String){
   const pad='='.repeat((4-base64String.length%4)%4);
   const b64str=(base64String+pad).replace(/-/g,'+').replace(/_/g,'/');
@@ -297,6 +335,8 @@ async function pollAdminNotifications(){
   try{
     const d=await api('/admin/notifications');
     const total=Number(d.total_unread||0);
+    _lastHubUnread=Number(d.unread_hub_events||0);
+    _lastMsgUnread=Number(d.unread_messages||0)+Number(d.unread_emails||0);
     const badge=$('#adminNotifCount');
     if(badge){
       badge.textContent=String(total);
@@ -313,15 +353,17 @@ async function pollAdminNotifications(){
       if(top.id&&top.id!==prev&&'Notification' in window&&Notification.permission==='granted'){
         localStorage.setItem('granshi_last_seen_notif',top.id);
         const reg=await navigator.serviceWorker?.ready.catch(()=>null);
+        const isHub=top.kind==='hub';
         const payload={
-          title:total===1?'New message on Granshi':`${total} unread messages on Granshi`,
-          body:`${top.sender||'Visitor'}: ${top.subject||top.preview||'Open Inbox'}`,
-          tag:'granshi-inbox-'+top.id
+          title:isHub?`[${top.app_id||'App'}] Central Alert`:(total===1?'New message on Granshi':`${total} unread alerts on Granshi`),
+          body:`${top.sender||'Visitor'}: ${top.subject||top.preview||'Open Central Admin'}`,
+          tag:'granshi-alert-'+top.id
         };
+        const targetUrl=isHub?'/admin#apps':'/admin#messages';
         if(reg?.active){
-          reg.active.postMessage({type:'SHOW_ADMIN_NOTIFICATION',payload});
+          reg.active.postMessage({type:'SHOW_ADMIN_NOTIFICATION',payload:{...payload,url:targetUrl}});
         }else if(reg?.showNotification){
-          reg.showNotification(payload.title,{body:payload.body,icon:'/pwa-192x192.png',badge:'/pwa-192x192.png',tag:payload.tag,data:{url:'/admin#messages'}}).catch(()=>{});
+          reg.showNotification(payload.title,{body:payload.body,icon:'/pwa-192x192.png',badge:'/pwa-192x192.png',tag:payload.tag,data:{url:targetUrl}}).catch(()=>{});
         }
       }else if(top.id&&!prev){
         localStorage.setItem('granshi_last_seen_notif',top.id);
@@ -349,6 +391,7 @@ function initAdminPwa(){
         const h=String(ev.data.hash||'');
         if(h==='#comments')tab('comments');
         else if(h==='#security')tab('security');
+        else if(h==='#apps'){_hubSubTab='alerts';tab('apps');}
         else tab('messages');
       }
     });
@@ -374,7 +417,8 @@ function initAdminPwa(){
         const res=await requestAdminNotifications();
         if(!res.ok)showToast(res.reason,'err');
       }
-      tab('messages');
+      if(_lastHubUnread>0&&_lastMsgUnread===0){_hubSubTab='alerts';tab('apps');}
+      else tab('messages');
     };
   }
 
@@ -487,10 +531,10 @@ function showApp(email){
   initAdminPwa();
   const saved=getRoute();
   const h=location.hash;
-  const initialTab=h==='#messages'?'messages':h==='#comments'?'comments':h==='#security'?'security':(saved.tab||'overview');
+  const initialTab=h==='#messages'?'messages':h==='#comments'?'comments':h==='#security'?'security':h==='#apps'?'apps':(saved.tab||'overview');
   tab(initialTab);
 }
-const titles={overview:'',departments:'Content & Departments',messages:'Inbox',comments:'Private Feedback',menus:'Menus',usefulLinks:'Useful Links',settings:'Settings',security:'Security'};
+const titles={overview:'',apps:'Central Apps Hub',departments:'Content & Departments',messages:'Inbox',comments:'Private Feedback',menus:'Menus',usefulLinks:'Useful Links',settings:'Settings',security:'Security'};
 
 async function tab(name){
   setRoute({tab:name});
@@ -500,6 +544,7 @@ async function tab(name){
   const v=$('#view');v.innerHTML='<div class="box"><p class="muted">Loading…</p></div>';
   try{
     if(name==='overview'){ await renderAdminOverview(v); }
+    if(name==='apps'){ await renderAppsHub(v); }
      if(name==='departments'){
       await renderDepartments(v);
       const st=getRoute();if(st.deptId)await openDeptHub(Number(st.deptId),st.deptSub||'pages',st.editorSlug||null,!!st.editorNew);
@@ -584,22 +629,53 @@ async function renderSecurity(v){
 
 async function renderAdminOverview(v){
  const d=await api('/admin/overview');
- const pages=d.pages||[],depts=d.departments||[];
+ const pages=d.pages||[],depts=d.departments||[],apps=Array.isArray(d.apps)?d.apps:[];
  const newMessages=Number(d.new_messages||0),newEmails=Number(d.unread_emails||0),totalNew=newMessages+newEmails;
+ const hubUnread=Number(d.unread_hub_events||0);
+ const appsCount=apps.length||1;
+ const stripHtml=apps.length?apps.map(a=>{
+   const openUrl=safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
+   const st=esc(a.status||'pending');
+   const stLabel=a.maintenance_mode?'Maintenance':(a.status||'pending');
+   return `<div class="hub-chip ${a.is_builtin?'is-builtin':''}">
+     <div class="row" style="justify-content:space-between;align-items:center">
+       <div class="hub-app-title"><span class="hub-dot ${st}" title="${esc(stLabel)}"></span><b>${esc(a.name)}</b></div>
+       ${a.unread_events>0?`<span class="badge hub-sev-critical">${a.unread_events} alert</span>`:(a.is_builtin?'<span class="hub-type builtin">Main</span>':`<span class="hub-type">${esc(a.app_type||'web')}</span>`)}
+     </div>
+     <div class="hub-meta">${a.is_builtin?`${pages.length} pages · ${depts.length} depts`:`${esc(stLabel)}${a.latest_version?' · v'+esc(a.latest_version):''}${a.last_health_ms!=null?' · '+Number(a.last_health_ms)+'ms':''}`}</div>
+     <div class="row" style="gap:5px;margin-top:auto">
+       <button type="button" class="btn ${a.is_builtin?'gold':''}" style="padding:5px 9px;font-size:12px" data-hub-ctl="${esc(a.app_id)}">Control</button>
+       ${!a.is_builtin?`<button type="button" class="btn" style="padding:5px 9px;font-size:12px;background:#eef1f6;color:#172640" data-hub-ping="${esc(a.app_id)}">Ping</button>`:''}
+       ${openUrl?`<a class="btn" style="padding:5px 9px;font-size:12px;text-decoration:none;background:#eef1f6;color:#172640" href="${esc(openUrl)}" target="_blank" rel="noopener">Open ↗</a>`:''}
+     </div>
+   </div>`;
+ }).join(''):'<p class="muted">No apps registered yet.</p>';
  v.innerHTML=`
- <div class="ov-stats">
+ <div class="ov-stats ov-stats-4">
+   <button type="button" class="ov-stat" data-go-hub="apps"><small>Connected Apps</small><strong>${appsCount}</strong></button>
    <button type="button" class="ov-stat" data-go="departments"><small>Published Pages</small><strong>${pages.length}</strong></button>
    <button type="button" class="ov-stat" data-go="messages"><small>Unread Inbox</small><strong>${totalNew}</strong></button>
-   <button type="button" class="ov-stat" data-go="departments"><small>Categories</small><strong>${depts.length}</strong></button>
+   <button type="button" class="ov-stat" data-go-hub="alerts"><small>App Alerts</small><strong>${hubUnread}</strong></button>
  </div>
  <div class="box" style="margin-top:0">
+   <div class="row" style="justify-content:space-between;align-items:center">
+     <div><h2 style="margin:0;font-size:17px">Connected Apps &amp; Website</h2><p class="muted" style="margin:2px 0 0">Manage Granshi and every connected web app / APK from one place</p></div>
+     <div class="row" style="gap:6px">
+       <button type="button" class="btn gold" id="ovConnectAppBtn">＋ Connect App</button>
+       <button type="button" class="btn" data-go-hub="apps">Open Apps Hub</button>
+     </div>
+   </div>
+   <div class="hub-strip">${stripHtml}</div>
+ </div>
+ <div class="box">
    <div class="row" style="justify-content:space-between;margin-bottom:10px">
-     <div><h2 style="margin:0;font-size:18px">Quick Actions</h2><p class="muted" style="margin:2px 0 0">Manage tools, messages &amp; site settings</p></div>
+     <div><h2 style="margin:0;font-size:17px">Quick Actions</h2><p class="muted" style="margin:2px 0 0">Granshi website content, inbox &amp; settings</p></div>
      <button class="btn gold" data-go="departments">＋ Add / Edit Content</button>
    </div>
    <div class="row">
      <button class="btn" data-go="messages">Inbox (${newMessages} msg · ${newEmails} mail)</button>
-     <button class="btn" data-go="comments">Private Feedback</button>
+     <button class="btn" data-go-hub="alerts">App Alerts (${hubUnread})</button>
+     <button class="btn" data-go="comments">Private Feedback (${Number(d.pending_comments||0)})</button>
      <button class="btn" data-go="menus">Menus</button>
      <button class="btn" data-go="settings">Settings</button>
      <a class="btn" href="/" target="_blank" rel="noopener" style="text-decoration:none">Open Website ↗</a>
@@ -638,6 +714,18 @@ async function renderAdminOverview(v){
    </div>
  </details>`;
  $$('[data-go]',v).forEach(x=>x.onclick=()=>tab(x.dataset.go));
+ $$('[data-go-hub]',v).forEach(x=>x.onclick=()=>{_hubSubTab=x.dataset.goHub==='alerts'?'alerts':'apps';_hubFocusAppId='';tab('apps')});
+ const ovConnect=$('#ovConnectAppBtn',v);
+ if(ovConnect)ovConnect.onclick=()=>{_hubSubTab='apps';_hubShowAddForm=true;_hubFocusAppId='';tab('apps')};
+ $$('[data-hub-ctl]',v).forEach(b=>b.onclick=()=>{_hubSubTab='apps';_hubFocusAppId=b.dataset.hubCtl;tab('apps')});
+ $$('[data-hub-ping]',v).forEach(b=>b.onclick=async()=>{
+   b.disabled=true;b.textContent='…';
+   try{
+     const r=await api('/admin/apps/'+encodeURIComponent(b.dataset.hubPing)+'/ping',{method:'POST',body:'{}'});
+     showToast(r.ok?`Online (${r.ms}ms)`:`Issue: ${r.status} ${r.error||''}`,r.ok?'ok':'err');
+     renderAdminOverview(v);
+   }catch(e){showToast(e.message,'err');b.disabled=false;b.textContent='Ping';}
+ });
  $('#runDiagnosis',v).onclick=()=>startOrResumeDiagnosis(v);
  $('#diagOpenRun',v).onclick=()=>{$('#diagDetails',v).classList.remove('hidden');$('#diagDetails',v).innerHTML='<h3>Website Diagnosis Control</h3><p class="muted">Scan runs in steps and resumes cleanly from D1.</p><button class="btn gold" id="diagRunAgain">Run / Resume Diagnosis</button><div id="diagRunNote" class="muted" style="margin-top:8px"></div>';$('#diagRunAgain',v).onclick=()=>startOrResumeDiagnosis(v)};
  $('#diagOpenHealth',v).onclick=()=>showDiagnosisDetails(v,'health');
@@ -1948,6 +2036,518 @@ async function renderSettings(v){
   document.getElementById('saveLegal').onclick=async()=>{const payload={};for(const slug of ["about","contact","privacy","terms","disclaimer","cookies","copyright"]){payload['legal_'+slug+'_en']=document.getElementById('legal_'+slug+'_en').value;payload['legal_'+slug+'_ne']=document.getElementById('legal_'+slug+'_ne').value;}try{await api('/admin/settings',{method:'POST',body:JSON.stringify(payload)});document.getElementById('legalStatus').textContent=' Saved.';}catch(e){document.getElementById('legalStatus').textContent=' '+e.message;}};
   document.getElementById('saveAds').onclick=async()=>{const id=document.getElementById('adsPublisher').value.trim();if(id&&!/^ca-pub-\d+$/.test(id)){document.getElementById('adsStatus').textContent=' Invalid publisher ID.';return;}try{await api('/admin/settings',{method:'POST',body:JSON.stringify({adsense_publisher_id:id,ads_enabled:'0'})});document.getElementById('adsStatus').textContent=' Saved. Ads remain off.';}catch(e){document.getElementById('adsStatus').textContent=' '+e.message;}};
 }
+
+/* ---- Granshi Central Admin: Apps Hub, Remote Config, Unified Alerts & Bridge Guide ---- */
+let _hubSubTab='apps', _hubFocusAppId='', _hubSecretOnce=null, _hubShowAddForm=false;
+let _hubAlertFilter={app_id:'',status:'',severity:''};
+let _hubGuideAppId='granshi';
+
+function safeHubUrl(raw){
+  const s=String(raw||'').trim();
+  if(!s)return '';
+  if(s.startsWith('/')&&!s.startsWith('//'))return s;
+  try{
+    const u=new URL(s);
+    if(u.protocol==='https:'||u.protocol==='http:')return u.toString();
+  }catch{}
+  return '';
+}
+function hubRelTime(iso){
+  if(!iso)return 'never';
+  const t=new Date(iso).getTime();
+  if(!Number.isFinite(t))return String(iso).slice(0,16);
+  const diff=Math.max(0,Math.floor((Date.now()-t)/1000));
+  if(diff<60)return diff+'s ago';
+  if(diff<3600)return Math.floor(diff/60)+'m ago';
+  if(diff<86400)return Math.floor(diff/3600)+'h ago';
+  return new Date(t).toLocaleDateString();
+}
+function hubSecretBannerHtml(){
+  if(!_hubSecretOnce)return '';
+  return `<div class="hub-secret-box">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <b>🔑 New Bridge Key for <code>${esc(_hubSecretOnce.app_id)}</code> (Shown Once Only!)</b>
+      <button type="button" class="btn" id="hubSecretDismiss" style="padding:4px 9px;font-size:12px;background:#fff;color:#172640;border:1px solid #d8b46a">Dismiss</button>
+    </div>
+    <p class="muted" style="margin:6px 0">Copy this now and save it as a Cloudflare Worker secret named <code>GRANSHI_HUB_KEY</code> inside that app's repo. For security, only a SHA-256 hash is stored in Granshi D1.</p>
+    <div class="row" style="gap:8px;align-items:center">
+      <input id="hubSecretVal" readonly value="${esc(_hubSecretOnce.secret)}" style="flex:1;margin:0;font-family:ui-monospace,monospace;font-size:12.5px;background:#fff">
+      <button type="button" class="btn gold" id="hubSecretCopy">Copy Key</button>
+    </div>
+  </div>`;
+}
+function bindHubSecretBanner(v){
+  const c=$('#hubSecretCopy',v),d=$('#hubSecretDismiss',v);
+  if(c)c.onclick=()=>navigator.clipboard?.writeText($('#hubSecretVal',v).value).then(()=>{c.textContent='Copied ✓';showToast('Hub key copied','ok')}).catch(()=>showToast('Select and copy manually',''));
+  if(d)d.onclick=()=>{_hubSecretOnce=null;renderAppsHub(v);};
+}
+
+async function renderAppsHub(v){
+  const data=await api('/admin/apps');
+  const apps=Array.isArray(data.apps)?data.apps:[];
+  const gStats=data.granshi_stats||{};
+  const availPages=Array.isArray(data.available_pages)?data.available_pages:[];
+  const extApps=apps.filter(a=>!a.is_builtin);
+  if(_hubGuideAppId!=='granshi'&&!apps.some(a=>a.app_id===_hubGuideAppId)){
+    _hubGuideAppId=extApps[0]?.app_id||'granshi';
+  }
+  const unreadTotal=apps.reduce((s,a)=>s+Number(a.unread_events||0),0);
+
+  const nav=`<div class="hub-subtabs">
+    <button type="button" class="${_hubSubTab==='apps'?'on':''}" data-hst="apps">Apps (${apps.length})</button>
+    <button type="button" class="${_hubSubTab==='alerts'?'on':''}" data-hst="alerts">Alerts${unreadTotal>0?' ('+unreadTotal+')':''}</button>
+    <button type="button" class="${_hubSubTab==='guide'?'on':''}" data-hst="guide">Bridge Guide</button>
+    <button type="button" class="${_hubSubTab==='audit'?'on':''}" data-hst="audit">Audit Log</button>
+  </div>
+  ${hubSecretBannerHtml()}
+  <div id="hubBody"></div>`;
+  v.innerHTML=nav;
+  bindHubSecretBanner(v);
+  $$('[data-hst]',v).forEach(b=>b.onclick=()=>{_hubSubTab=b.dataset.hst;renderAppsHub(v);});
+
+  const body=$('#hubBody',v);
+  if(_hubSubTab==='apps')drawHubApps(v,body,apps,gStats,availPages);
+  else if(_hubSubTab==='alerts')await drawHubAlerts(v,body,apps);
+  else if(_hubSubTab==='guide')drawHubGuide(v,body,apps);
+  else if(_hubSubTab==='audit')await drawHubAudit(v,body);
+}
+
+function drawHubApps(v,body,apps,gStats,availPages){
+  const pageOptions=availPages.map(p=>`<option value="${esc(p.slug)}">/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('');
+  const cards=apps.map(a=>{
+    const openUrl=safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
+    const st=esc(a.status||'pending');
+    const stLabel=a.maintenance_mode?'Maintenance':(a.status||'pending');
+    const isSel=_hubFocusAppId===a.app_id;
+    return `<div class="hub-app-card ${a.is_builtin?'is-builtin':''} ${isSel?'is-selected':''}">
+      <div class="hub-app-hd">
+        <div class="hub-app-title"><span class="hub-dot ${st}" title="${esc(stLabel)}"></span><b>${esc(a.name)}</b></div>
+        <div class="row" style="gap:4px">
+          ${a.is_builtin?'<span class="hub-type builtin">Built-in</span>':`<span class="hub-type">${esc(a.app_type||'web')}</span>`}
+          ${a.maintenance_mode?'<span class="hub-type warn">Maint</span>':''}
+          ${a.unread_events>0?`<span class="hub-type alert">${a.unread_events} alert</span>`:''}
+        </div>
+      </div>
+      <div class="hub-meta">
+        <span><code>${esc(a.app_id)}</code></span>
+        <span>· ${esc(stLabel)}</span>
+        ${a.latest_version?`<span>· v${esc(a.latest_version)}</span>`:''}
+        ${!a.is_builtin?`<span>· seen ${esc(hubRelTime(a.last_seen_at))}</span>`:''}
+      </div>
+      ${a.is_builtin
+        ?`<div class="hub-meta"><span><b>${Number(gStats.published_pages||0)}</b> pages</span><span>· <b>${Number(gStats.departments||0)}</b> depts</span><span>· <b>${Number(gStats.pending_comments||0)}</b> pending feedback</span></div>`
+        :`<div class="hub-meta">${a.page_slug?`<span>Page: <a href="/${encodeURIComponent(a.page_slug)}" target="_blank" rel="noopener">/${esc(a.page_slug)}</a></span>`:'<span>No linked page</span>'}${a.last_health_ms!=null?`<span>· ${Number(a.last_health_ms)}ms</span>`:''}${a.last_health_error?`<span style="color:#b91c1c">· ${esc(a.last_health_error)}</span>`:''}</div>`}
+      <div class="row" style="gap:6px;margin-top:auto;padding-top:4px">
+        <button type="button" class="btn ${a.is_builtin?'gold':''}" style="padding:6px 10px;font-size:12px" data-ctl="${esc(a.app_id)}">${isSel?'Editing':'Control'}</button>
+        ${!a.is_builtin?`<button type="button" class="btn" style="padding:6px 10px;font-size:12px;background:#eef1f6;color:#172640" data-ping="${esc(a.app_id)}">Ping</button>`:''}
+        <button type="button" class="btn" style="padding:6px 10px;font-size:12px;background:#eef1f6;color:#172640" data-app-alerts="${esc(a.app_id)}">Alerts</button>
+        ${openUrl?`<a class="btn" style="padding:6px 10px;font-size:12px;text-decoration:none;background:#eef1f6;color:#172640" href="${esc(openUrl)}" target="_blank" rel="noopener">Open ↗</a>`:''}
+      </div>
+      ${a.is_builtin?`<div class="row" style="gap:5px;border-top:1px solid #efe7cc;padding-top:8px">
+        <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad" data-jump="departments">Content</button>
+        <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad" data-jump="messages">Inbox</button>
+        <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad" data-jump="menus">Menus</button>
+        <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad" data-jump="settings">Settings</button>
+        <a class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad;text-decoration:none" href="/sitemap.xml" target="_blank" rel="noopener">Sitemap</a>
+      </div>`:''}
+    </div>`;
+  }).join('');
+
+  const addFormHtml=_hubShowAddForm?`<div class="box" style="border-color:#d8b46a;background:#fffdf6">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Connect New Web App or APK</h3>
+      <button type="button" class="btn" id="hubCloseAdd" style="background:#eef1f6;color:#172640">Cancel</button>
+    </div>
+    <p class="muted">Register your Cloudflare-hosted app (separate repo/D1/R2). Granshi generates a one-time hashed bridge key so it can send alerts &amp; read remote config here.</p>
+    <div class="grid2">
+      <div><label>App Name *</label><input id="ha_name" placeholder="e.g. G Chautari"></div>
+      <div><label>App ID * (lowercase slug)</label><input id="ha_id" placeholder="e.g. g-chautari"></div>
+      <div><label>App Type</label><select id="ha_type"><option value="web">Web App</option><option value="apk">Android APK</option><option value="hybrid">Web + APK</option></select></div>
+      <div><label>Linked Granshi Page (optional)</label><select id="ha_slug"><option value="">— None —</option>${pageOptions}</select></div>
+      <div><label>Base URL (https://)</label><input id="ha_base" placeholder="https://example.workers.dev"></div>
+      <div><label>Health Check URL (https://)</label><input id="ha_health" placeholder="https://example.workers.dev/api/health"></div>
+    </div>
+    <label>Admin Bridge URL (optional future https:// endpoint)</label><input id="ha_admin_url" placeholder="https://example.workers.dev/api/hub-bridge">
+    <label>Notes</label><textarea id="ha_notes" rows="2" placeholder="Repo name, D1 name, or reminder…"></textarea>
+    <div class="row"><button type="button" class="btn gold" id="hubCreateAppBtn">Connect App &amp; Generate Key</button><span id="hubCreateStatus" class="muted"></span></div>
+  </div>`:'';
+
+  const activeApp=_hubFocusAppId?apps.find(a=>a.app_id===_hubFocusAppId):null;
+  const controlHtml=activeApp?renderHubControlHtml(activeApp,availPages):'';
+
+  body.innerHTML=`<div class="box" style="margin-top:0">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div><h3 style="margin:0">Connected Ecosystem</h3><p class="muted" style="margin:2px 0 0">Each app keeps its own repo, D1 &amp; R2 on Cloudflare while you control everything from this single login.</p></div>
+      <div class="row" style="gap:6px">
+        <button type="button" class="btn gold" id="hubToggleAdd">${_hubShowAddForm?'Hide Form':'＋ Connect App'}</button>
+        <button type="button" class="btn" id="hubRefreshApps" style="background:#eef1f6;color:#172640">↻ Refresh</button>
+      </div>
+    </div>
+    ${addFormHtml}
+    <div class="hub-apps-grid">${cards}</div>
+  </div>
+  ${controlHtml}`;
+
+  $('#hubToggleAdd',body).onclick=()=>{_hubShowAddForm=!_hubShowAddForm;renderAppsHub(v);};
+  $('#hubRefreshApps',body).onclick=()=>renderAppsHub(v);
+  $$('[data-ctl]',body).forEach(b=>b.onclick=()=>{_hubFocusAppId=(_hubFocusAppId===b.dataset.ctl?'':b.dataset.ctl);renderAppsHub(v);});
+  $$('[data-jump]',body).forEach(b=>b.onclick=()=>tab(b.dataset.jump));
+  $$('[data-app-alerts]',body).forEach(b=>b.onclick=()=>{_hubAlertFilter={app_id:b.dataset.appAlerts,status:'',severity:''};_hubSubTab='alerts';renderAppsHub(v);});
+  $$('[data-ping]',body).forEach(b=>b.onclick=async()=>{
+    b.disabled=true;b.textContent='Checking…';
+    try{
+      const r=await api('/admin/apps/'+encodeURIComponent(b.dataset.ping)+'/ping',{method:'POST',body:'{}'});
+      showToast(r.ok?`Online (${r.ms}ms, HTTP ${r.http_status})`:`Status: ${r.status} ${r.error||''}`,r.ok?'ok':'err');
+      renderAppsHub(v);
+    }catch(e){showToast(e.message,'err');b.disabled=false;b.textContent='Ping';}
+  });
+
+  if(_hubShowAddForm){
+    let idTouched=false;
+    $('#ha_name',body).addEventListener('input',()=>{if(!idTouched)$('#ha_id',body).value=slugifyClient($('#ha_name',body).value);});
+    $('#ha_id',body).addEventListener('input',()=>{idTouched=true;});
+    $('#hubCloseAdd',body).onclick=()=>{_hubShowAddForm=false;renderAppsHub(v);};
+    $('#hubCreateAppBtn',body).onclick=async()=>{
+      const st=$('#hubCreateStatus',body),btn=$('#hubCreateAppBtn',body);
+      const name=$('#ha_name',body).value.trim(),app_id=slugifyClient($('#ha_id',body).value.trim()||name);
+      if(!name||!app_id){st.textContent='Name and App ID required.';return;}
+      btn.disabled=true;st.textContent='Connecting…';
+      try{
+        const r=await api('/admin/apps',{method:'POST',body:JSON.stringify({
+          app_id,name,app_type:$('#ha_type',body).value,page_slug:$('#ha_slug',body).value,
+          base_url:$('#ha_base',body).value.trim(),health_url:$('#ha_health',body).value.trim(),
+          admin_api_url:$('#ha_admin_url',body).value.trim(),notes:$('#ha_notes',body).value.trim()
+        })});
+        if(r.secret_once)_hubSecretOnce={app_id:r.app.app_id,secret:r.secret_once};
+        _hubShowAddForm=false;_hubFocusAppId=r.app.app_id;
+        showToast('App connected ✓','ok');
+        renderAppsHub(v);
+      }catch(e){st.textContent=e.message;btn.disabled=false;}
+    };
+  }
+
+  if(activeApp)bindHubControl(v,body,activeApp);
+}
+
+function renderHubControlHtml(a,availPages){
+  const pubCfgPath='/api/public/app-config/'+encodeURIComponent(a.app_id);
+  const pageOptions=availPages.map(p=>`<option value="${esc(p.slug)}" ${a.page_slug===p.slug?'selected':''}>/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('');
+  let prettyJson='{}';
+  try{prettyJson=JSON.stringify(JSON.parse(a.config_json||'{}'),null,2);}catch{prettyJson=a.config_json||'{}';}
+  return `<div class="box" style="border-color:#d8b46a">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div><h3 style="margin:0">Control Panel: ${esc(a.name)} <code>${esc(a.app_id)}</code></h3><p class="muted" style="margin:2px 0 0">${a.is_builtin?'Built-in main website anchor.':'External connected Cloudflare app / APK.'}</p></div>
+      <button type="button" class="btn" id="hcClose" style="background:#eef1f6;color:#172640">Close</button>
+    </div>
+
+    <div class="notice" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
+      <span>Public Config Endpoint (no secrets): <code>${esc(pubCfgPath)}</code></span>
+      <div class="row" style="gap:5px">
+        <button type="button" class="btn" style="padding:4px 8px;font-size:12px" id="hcCopyCfgUrl">Copy URL</button>
+        <a class="btn" style="padding:4px 8px;font-size:12px;text-decoration:none" href="${esc(pubCfgPath)}" target="_blank" rel="noopener">Preview JSON ↗</a>
+      </div>
+    </div>
+
+    <h4 style="margin:14px 0 6px">1. Remote Config &amp; Maintenance Control</h4>
+    <div class="grid2">
+      <div><label>Latest Version</label><input id="hc_lver" value="${esc(a.latest_version||'')}" placeholder="e.g. 1.4.0"></div>
+      <div><label>Minimum Supported Version</label><input id="hc_mver" value="${esc(a.min_version||'')}" placeholder="e.g. 1.2.0"></div>
+      <div><label>APK / Download URL (optional)</label><input id="hc_apk" value="${esc(a.apk_url||'')}" placeholder="https://.../app.apk"></div>
+      <div><label>Notice Level</label><select id="hc_nlevel">
+        <option value="info" ${a.notice_level==='info'?'selected':''}>Info</option>
+        <option value="warn" ${a.notice_level==='warn'?'selected':''}>Warning</option>
+        <option value="critical" ${a.notice_level==='critical'?'selected':''}>Critical</option>
+      </select></div>
+      <div><label>In-App Notice (EN)</label><textarea id="hc_nen" rows="2" placeholder="Optional banner message shown inside app">${esc(a.notice_en||'')}</textarea></div>
+      <div><label>In-App Notice (NE)</label><textarea id="hc_nne" rows="2" placeholder="एपभित्र देखाउने वैकल्पिक सूचना">${esc(a.notice_ne||'')}</textarea></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0 10px"><input type="checkbox" id="hc_maint" ${a.maintenance_mode?'checked':''} style="width:auto;margin:0"> Maintenance Mode ON (tell app/users service is temporarily paused)</label>
+    <div class="grid2">
+      <div><label>Maintenance Message (EN)</label><input id="hc_mmen" value="${esc(a.maintenance_msg_en||'')}" placeholder="Back shortly for updates."></div>
+      <div><label>Maintenance Message (NE)</label><input id="hc_mmne" value="${esc(a.maintenance_msg_ne||'')}" placeholder="केही समयमा पुनः खुल्नेछ।"></div>
+    </div>
+    <label>Custom Config JSON (feature flags, limits, URLs — public, never put secrets here!)</label>
+    <textarea id="hc_json" rows="4" style="font-family:ui-monospace,monospace;font-size:12px">${esc(prettyJson)}</textarea>
+    <div class="row"><button type="button" class="btn gold" id="hcSaveCfg">Save Remote Config</button><span id="hcCfgStatus" class="muted"></span></div>
+
+    <hr style="border:0;border-top:1px solid #e4e8ef;margin:16px 0">
+    <h4 style="margin:0 0 6px">2. App Profile &amp; Endpoints</h4>
+    <div class="grid2">
+      <div><label>Name</label><input id="hp_name" value="${esc(a.name)}"></div>
+      <div><label>Type</label><select id="hp_type" ${a.is_builtin?'disabled':''}>
+        <option value="website" ${a.app_type==='website'?'selected':''}>Website</option>
+        <option value="web" ${a.app_type==='web'?'selected':''}>Web App</option>
+        <option value="apk" ${a.app_type==='apk'?'selected':''}>Android APK</option>
+        <option value="hybrid" ${a.app_type==='hybrid'?'selected':''}>Web + APK</option>
+      </select></div>
+      <div><label>Linked Granshi Page</label><select id="hp_slug"><option value="">— None —</option>${pageOptions}</select></div>
+      <div><label>Base URL (https://)</label><input id="hp_base" value="${esc(a.base_url||'')}"></div>
+      <div><label>Health URL (https://)</label><input id="hp_health" value="${esc(a.health_url||'')}"></div>
+      <div><label>Admin Bridge URL (https:// optional)</label><input id="hp_admin" value="${esc(a.admin_api_url||'')}"></div>
+    </div>
+    <label>Notes</label><textarea id="hp_notes" rows="2">${esc(a.notes||'')}</textarea>
+    ${!a.is_builtin?`<label style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><input type="checkbox" id="hp_en" ${a.enabled?'checked':''} style="width:auto;margin:0"> Enabled</label>`:''}
+    <div class="row" style="justify-content:space-between">
+      <div class="row"><button type="button" class="btn" id="hpSave">Save Profile</button><span id="hpStatus" class="muted"></span></div>
+      ${!a.is_builtin?`<button type="button" class="btn danger" id="hpDelete">Remove App</button>`:''}
+    </div>
+
+    ${!a.is_builtin?`<hr style="border:0;border-top:1px solid #e4e8ef;margin:16px 0">
+    <h4 style="margin:0 0 6px">3. Bridge Key &amp; Health Check</h4>
+    <p class="muted" style="margin:4px 0 8px">Active key prefix: <code>${esc(a.secret_prefix||'none')}</code> · Stored hashed (SHA-256) in D1. Rotating immediately revokes the old key.</p>
+    <div class="row">
+      <button type="button" class="btn gold" id="hcRotate">↻ Rotate Secret Key</button>
+      <button type="button" class="btn" id="hcPing">Run Health Ping</button>
+      <button type="button" class="btn" id="hcOpenGuide" style="background:#eef1f6;color:#172640">View Bridge Guide</button>
+      <span id="hcKeyStatus" class="muted"></span>
+    </div>`:''}
+  </div>`;
+}
+
+function bindHubControl(v,body,a){
+  $('#hcClose',body).onclick=()=>{_hubFocusAppId='';renderAppsHub(v);};
+  $('#hcCopyCfgUrl',body).onclick=()=>{
+    const full=location.origin+'/api/public/app-config/'+encodeURIComponent(a.app_id);
+    navigator.clipboard?.writeText(full).then(()=>showToast('Config URL copied','ok')).catch(()=>showToast(full,''));
+  };
+  $('#hcSaveCfg',body).onclick=async()=>{
+    const st=$('#hcCfgStatus',body),btn=$('#hcSaveCfg',body);
+    btn.disabled=true;st.textContent='Saving…';
+    try{
+      await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify({
+        latest_version:$('#hc_lver',body).value.trim(),
+        min_version:$('#hc_mver',body).value.trim(),
+        apk_url:$('#hc_apk',body).value.trim(),
+        notice_level:$('#hc_nlevel',body).value,
+        notice_en:$('#hc_nen',body).value.trim(),
+        notice_ne:$('#hc_nne',body).value.trim(),
+        maintenance_mode:$('#hc_maint',body).checked,
+        maintenance_msg_en:$('#hc_mmen',body).value.trim(),
+        maintenance_msg_ne:$('#hc_mmne',body).value.trim(),
+        config_json:$('#hc_json',body).value
+      })});
+      st.textContent='Saved ✓';showToast('Remote config updated','ok');
+      renderAppsHub(v);
+    }catch(e){st.textContent=e.message;btn.disabled=false;}
+  };
+  $('#hpSave',body).onclick=async()=>{
+    const st=$('#hpStatus',body),btn=$('#hpSave',body);
+    btn.disabled=true;st.textContent='Saving…';
+    try{
+      await api('/admin/apps',{method:'POST',body:JSON.stringify({
+        app_id:a.app_id,name:$('#hp_name',body).value.trim(),app_type:$('#hp_type',body).value,
+        page_slug:$('#hp_slug',body).value,base_url:$('#hp_base',body).value.trim(),
+        health_url:$('#hp_health',body).value.trim(),admin_api_url:$('#hp_admin',body).value.trim(),
+        notes:$('#hp_notes',body).value.trim(),enabled:a.is_builtin?true:($('#hp_en',body)?.checked??true)
+      })});
+      st.textContent='Saved ✓';showToast('App profile updated','ok');
+      renderAppsHub(v);
+    }catch(e){st.textContent=e.message;btn.disabled=false;}
+  };
+  const delBtn=$('#hpDelete',body);
+  if(delBtn)delBtn.onclick=async()=>{
+    if(!confirm(`Remove "${a.name}" (${a.app_id}) and its hub alerts? This does not touch that app's own repo/D1/R2.`))return;
+    try{
+      await api('/admin/apps/'+encodeURIComponent(a.app_id),{method:'DELETE'});
+      _hubFocusAppId='';showToast('App removed','ok');renderAppsHub(v);
+    }catch(e){showToast(e.message,'err');}
+  };
+  const rotBtn=$('#hcRotate',body);
+  if(rotBtn)rotBtn.onclick=async()=>{
+    if(!confirm(`Rotate bridge key for "${a.name}"? The old GRANSHI_HUB_KEY will stop working immediately.`))return;
+    try{
+      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/rotate-secret',{method:'POST',body:'{}'});
+      _hubSecretOnce={app_id:a.app_id,secret:r.secret_once};
+      showToast('Key rotated — copy it now!','ok');
+      renderAppsHub(v);
+    }catch(e){showToast(e.message,'err');}
+  };
+  const pingBtn=$('#hcPing',body);
+  if(pingBtn)pingBtn.onclick=async()=>{
+    const st=$('#hcKeyStatus',body);st.textContent='Pinging…';pingBtn.disabled=true;
+    try{
+      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});
+      st.textContent=r.ok?`Online · HTTP ${r.http_status} · ${r.ms}ms`:`Issue · ${r.status} · ${r.error||'HTTP '+r.http_status}`;
+      showToast(r.ok?'App is online ✓':'Health check warning',r.ok?'ok':'err');
+      setTimeout(()=>renderAppsHub(v),900);
+    }catch(e){st.textContent=e.message;pingBtn.disabled=false;}
+  };
+  const guideBtn=$('#hcOpenGuide',body);
+  if(guideBtn)guideBtn.onclick=()=>{_hubGuideAppId=a.app_id;_hubSubTab='guide';renderAppsHub(v);};
+}
+
+async function drawHubAlerts(v,body,apps){
+  const qs=new URLSearchParams();
+  if(_hubAlertFilter.app_id)qs.set('app_id',_hubAlertFilter.app_id);
+  if(_hubAlertFilter.status)qs.set('status',_hubAlertFilter.status);
+  if(_hubAlertFilter.severity)qs.set('severity',_hubAlertFilter.severity);
+  const data=await api('/admin/hub/events'+(qs.toString()?'?'+qs.toString():''));
+  const events=Array.isArray(data.events)?data.events:[];
+  const appOpts=apps.map(a=>`<option value="${esc(a.app_id)}" ${_hubAlertFilter.app_id===a.app_id?'selected':''}>${esc(a.name)}</option>`).join('');
+  const cards=events.map(ev=>{
+    const sevCls='hub-sev-'+(ev.severity||'info');
+    return `<div class="hub-event-card ${ev.status==='unread'?'is-unread':''}" data-ev-card="${ev.id}">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="row" style="gap:6px">
+          <span class="hub-type">${esc(ev.app_name||ev.app_id)}</span>
+          <span class="badge ${sevCls}">${esc((ev.severity||'info').toUpperCase())}</span>
+          <span class="badge draft">${esc(ev.event_type||'info')}</span>
+          <span class="badge ${ev.status==='resolved'?'published':ev.status==='unread'?'new':'draft'}">${esc(ev.status)}</span>
+        </div>
+        <small class="muted">${esc((ev.created_at||'').replace('T',' ').slice(0,19))}</small>
+      </div>
+      <div style="font-weight:700;font-size:14.5px;margin-top:6px">${esc(ev.title)}</div>
+      ${ev.body?`<div class="hub-body">${esc(ev.body)}</div>`:''}
+      ${(ev.sender_name||ev.sender_email)?`<div class="muted" style="font-size:12px">From: <b>${esc(ev.sender_name||'User')}</b>${ev.sender_email?' · '+esc(ev.sender_email):''}</div>`:''}
+      <div class="row" style="gap:6px;margin-top:9px">
+        ${ev.status==='unread'?`<button type="button" class="btn" style="padding:5px 9px;font-size:12px" data-ev-st="read" data-ev-id="${ev.id}">Mark Read</button>`:''}
+        ${ev.status!=='resolved'?`<button type="button" class="btn gold" style="padding:5px 9px;font-size:12px" data-ev-st="resolved" data-ev-id="${ev.id}">Resolve</button>`:''}
+        ${ev.sender_email?`<button type="button" class="btn" style="padding:5px 9px;font-size:12px" data-ev-reply-open="${ev.id}">Reply by Email</button>`:''}
+        <button type="button" class="btn danger" style="padding:5px 9px;font-size:12px" data-ev-del="${ev.id}">Delete</button>
+      </div>
+      ${ev.sender_email?`<div class="reply-box" id="evReplyBox-${ev.id}">
+        <label>To</label><input id="evRepTo-${ev.id}" value="${esc(ev.sender_email)}">
+        <label>Subject</label><input id="evRepSub-${ev.id}" value="${esc('Re: ['+(ev.app_name||ev.app_id)+'] '+ev.title)}">
+        <label>Reply Message</label><textarea id="evRepBody-${ev.id}" rows="4" placeholder="Write your reply…"></textarea>
+        <div class="row"><button type="button" class="btn gold" data-ev-reply-send="${ev.id}">Send Email Reply</button><span id="evRepSt-${ev.id}" class="muted"></span></div>
+      </div>`:''}
+    </div>`;
+  }).join('')||'<p class="muted" style="margin:14px 0">No alerts yet. When your connected apps post events to <code>/api/hub/events</code>, they appear here in real time with push alerts.</p>';
+
+  body.innerHTML=`<div class="box" style="margin-top:0">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3 style="margin:0">Unified Cross-App Alerts &amp; Inbox</h3>
+      <div class="row" style="gap:6px">
+        <button type="button" class="btn" id="haMarkAll" style="background:#eef1f6;color:#172640">Mark All Read</button>
+        <button type="button" class="btn" id="haReload" style="background:#eef1f6;color:#172640">↻ Refresh</button>
+      </div>
+    </div>
+    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px">
+      <select id="hf_app" style="margin:0"><option value="">All Apps</option>${appOpts}</select>
+      <select id="hf_status" style="margin:0"><option value="">All Status</option><option value="unread" ${_hubAlertFilter.status==='unread'?'selected':''}>Unread</option><option value="read" ${_hubAlertFilter.status==='read'?'selected':''}>Read</option><option value="resolved" ${_hubAlertFilter.status==='resolved'?'selected':''}>Resolved</option></select>
+      <select id="hf_sev" style="margin:0"><option value="">All Severity</option><option value="critical" ${_hubAlertFilter.severity==='critical'?'selected':''}>Critical</option><option value="warn" ${_hubAlertFilter.severity==='warn'?'selected':''}>Warning</option><option value="info" ${_hubAlertFilter.severity==='info'?'selected':''}>Info</option></select>
+    </div>
+    ${cards}
+  </div>`;
+
+  $('#hf_app',body).onchange=e=>{_hubAlertFilter.app_id=e.target.value;renderAppsHub(v);};
+  $('#hf_status',body).onchange=e=>{_hubAlertFilter.status=e.target.value;renderAppsHub(v);};
+  $('#hf_sev',body).onchange=e=>{_hubAlertFilter.severity=e.target.value;renderAppsHub(v);};
+  $('#haReload',body).onclick=()=>renderAppsHub(v);
+  $('#haMarkAll',body).onclick=async()=>{
+    await api('/admin/hub/events/mark-all-read',{method:'POST',body:JSON.stringify({app_id:_hubAlertFilter.app_id||''})});
+    showToast('Marked all read','ok');pollAdminNotifications();renderAppsHub(v);
+  };
+  $$('[data-ev-st]',body).forEach(b=>b.onclick=async()=>{
+    await api('/admin/hub/events/'+b.dataset.evId+'/status',{method:'POST',body:JSON.stringify({status:b.dataset.evSt})});
+    pollAdminNotifications();renderAppsHub(v);
+  });
+  $$('[data-ev-del]',body).forEach(b=>b.onclick=async()=>{
+    if(!confirm('Delete this hub event?'))return;
+    await api('/admin/hub/events/'+b.dataset.evDel,{method:'DELETE'});
+    pollAdminNotifications();renderAppsHub(v);
+  });
+  $$('[data-ev-reply-open]',body).forEach(b=>b.onclick=()=>{
+    $('#evReplyBox-'+b.dataset.evReplyOpen,body)?.classList.toggle('open');
+  });
+  $$('[data-ev-reply-send]',body).forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.evReplySend,st=$('#evRepSt-'+id,body);
+    b.disabled=true;st.textContent='Sending…';
+    try{
+      await api('/admin/hub/events/'+id+'/reply',{method:'POST',body:JSON.stringify({
+        to:$('#evRepTo-'+id,body).value.trim(),
+        subject:$('#evRepSub-'+id,body).value.trim(),
+        body:$('#evRepBody-'+id,body).value.trim()
+      })});
+      showToast('Reply sent & resolved ✓','ok');pollAdminNotifications();renderAppsHub(v);
+    }catch(e){st.textContent=e.message;b.disabled=false;}
+  });
+}
+
+function drawHubGuide(v,body,apps){
+  const appOpts=apps.map(a=>`<option value="${esc(a.app_id)}" ${_hubGuideAppId===a.app_id?'selected':''}>${esc(a.name)} (${esc(a.app_id)})</option>`).join('');
+  const id=_hubGuideAppId||'your-app-id';
+  const snippet=`// Cloudflare Worker helper inside "${id}" repo (env.GRANSHI_HUB_KEY is a Secret)
+const HUB_ORIGIN = "https://gopalkoirala.com.np";
+const HUB_APP_ID = "${id}";
+
+// 1) Read remote config (public, cached 60s, no secret required)
+export async function fetchHubConfig() {
+  const res = await fetch(\`\${HUB_ORIGIN}/api/public/app-config/\${HUB_APP_ID}\`);
+  return res.ok ? res.json() : null;
+}
+
+// 2) Send alerts / feedback / errors into Granshi Central Admin
+export async function sendHubEvent(env, { event_type = "feedback", severity = "info", title, body = "", sender_name = "", sender_email = "" }) {
+  if (!env.GRANSHI_HUB_KEY) return;
+  await fetch(\`\${HUB_ORIGIN}/api/hub/events\`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-app-id": HUB_APP_ID,
+      "x-hub-key": env.GRANSHI_HUB_KEY,
+      "x-hub-timestamp": String(Date.now()),
+    },
+    body: JSON.stringify({ event_type, severity, title, body, sender_name, sender_email }),
+  });
+}
+
+// 3) Optional heartbeat (called by cron or status route)
+export async function sendHubHeartbeat(env, version = "") {
+  if (!env.GRANSHI_HUB_KEY) return;
+  await fetch(\`\${HUB_ORIGIN}/api/hub/heartbeat\`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-app-id": HUB_APP_ID,
+      "x-hub-key": env.GRANSHI_HUB_KEY,
+      "x-hub-timestamp": String(Date.now()),
+    },
+    body: JSON.stringify({ version }),
+  });
+}`;
+
+  const promptText=`Connect this app ("${id}") to Granshi Central Admin (https://gopalkoirala.com.np):
+1. Do NOT hardcode any secret. Read env.GRANSHI_HUB_KEY from Cloudflare Secrets.
+2. Fetch remote config (latest_version, min_version, apk_url, notice_en/ne, maintenance_mode) from GET https://gopalkoirala.com.np/api/public/app-config/${id}.
+3. Forward user feedback, contact messages, and critical errors to POST https://gopalkoirala.com.np/api/hub/events with headers x-app-id: "${id}", x-hub-key: env.GRANSHI_HUB_KEY, x-hub-timestamp: String(Date.now()).
+4. Keep existing D1, R2, and public pages completely intact. Once verified in Granshi Central Admin, its old standalone admin UI can be retired safely.`;
+
+  body.innerHTML=`<div class="box" style="margin-top:0">
+    <h3 style="margin-top:0">Bridge Integration Guide</h3>
+    <p class="muted">Keep each app's own repo, D1, and R2 independent. Add this lightweight server-to-server bridge so it reports to Granshi Central Admin.</p>
+    <label>Choose App</label>
+    <select id="hg_app" style="max-width:360px">${appOpts}</select>
+    <div class="notice"><b>Setup Steps:</b> 1) Connect the app in the <b>Apps</b> tab and copy its one-time key. 2) Add it in that app's Cloudflare Worker Secrets as <code>GRANSHI_HUB_KEY</code>. 3) Paste the helper below. 4) Once alerts &amp; remote config work smoothly, you can safely remove that app's old standalone admin UI while keeping this bridge endpoint.</div>
+    <div class="row" style="justify-content:space-between;align-items:center"><b>Cloudflare Worker Snippet</b><button type="button" class="btn gold" id="hgCopyCode" style="padding:5px 10px;font-size:12px">Copy Snippet</button></div>
+    <pre class="hub-code" id="hgCode">${esc(snippet)}</pre>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-top:12px"><b>AI Developer Prompt (copy into that app's repo)</b><button type="button" class="btn" id="hgCopyPrompt" style="padding:5px 10px;font-size:12px">Copy Prompt</button></div>
+    <pre class="hub-code" id="hgPrompt">${esc(promptText)}</pre>
+  </div>`;
+  $('#hg_app',body).onchange=e=>{_hubGuideAppId=e.target.value;renderAppsHub(v);};
+  $('#hgCopyCode',body).onclick=()=>navigator.clipboard?.writeText(snippet).then(()=>showToast('Snippet copied','ok')).catch(()=>showToast('Select text to copy',''));
+  $('#hgCopyPrompt',body).onclick=()=>navigator.clipboard?.writeText(promptText).then(()=>showToast('Prompt copied','ok')).catch(()=>showToast('Select text to copy',''));
+}
+
+async function drawHubAudit(v,body){
+  const data=await api('/admin/hub/audit');
+  const logs=Array.isArray(data.logs)?data.logs:[];
+  body.innerHTML=`<div class="box" style="margin-top:0">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Central Admin Audit Log</h3>
+      <button type="button" class="btn" id="haAuditRef" style="background:#eef1f6;color:#172640">↻ Refresh</button>
+    </div>
+    <p class="muted">Every app connection, secret rotation, remote config update, health ping, and hub email reply is recorded here.</p>
+    <div style="margin-top:8px">
+      ${logs.length?logs.map(l=>`<div class="hub-audit-row">
+        <div><span class="hub-type">${esc(l.app_id)}</span> <b>${esc(l.action)}</b> — ${esc(l.summary)}</div>
+        <div class="muted" style="font-size:12px">${esc(l.admin_email)} · ${esc((l.created_at||'').replace('T',' ').slice(0,19))}</div>
+      </div>`).join(''):'<p class="muted">No audit actions recorded yet.</p>'}
+    </div>
+  </div>`;
+  $('#haAuditRef',body).onclick=()=>renderAppsHub(v);
+}
+
 boot();
 </script>
 </body>

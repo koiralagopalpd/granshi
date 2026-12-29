@@ -89,6 +89,240 @@ async function ensurePushTable(env) {
     "CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_email TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, user_agent TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
   ).run();
 }
+
+const HUB_APP_TYPES = new Set(["website", "web", "apk", "hybrid"]);
+const HUB_EVENT_TYPES = new Set(["feedback", "message", "email", "alert", "security", "error", "report", "health", "info"]);
+const HUB_SEVERITIES = new Set(["info", "warn", "critical"]);
+const HUB_NOTICE_LEVELS = new Set(["info", "warn", "critical"]);
+const HUB_EVENT_STATUSES = new Set(["unread", "read", "resolved"]);
+
+async function ensureHubTables(env) {
+  if (!env.DB) return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS connected_apps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    app_id TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    app_type TEXT NOT NULL DEFAULT 'web',
+    page_slug TEXT NOT NULL DEFAULT '',
+    base_url TEXT NOT NULL DEFAULT '',
+    admin_api_url TEXT NOT NULL DEFAULT '',
+    health_url TEXT NOT NULL DEFAULT '',
+    secret_prefix TEXT NOT NULL DEFAULT '',
+    secret_hash TEXT NOT NULL DEFAULT '',
+    latest_version TEXT NOT NULL DEFAULT '',
+    min_version TEXT NOT NULL DEFAULT '',
+    apk_url TEXT NOT NULL DEFAULT '',
+    notice_en TEXT NOT NULL DEFAULT '',
+    notice_ne TEXT NOT NULL DEFAULT '',
+    notice_level TEXT NOT NULL DEFAULT 'info',
+    maintenance_mode INTEGER NOT NULL DEFAULT 0,
+    maintenance_msg_en TEXT NOT NULL DEFAULT '',
+    maintenance_msg_ne TEXT NOT NULL DEFAULT '',
+    config_json TEXT NOT NULL DEFAULT '{}',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    is_builtin INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending',
+    last_seen_at TEXT,
+    last_health_ms INTEGER,
+    last_health_error TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS hub_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    app_id TEXT NOT NULL,
+    event_type TEXT NOT NULL DEFAULT 'info',
+    severity TEXT NOT NULL DEFAULT 'info',
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    sender_name TEXT NOT NULL DEFAULT '',
+    sender_email TEXT NOT NULL DEFAULT '',
+    meta_json TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'unread',
+    created_at TEXT NOT NULL
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS hub_audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    admin_email TEXT NOT NULL,
+    app_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`).run();
+  const existing = await env.DB.prepare("SELECT id FROM connected_apps WHERE app_id=?").bind("granshi").first().catch(() => null);
+  if (!existing) {
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO connected_apps(app_id,name,app_type,page_slug,base_url,health_url,enabled,is_builtin,status,last_seen_at,notes,created_at,updated_at) VALUES(?,?,?,?,?,?,1,1,'live',?,?,?,?)"
+    ).bind(
+      "granshi",
+      "Granshi Website",
+      "website",
+      "",
+      "https://gopalkoirala.com.np",
+      "",
+      now,
+      "Main website & content hub (built-in).",
+      now,
+      now
+    ).run().catch(() => {});
+  }
+}
+
+function normalizeHubAppId(raw) {
+  return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+}
+
+function bytesToHex(u8) {
+  return [...u8].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256HexStr(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text || "")));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+function timingSafeHexEqual(a, b) {
+  const s1 = String(a || "");
+  const s2 = String(b || "");
+  if (!s1 || s1.length !== s2.length) return false;
+  let diff = 0;
+  for (let i = 0; i < s1.length; i++) diff |= s1.charCodeAt(i) ^ s2.charCodeAt(i);
+  return diff === 0;
+}
+
+function generateHubSecret() {
+  const raw = new Uint8Array(24);
+  crypto.getRandomValues(raw);
+  const secret = "ghub_" + bytesToHex(raw);
+  return { secret, prefix: secret.slice(0, 11) + "…" };
+}
+
+function isSafeExternalHttpsUrl(raw, allowEmpty = true) {
+  const s = String(raw || "").trim();
+  if (!s) return allowEmpty;
+  let parsed;
+  try { parsed = new URL(s); } catch { return false; }
+  if (parsed.protocol !== "https:") return false;
+  const host = parsed.hostname.toLowerCase();
+  if (!host || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".localhost")) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) return false;
+  if (parsed.username || parsed.password) return false;
+  return true;
+}
+
+function sanitizePublicAppConfigUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (s.startsWith("/") && !s.startsWith("//")) return s;
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.toString();
+  } catch {}
+  return "";
+}
+
+function parseSafeJsonObject(raw) {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
+  try {
+    const v = JSON.parse(String(raw || "{}"));
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+async function logHubAudit(env, adminEmail, appId, action, summary) {
+  try {
+    await env.DB.prepare(
+      "INSERT INTO hub_audit_logs(admin_email,app_id,action,summary,created_at) VALUES(?,?,?,?,?)"
+    ).bind(String(adminEmail || ""), String(appId || "system"), String(action || "").slice(0, 60), String(summary || "").slice(0, 300), new Date().toISOString()).run();
+  } catch {}
+}
+
+function publicAppConfigRow(row) {
+  return {
+    ok: true,
+    app_id: row.app_id,
+    name: row.name,
+    app_type: row.app_type,
+    page_url: row.page_slug ? "/" + encodeURIComponent(row.page_slug) : "",
+    enabled: Boolean(row.enabled),
+    status: row.maintenance_mode ? "maintenance" : (row.status || "live"),
+    latest_version: row.latest_version || "",
+    min_version: row.min_version || "",
+    apk_url: sanitizePublicAppConfigUrl(row.apk_url),
+    notice_en: row.notice_en || "",
+    notice_ne: row.notice_ne || "",
+    notice_level: HUB_NOTICE_LEVELS.has(row.notice_level) ? row.notice_level : "info",
+    maintenance_mode: Boolean(row.maintenance_mode),
+    maintenance_msg_en: row.maintenance_msg_en || "",
+    maintenance_msg_ne: row.maintenance_msg_ne || "",
+    config: parseSafeJsonObject(row.config_json),
+    updated_at: row.updated_at || "",
+  };
+}
+
+function adminAppRow(row, unreadMap = {}) {
+  return {
+    id: row.id,
+    app_id: row.app_id,
+    name: row.name,
+    app_type: row.app_type,
+    page_slug: row.page_slug || "",
+    base_url: row.base_url || "",
+    admin_api_url: row.admin_api_url || "",
+    health_url: row.health_url || "",
+    has_secret: Boolean(row.secret_hash),
+    secret_prefix: row.secret_prefix || "",
+    latest_version: row.latest_version || "",
+    min_version: row.min_version || "",
+    apk_url: row.apk_url || "",
+    notice_en: row.notice_en || "",
+    notice_ne: row.notice_ne || "",
+    notice_level: row.notice_level || "info",
+    maintenance_mode: Boolean(row.maintenance_mode),
+    maintenance_msg_en: row.maintenance_msg_en || "",
+    maintenance_msg_ne: row.maintenance_msg_ne || "",
+    config_json: row.config_json || "{}",
+    enabled: Boolean(row.enabled),
+    is_builtin: Boolean(row.is_builtin),
+    status: row.maintenance_mode ? "maintenance" : (row.status || "pending"),
+    last_seen_at: row.last_seen_at || null,
+    last_health_ms: row.last_health_ms ?? null,
+    last_health_error: row.last_health_error || "",
+    notes: row.notes || "",
+    unread_events: Number(unreadMap[row.app_id] || 0),
+    created_at: row.created_at || "",
+    updated_at: row.updated_at || "",
+  };
+}
+
+async function verifyHubBridgeAuth(req, env) {
+  await ensureHubTables(env);
+  const appId = normalizeHubAppId(req.headers.get("x-app-id") || "");
+  const providedKey = String(req.headers.get("x-hub-key") || "").trim();
+  const tsRaw = String(req.headers.get("x-hub-timestamp") || "").trim();
+  if (!appId || !providedKey || !providedKey.startsWith("ghub_")) {
+    return { ok: false, status: 401, error: "Missing or invalid Hub credentials." };
+  }
+  if (tsRaw) {
+    const tsNum = Number(tsRaw);
+    if (!Number.isFinite(tsNum) || Math.abs(Date.now() - tsNum) > 5 * 60 * 1000) {
+      return { ok: false, status: 401, error: "Request timestamp expired." };
+    }
+  }
+  const app = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND enabled=1 AND is_builtin=0").bind(appId).first();
+  if (!app || !app.secret_hash) {
+    return { ok: false, status: 401, error: "App not registered or disabled." };
+  }
+  const providedHash = await sha256HexStr(providedKey);
+  if (!timingSafeHexEqual(providedHash, app.secret_hash)) {
+    return { ok: false, status: 401, error: "Invalid Hub key." };
+  }
+  return { ok: true, app };
+}
 function concatUint8(...arrays) {
   const len = arrays.reduce((acc, a) => acc + a.byteLength, 0);
   const out = new Uint8Array(len);
@@ -1348,6 +1582,86 @@ async function api(req, env, ctx = null) {
   if (p === "/api/health") return json({ ok: true, v: 4 });
   if (p === "/api/public" && method === "GET")
     return json(await publicHome(env));
+
+  // Public read-only Remote App Config (zero secrets; safe for web apps & APKs)
+  if (p.startsWith("/api/public/app-config/") && (method === "GET" || method === "OPTIONS")) {
+    const corsHeaders = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": "content-type",
+      "cache-control": "public, max-age=60",
+    };
+    if (method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(decodeURIComponent(p.slice("/api/public/app-config/".length)));
+    if (!appId) return json({ error: "Invalid app ID." }, 400, corsHeaders);
+    const row = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    if (!row) return json({ error: "App not found." }, 404, corsHeaders);
+    return json(publicAppConfigRow(row), 200, corsHeaders);
+  }
+
+  // Server-to-server Hub Bridge endpoints (authenticated via per-app X-App-Id + X-Hub-Key SHA-256 hash)
+  if (p === "/api/hub/events" && method === "POST") {
+    const v = await verifyHubBridgeAuth(req, env);
+    if (!v.ok) return json({ error: v.error }, v.status);
+    const x = await body(req);
+    const recentCutoff = new Date(Date.now() - 60 * 1000).toISOString();
+    const rc = await env.DB.prepare("SELECT COUNT(*) AS n FROM hub_events WHERE app_id=? AND created_at>?").bind(v.app.app_id, recentCutoff).first().catch(() => ({ n: 0 }));
+    if (Number(rc?.n || 0) >= 60) return json({ error: "Rate limit exceeded for this app." }, 429);
+    const eventType = HUB_EVENT_TYPES.has(String(x.event_type || "").toLowerCase()) ? String(x.event_type).toLowerCase() : "info";
+    const severity = HUB_SEVERITIES.has(String(x.severity || "").toLowerCase()) ? String(x.severity).toLowerCase() : "info";
+    const title = String(x.title || "").trim().slice(0, 180);
+    const eventBody = String(x.body || "").trim().slice(0, 4000);
+    if (!title) return json({ error: "Event title is required." }, 400);
+    const senderName = String(x.sender_name || "").trim().slice(0, 120);
+    const senderEmail = String(x.sender_email || "").trim().slice(0, 180);
+    const metaStr = JSON.stringify(parseSafeJsonObject(x.meta)).slice(0, 4000);
+    const now = new Date().toISOString();
+    const ins = await env.DB.prepare(
+      "INSERT INTO hub_events(app_id,event_type,severity,title,body,sender_name,sender_email,meta_json,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)"
+    ).bind(v.app.app_id, eventType, severity, title, eventBody, senderName, senderEmail, metaStr, "unread", now).run();
+    const nextStatus = v.app.maintenance_mode ? "maintenance" : "live";
+    await env.DB.prepare("UPDATE connected_apps SET last_seen_at=?, status=?, last_health_error='', updated_at=? WHERE app_id=?")
+      .bind(now, nextStatus, now, v.app.app_id).run().catch(() => {});
+    queueAdminPush(ctx, env, {
+      title: `[${v.app.name}] ${title}`.slice(0, 110),
+      body: (senderName ? `${senderName}: ` : "") + (eventBody || title).slice(0, 100),
+      url: "/admin#apps",
+      tag: "granshi-hub-" + v.app.app_id,
+    });
+    if (severity === "critical") {
+      const settings = await getSettings(env).catch(() => ({}));
+      const alertTo = String(settings.security_alert_email || settings.contact_email || "").trim();
+      if (alertTo && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alertTo)) {
+        const mailPromise = sendEmail(env, {
+          to: alertTo,
+          subject: `[Granshi Hub · ${v.app.name}] CRITICAL: ${title}`.slice(0, 160),
+          html: `<p><strong>App:</strong> ${escapeHtml(v.app.name)} (${escapeHtml(v.app.app_id)})</p><p><strong>Type:</strong> ${escapeHtml(eventType)} · <strong>Severity:</strong> ${escapeHtml(severity)}</p><p><strong>Title:</strong> ${escapeHtml(title)}</p><p>${escapeHtml(eventBody).replace(/\n/g, "<br>")}</p>${senderEmail ? `<p><strong>Sender:</strong> ${escapeHtml(senderName)} &lt;${escapeHtml(senderEmail)}&gt;</p>` : ""}`,
+        }).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(mailPromise);
+      }
+    }
+    return json({ ok: true, id: ins?.meta?.last_row_id || null, config_updated_at: v.app.updated_at || now });
+  }
+
+  if (p === "/api/hub/heartbeat" && method === "POST") {
+    const v = await verifyHubBridgeAuth(req, env);
+    if (!v.ok) return json({ error: v.error }, v.status);
+    const x = await body(req);
+    const now = new Date().toISOString();
+    const version = String(x.version || "").trim().slice(0, 40);
+    const statusIn = String(x.status || "live").toLowerCase();
+    const allowedStatus = ["live", "degraded", "down"].includes(statusIn) ? statusIn : "live";
+    const nextStatus = v.app.maintenance_mode ? "maintenance" : allowedStatus;
+    if (version && !v.app.latest_version) {
+      await env.DB.prepare("UPDATE connected_apps SET last_seen_at=?, status=?, latest_version=?, last_health_error='', updated_at=? WHERE app_id=?")
+        .bind(now, nextStatus, version, now, v.app.app_id).run();
+    } else {
+      await env.DB.prepare("UPDATE connected_apps SET last_seen_at=?, status=?, last_health_error='', updated_at=? WHERE app_id=?")
+        .bind(now, nextStatus, now, v.app.app_id).run();
+    }
+    return json({ ok: true, config: publicAppConfigRow({ ...v.app, status: nextStatus }) });
+  }
   if (p === "/api/pages" && method === "GET") {
     const limit = Math.max(1, Math.min(48, Number(u.searchParams.get("limit") || 16)));
     const offset = Math.max(0, Math.min(100000, Number(u.searchParams.get("offset") || 0)));
@@ -1853,11 +2167,32 @@ async function api(req, env, ctx = null) {
       }));
     const um = Number(contactUnread?.n || 0);
     const ue = Number(emailUnread?.n || 0);
+    await ensureHubTables(env);
+    const hubUnreadRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM hub_events WHERE status='unread'").first().catch(() => ({ n: 0 }));
+    const uh = Number(hubUnreadRow?.n || 0);
+    const hubRows = await safeAll(
+      env,
+      "SELECT id,app_id,event_type,severity,title,body,sender_name,created_at FROM hub_events WHERE status='unread' ORDER BY created_at DESC LIMIT 6"
+    );
+    const hubMapped = hubRows.map((h) => ({
+      id: "hub-" + h.id,
+      kind: "hub",
+      app_id: h.app_id,
+      severity: h.severity,
+      sender: `[${h.app_id}] ${h.sender_name || h.event_type}`,
+      subject: h.title,
+      preview: String(h.body || "").slice(0, 100),
+      created_at: h.created_at,
+    }));
+    const allLatest = [...merged, ...hubMapped]
+      .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
+      .slice(0, 10);
     return json({
       unread_messages: um,
       unread_emails: ue,
-      total_unread: um + ue,
-      latest_items: merged
+      unread_hub_events: uh,
+      total_unread: um + ue + uh,
+      latest_items: allLatest
     });
   }
 
@@ -1919,6 +2254,7 @@ async function api(req, env, ctx = null) {
   if (p === "/api/admin/overview") {
     const pub = await allPublic(env);
     await ensureQaPopulated(env);
+    await ensureHubTables(env);
     const qaCnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM site_qa_index").first().catch(() => ({ n: 0 }));
     const contactUnread = await env.DB.prepare(
       "SELECT COUNT(*) AS n FROM messages m LEFT JOIN admin_message_reads r ON r.message_id=m.id AND r.admin_email=? WHERE r.message_id IS NULL AND (m.reply_text IS NULL OR (m.reply_text NOT LIKE ? AND m.reply_text NOT LIKE ?))"
@@ -1926,7 +2262,272 @@ async function api(req, env, ctx = null) {
     const emailUnread = await env.DB.prepare(
       "SELECT COUNT(*) AS n FROM messages m JOIN inbound_email_events e ON e.message_id=m.id LEFT JOIN admin_message_reads r ON r.message_id=m.id AND r.admin_email=? WHERE r.message_id IS NULL AND m.reply_text LIKE ? AND m.subject NOT LIKE '[Granshi]%'"
     ).bind(who,'{"inbound":true%').first();
-    return json({ email: who, new_messages: contactUnread?.n || 0, unread_emails: emailUnread?.n || 0, qa_count: Number(qaCnt?.n || 0), ...pub });
+    const appRows = await safeAll(env, "SELECT * FROM connected_apps ORDER BY is_builtin DESC, name ASC");
+    const hubUnreadRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM hub_events WHERE status='unread'").first().catch(() => ({ n: 0 }));
+    const unreadByAppRows = await safeAll(env, "SELECT app_id, COUNT(*) AS n FROM hub_events WHERE status='unread' GROUP BY app_id");
+    const unreadMap = {};
+    for (const r of unreadByAppRows) unreadMap[r.app_id] = Number(r.n || 0);
+    const pendingCommentsRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE status='pending'").first().catch(() => ({ n: 0 }));
+    return json({
+      email: who,
+      new_messages: contactUnread?.n || 0,
+      unread_emails: emailUnread?.n || 0,
+      unread_hub_events: Number(hubUnreadRow?.n || 0),
+      pending_comments: Number(pendingCommentsRow?.n || 0),
+      qa_count: Number(qaCnt?.n || 0),
+      apps: appRows.map((r) => adminAppRow(r, unreadMap)),
+      ...pub
+    });
+  }
+
+  // ---- Granshi Central Admin: Connected Apps Hub & Unified Event Stream ----
+  if (p === "/api/admin/apps" && method === "GET") {
+    await ensureHubTables(env);
+    const appRows = await safeAll(env, "SELECT * FROM connected_apps ORDER BY is_builtin DESC, name ASC");
+    const unreadByAppRows = await safeAll(env, "SELECT app_id, COUNT(*) AS n FROM hub_events WHERE status='unread' GROUP BY app_id");
+    const unreadMap = {};
+    for (const r of unreadByAppRows) unreadMap[r.app_id] = Number(r.n || 0);
+    const pageCnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM pages WHERE published=1").first().catch(() => ({ n: 0 }));
+    const deptCnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM departments WHERE visible=1").first().catch(() => ({ n: 0 }));
+    const cmtCnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE status='pending'").first().catch(() => ({ n: 0 }));
+    const availablePages = await safeAll(env, "SELECT slug,title_en,title_ne FROM pages WHERE published=1 ORDER BY updated_at DESC LIMIT 200");
+    return json({
+      apps: appRows.map((r) => adminAppRow(r, unreadMap)),
+      granshi_stats: {
+        published_pages: Number(pageCnt?.n || 0),
+        departments: Number(deptCnt?.n || 0),
+        pending_comments: Number(cmtCnt?.n || 0),
+      },
+      available_pages: availablePages,
+    });
+  }
+
+  if (p === "/api/admin/apps" && method === "POST") {
+    await ensureHubTables(env);
+    const x = await body(req);
+    const appId = normalizeHubAppId(x.app_id || x.name || "");
+    const name = String(x.name || "").trim().slice(0, 80);
+    if (!appId || !name) return json({ error: "App ID and Name are required." }, 400);
+    const appType = HUB_APP_TYPES.has(String(x.app_type || "").toLowerCase()) ? String(x.app_type).toLowerCase() : "web";
+    const pageSlug = slugify(x.page_slug || "").slice(0, 120);
+    const baseUrl = String(x.base_url || "").trim().slice(0, 300);
+    const healthUrl = String(x.health_url || "").trim().slice(0, 300);
+    const adminApiUrl = String(x.admin_api_url || "").trim().slice(0, 300);
+    const notes = String(x.notes || "").trim().slice(0, 600);
+    const enabled = x.enabled === false || x.enabled === 0 ? 0 : 1;
+    if (!isSafeExternalHttpsUrl(baseUrl, true)) return json({ error: "Base URL must be a valid public https:// URL." }, 400);
+    if (!isSafeExternalHttpsUrl(healthUrl, true)) return json({ error: "Health URL must be a valid public https:// URL." }, 400);
+    if (!isSafeExternalHttpsUrl(adminApiUrl, true)) return json({ error: "Admin Bridge URL must be a valid public https:// URL." }, 400);
+    const now = new Date().toISOString();
+    const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    if (existing) {
+      await env.DB.prepare(
+        "UPDATE connected_apps SET name=?, app_type=?, page_slug=?, base_url=?, health_url=?, admin_api_url=?, notes=?, enabled=?, updated_at=? WHERE app_id=?"
+      ).bind(name, existing.is_builtin ? "website" : appType, pageSlug, baseUrl, healthUrl, adminApiUrl, notes, existing.is_builtin ? 1 : enabled, now, appId).run();
+      await logHubAudit(env, who, appId, "update_app", `Updated app profile: ${name}`);
+      const updated = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+      return json({ ok: true, created: false, app: adminAppRow(updated) });
+    }
+    const { secret, prefix } = generateHubSecret();
+    const secretHash = await sha256HexStr(secret);
+    await env.DB.prepare(
+      "INSERT INTO connected_apps(app_id,name,app_type,page_slug,base_url,health_url,admin_api_url,secret_prefix,secret_hash,enabled,is_builtin,status,notes,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,'pending',?,?,?)"
+    ).bind(appId, name, appType, pageSlug, baseUrl, healthUrl, adminApiUrl, prefix, secretHash, enabled, notes, now, now).run();
+    await logHubAudit(env, who, appId, "create_app", `Connected new app: ${name} (${appType})`);
+    const created = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    return json({ ok: true, created: true, app: adminAppRow(created), secret_once: secret });
+  }
+
+  const rotateMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/rotate-secret$/);
+  if (rotateMatch && method === "POST") {
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(rotateMatch[1]);
+    const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    if (!existing) return json({ error: "App not found." }, 404);
+    if (existing.is_builtin) return json({ error: "Built-in Granshi app does not use an external bridge secret." }, 400);
+    const { secret, prefix } = generateHubSecret();
+    const secretHash = await sha256HexStr(secret);
+    const now = new Date().toISOString();
+    await env.DB.prepare("UPDATE connected_apps SET secret_prefix=?, secret_hash=?, updated_at=? WHERE app_id=?")
+      .bind(prefix, secretHash, now, appId).run();
+    await logHubAudit(env, who, appId, "rotate_secret", `Rotated Hub secret for ${existing.name}`);
+    return json({ ok: true, secret_prefix: prefix, secret_once: secret });
+  }
+
+  const cfgMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/config$/);
+  if (cfgMatch && method === "POST") {
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(cfgMatch[1]);
+    const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    if (!existing) return json({ error: "App not found." }, 404);
+    const x = await body(req);
+    const latestVersion = String(x.latest_version ?? existing.latest_version).trim().slice(0, 40);
+    const minVersion = String(x.min_version ?? existing.min_version).trim().slice(0, 40);
+    const apkUrl = String(x.apk_url ?? existing.apk_url).trim().slice(0, 400);
+    if (apkUrl && !sanitizePublicAppConfigUrl(apkUrl)) {
+      return json({ error: "APK / Download URL must be a valid https://, http://, or /path URL." }, 400);
+    }
+    const noticeEn = String(x.notice_en ?? existing.notice_en).trim().slice(0, 600);
+    const noticeNe = String(x.notice_ne ?? existing.notice_ne).trim().slice(0, 600);
+    const noticeLevel = HUB_NOTICE_LEVELS.has(String(x.notice_level || "")) ? String(x.notice_level) : (existing.notice_level || "info");
+    const maintenanceMode = x.maintenance_mode === true || x.maintenance_mode === 1 || x.maintenance_mode === "1" ? 1 : 0;
+    const maintenanceMsgEn = String(x.maintenance_msg_en ?? existing.maintenance_msg_en).trim().slice(0, 500);
+    const maintenanceMsgNe = String(x.maintenance_msg_ne ?? existing.maintenance_msg_ne).trim().slice(0, 500);
+    let configJsonStr = existing.config_json || "{}";
+    if (x.config_json !== undefined) {
+      try {
+        const parsed = typeof x.config_json === "string" ? JSON.parse(x.config_json || "{}") : x.config_json;
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return json({ error: "Custom config JSON must be a valid JSON object ({})." }, 400);
+        }
+        configJsonStr = JSON.stringify(parsed).slice(0, 8000);
+      } catch {
+        return json({ error: "Invalid JSON syntax in custom config." }, 400);
+      }
+    }
+    const nextStatus = maintenanceMode ? "maintenance" : (existing.status === "maintenance" ? "live" : existing.status);
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      "UPDATE connected_apps SET latest_version=?, min_version=?, apk_url=?, notice_en=?, notice_ne=?, notice_level=?, maintenance_mode=?, maintenance_msg_en=?, maintenance_msg_ne=?, config_json=?, status=?, updated_at=? WHERE app_id=?"
+    ).bind(latestVersion, minVersion, apkUrl, noticeEn, noticeNe, noticeLevel, maintenanceMode, maintenanceMsgEn, maintenanceMsgNe, configJsonStr, nextStatus, now, appId).run();
+    await logHubAudit(env, who, appId, "update_config", `Updated remote config (v${latestVersion || "—"}, maintenance=${maintenanceMode ? "ON" : "OFF"})`);
+    const updated = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    return json({ ok: true, app: adminAppRow(updated), public_config: publicAppConfigRow(updated) });
+  }
+
+  const pingMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/ping$/);
+  if (pingMatch && method === "POST") {
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(pingMatch[1]);
+    const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    if (!existing) return json({ error: "App not found." }, 404);
+    const now = new Date().toISOString();
+    if (existing.is_builtin) {
+      await env.DB.prepare("UPDATE connected_apps SET status='live', last_seen_at=?, last_health_ms=1, last_health_error='', updated_at=? WHERE app_id=?")
+        .bind(now, now, appId).run();
+      return json({ ok: true, status: "live", ms: 1, http_status: 200 });
+    }
+    const targetUrl = String(existing.health_url || existing.base_url || "").trim();
+    if (!targetUrl || !isSafeExternalHttpsUrl(targetUrl, false)) {
+      return json({ error: "Set a valid public https:// Health URL or Base URL first." }, 400);
+    }
+    const started = Date.now();
+    try {
+      const resp = await fetch(targetUrl, {
+        method: "GET",
+        redirect: "manual",
+        headers: { "user-agent": "Granshi-Central-HealthCheck/1.0" },
+        signal: AbortSignal.timeout(5000),
+      });
+      const ms = Date.now() - started;
+      const ok = resp.status >= 200 && resp.status < 400;
+      const nextStatus = existing.maintenance_mode ? "maintenance" : (ok ? "live" : "degraded");
+      const errText = ok ? "" : `HTTP ${resp.status}`;
+      await env.DB.prepare("UPDATE connected_apps SET status=?, last_seen_at=?, last_health_ms=?, last_health_error=?, updated_at=? WHERE app_id=?")
+        .bind(nextStatus, now, ms, errText, now, appId).run();
+      await logHubAudit(env, who, appId, "ping_health", `Health check: ${nextStatus} (HTTP ${resp.status}, ${ms}ms)`);
+      return json({ ok, status: nextStatus, http_status: resp.status, ms });
+    } catch (e) {
+      const ms = Date.now() - started;
+      const errMsg = String(e?.message || e).slice(0, 200);
+      await env.DB.prepare("UPDATE connected_apps SET status='down', last_health_ms=?, last_health_error=?, updated_at=? WHERE app_id=?")
+        .bind(ms, errMsg, now, appId).run();
+      return json({ ok: false, status: "down", ms, error: errMsg });
+    }
+  }
+
+  const delAppMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)$/);
+  if (delAppMatch && method === "DELETE") {
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(delAppMatch[1]);
+    const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    if (!existing) return json({ error: "App not found." }, 404);
+    if (existing.is_builtin) return json({ error: "Cannot delete built-in Granshi website." }, 400);
+    await env.DB.prepare("DELETE FROM hub_events WHERE app_id=?").bind(appId).run();
+    await env.DB.prepare("DELETE FROM connected_apps WHERE app_id=?").bind(appId).run();
+    await logHubAudit(env, who, appId, "delete_app", `Removed connected app: ${existing.name}`);
+    return json({ ok: true });
+  }
+
+  if (p === "/api/admin/hub/events" && method === "GET") {
+    await ensureHubTables(env);
+    const filterApp = normalizeHubAppId(u.searchParams.get("app_id") || "");
+    const filterStatus = String(u.searchParams.get("status") || "").toLowerCase();
+    const filterSeverity = String(u.searchParams.get("severity") || "").toLowerCase();
+    const clauses = [];
+    const binds = [];
+    if (filterApp) { clauses.push("e.app_id=?"); binds.push(filterApp); }
+    if (HUB_EVENT_STATUSES.has(filterStatus)) { clauses.push("e.status=?"); binds.push(filterStatus); }
+    if (HUB_SEVERITIES.has(filterSeverity)) { clauses.push("e.severity=?"); binds.push(filterSeverity); }
+    const where = clauses.length ? "WHERE " + clauses.join(" AND ") : "";
+    const rows = await safeAll(
+      env,
+      `SELECT e.*, a.name AS app_name FROM hub_events e LEFT JOIN connected_apps a ON a.app_id=e.app_id ${where} ORDER BY e.created_at DESC, e.id DESC LIMIT 120`,
+      ...binds
+    );
+    return json({ events: rows });
+  }
+
+  const evStatusMatch = p.match(/^\/api\/admin\/hub\/events\/(\d+)\/status$/);
+  if (evStatusMatch && method === "POST") {
+    await ensureHubTables(env);
+    const id = Number(evStatusMatch[1]);
+    const x = await body(req);
+    const nextStatus = HUB_EVENT_STATUSES.has(String(x.status || "")) ? String(x.status) : "read";
+    const r = await env.DB.prepare("UPDATE hub_events SET status=? WHERE id=?").bind(nextStatus, id).run();
+    if (!r?.meta?.changes) return json({ error: "Event not found." }, 404);
+    return json({ ok: true, status: nextStatus });
+  }
+
+  if (p === "/api/admin/hub/events/mark-all-read" && method === "POST") {
+    await ensureHubTables(env);
+    const x = await body(req);
+    const filterApp = normalizeHubAppId(x.app_id || "");
+    if (filterApp) {
+      await env.DB.prepare("UPDATE hub_events SET status='read' WHERE app_id=? AND status='unread'").bind(filterApp).run();
+    } else {
+      await env.DB.prepare("UPDATE hub_events SET status='read' WHERE status='unread'").run();
+    }
+    return json({ ok: true });
+  }
+
+  const evReplyMatch = p.match(/^\/api\/admin\/hub\/events\/(\d+)\/reply$/);
+  if (evReplyMatch && method === "POST") {
+    await ensureHubTables(env);
+    const id = Number(evReplyMatch[1]);
+    const ev = await env.DB.prepare("SELECT e.*, a.name AS app_name FROM hub_events e LEFT JOIN connected_apps a ON a.app_id=e.app_id WHERE e.id=?").bind(id).first();
+    if (!ev) return json({ error: "Event not found." }, 404);
+    const x = await body(req);
+    const to = String(x.to || ev.sender_email || "").trim();
+    const subject = String(x.subject || `Re: [${ev.app_name || ev.app_id}] ${ev.title}`).trim().slice(0, 180);
+    const textBody = String(x.body || "").trim().slice(0, 6000);
+    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return json({ error: "Valid recipient email required." }, 400);
+    if (!textBody) return json({ error: "Reply message is required." }, 400);
+    const sent = await sendEmail(env, {
+      to,
+      subject,
+      html: `<p>${escapeHtml(textBody).replace(/\n/g, "<br>")}</p>`,
+    });
+    if (!sent.sent) return json({ error: sent.error || "Email failed to send." }, 502);
+    await env.DB.prepare("UPDATE hub_events SET status='resolved' WHERE id=?").bind(id).run();
+    await env.DB.prepare("INSERT INTO messages(department_id,name,email,subject,body,status,created_at,reply_text,replied_at) VALUES(NULL,?,?,?,?,?,?,?,?)")
+      .bind("Granshi Central", to, subject, textBody, "sent", new Date().toISOString(), JSON.stringify({ outbound: true, hub_event_id: id, app_id: ev.app_id }), new Date().toISOString()).run().catch(() => {});
+    await logHubAudit(env, who, ev.app_id, "reply_event", `Replied by email to ${to} (event #${id})`);
+    return json({ ok: true });
+  }
+
+  const evDelMatch = p.match(/^\/api\/admin\/hub\/events\/(\d+)$/);
+  if (evDelMatch && method === "DELETE") {
+    await ensureHubTables(env);
+    const id = Number(evDelMatch[1]);
+    await env.DB.prepare("DELETE FROM hub_events WHERE id=?").bind(id).run();
+    return json({ ok: true });
+  }
+
+  if (p === "/api/admin/hub/audit" && method === "GET") {
+    await ensureHubTables(env);
+    const logs = await safeAll(env, "SELECT * FROM hub_audit_logs ORDER BY created_at DESC, id DESC LIMIT 100");
+    return json({ logs });
   }
 
   // Mark either a Contact Us message or an inbound mailbox email as read for this admin.
