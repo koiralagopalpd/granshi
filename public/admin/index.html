@@ -65,10 +65,14 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .pending-stats b{color:#1d2b40;margin-left:3px}
 @media(max-width:800px){.diag-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
 
-.box{background:#fff;border:1px solid #e4e8ef;border-radius:14px;padding:16px 18px;margin-top:12px}
+.box{background:#fff;border:1px solid #e4e8ef;border-radius:14px;padding:16px 18px;margin-top:12px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.box code{overflow-wrap:anywhere;word-break:break-word;font-size:.92em}
+.box h3,.box h4,.box p{overflow-wrap:anywhere;min-width:0}
 .item{padding:12px;border:1px solid #e5e9ef;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;background:#fafbfd}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
+.row>*{min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+.grid2>*{min-width:0}
 .badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700}
 .badge.new{background:#e8f0fe;color:#1a56db}.badge.replied{background:#e8f5e9;color:#2e7d32}
 .badge.published{background:#e8f5e9;color:#2e7d32}.badge.draft{background:#f3f4f6;color:#6b7280}
@@ -2190,7 +2194,7 @@ async function renderAppsWorkspace(v){
 async function renderSingleAppWorkspace(v,a,availPages,pages,depts,refresh){
   const st=hubStatusLabel(a);
   const openUrl=a.is_builtin?'':safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
-  const validTabs=a.is_builtin?['content','site','controls','health']:['controls','alerts','setup'];
+  const validTabs=a.is_builtin?['content','site','controls','health']:['controls','alerts','appadmin','setup'];
   if(!validTabs.includes(_hubPropTab))_hubPropTab=a.is_builtin?'content':'controls';
 
   const segHtml=a.is_builtin
@@ -2203,6 +2207,7 @@ async function renderSingleAppWorkspace(v,a,availPages,pages,depts,refresh){
     :`<div class="seg-bar">
         <button type="button" class="${_hubPropTab==='controls'?'on':''}" data-pt="controls">Controls</button>
         <button type="button" class="${_hubPropTab==='alerts'?'on':''}" data-pt="alerts">Alerts${a.unread_events>0?`<span class="seg-cnt">${a.unread_events}</span>`:''}</button>
+        <button type="button" class="${_hubPropTab==='appadmin'?'on':''}" data-pt="appadmin">App Admin</button>
         <button type="button" class="${_hubPropTab==='setup'?'on':''}" data-pt="setup">Setup &amp; Key</button>
       </div>`;
 
@@ -2237,9 +2242,39 @@ async function renderSingleAppWorkspace(v,a,availPages,pages,depts,refresh){
     drawGranshiHealthPanel(body,pages,depts);
   }else if(_hubPropTab==='alerts'){
     await drawAlertsList(body,{fixedAppId:a.app_id,apps:[a],onChange:refresh});
+  }else if(_hubPropTab==='appadmin'&&!a.is_builtin){
+    drawPropAppAdminPanel(body,a,refresh);
   }else if(_hubPropTab==='setup'){
     drawPropSetupPanel(body,a,availPages,refresh);
   }
+}
+
+function drawPropAppAdminPanel(body,a,refresh){
+  const safeBridge=safeHubUrl(a.admin_api_url||'');
+  const bridgePrompt=`Build a secure Admin Bridge inside the "${a.app_id}" repo so Granshi Central (https://gopalkoirala.com.np) can manage 100% of "${a.name}" from one login:
+1. Never expose secrets to the browser. Verify every request server-side with a secret header (e.g. Cloudflare Secret GRANSHI_HUB_KEY).
+2. Add JSON endpoints under /api/hub/admin/:
+   - GET /api/hub/admin/summary (counts, health, app version, recent items)
+   - GET /api/hub/admin/items (list users, posts, notes, or records to moderate)
+   - POST /api/hub/admin/action (delete/update/toggle actions)
+3. Send all user feedback, messages, and errors to POST https://gopalkoirala.com.np/api/hub/events.
+4. Keep this app's public pages, D1, and R2 intact. Once connected and verified inside Granshi Central, the old standalone admin UI can be removed.`;
+  body.innerHTML=`<div class="box" style="margin-top:0">
+    <h3 style="margin:0 0 6px">${esc(a.name)} — Full App Admin</h3>
+    ${safeBridge
+      ?`<p class="muted" style="margin:0 0 10px">Admin Bridge URL configured: <code>${esc(safeBridge)}</code></p>
+        <p class="notice" style="margin:0 0 12px">This app's own D1/R2 data runs in its separate repository. Use the bridge endpoints below (or open its current admin link) until its two-way sync screen is connected here.</p>
+        <div class="row"><a class="btn gold" href="${esc(safeBridge)}" target="_blank" rel="noopener" style="text-decoration:none">Open Admin Bridge ↗</a><button type="button" class="btn btn-ghost" id="aaCopyPrompt">Copy Bridge Prompt</button></div>`
+      :`<p class="muted" style="margin:0 0 10px">Currently <b>${esc(a.name)}</b> shows <b>Live</b> only because its website URL responds (HTTP 200). Its internal database (D1/R2) is still in its own separate repo, so Granshi cannot automatically pull its private admin screens yet.</p>
+        <div class="notice" style="margin:0 0 12px">To bring 100% of <b>${esc(a.name)}</b>'s admin here: add the Admin Bridge endpoints inside its repo, then save its URL under <b>Setup &amp; Key → Admin Bridge URL</b>.</div>
+        <div class="row"><button type="button" class="btn gold" id="aaCopyPrompt">Copy Setup Prompt for ${esc(a.name)}</button><button type="button" class="btn btn-ghost" id="aaGoSetup">Go to Setup &amp; Key</button></div>`}
+    <details style="margin-top:14px">
+      <summary class="muted" style="cursor:pointer;font-weight:700;padding:4px 0">View Admin Bridge Prompt</summary>
+      <pre class="hub-code">${esc(bridgePrompt)}</pre>
+    </details>
+  </div>`;
+  $('#aaCopyPrompt',body).onclick=()=>navigator.clipboard?.writeText(bridgePrompt).then(()=>showToast('Bridge prompt copied','ok')).catch(()=>showToast('Open details to copy',''));
+  const gs=$('#aaGoSetup',body);if(gs)gs.onclick=()=>{_hubPropTab='setup';refresh();};
 }
 
 function drawPropControls(body,a,refresh){
@@ -2248,34 +2283,38 @@ function drawPropControls(body,a,refresh){
   const stableDlFull=location.origin+stableDlPath;
   let prettyJson='{}';
   try{prettyJson=JSON.stringify(JSON.parse(a.config_json||'{}'),null,2);}catch{prettyJson=a.config_json||'{}';}
+  const apkBannerHtml=a.is_builtin?'':`
+    <div style="margin:0 0 12px;padding:11px 12px;border:1px solid ${a.public_download_url?'#d8b46a88':'#dbe3ed'};border-radius:10px;background:${a.public_download_url?'#fdfbf5':'#f8fafc'};display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+      <div style="min-width:0;flex:1">
+        <small class="muted" style="display:block;font-weight:600">${a.public_download_url?`Permanent APK Download Link · Active (${Number(a.download_count||0)} downloads)`:'Permanent APK Download Link (fill Latest APK URL below &amp; Save to activate)'}</small>
+        <code style="font-size:12.5px;overflow-wrap:anywhere">${esc(stableDlFull)}</code>
+      </div>
+      ${a.public_download_url?'<button type="button" class="btn btn-ghost" id="hcCopyDl" style="padding:6px 11px;font-size:12px">Copy Link</button>':''}
+    </div>`;
   const publicCatalogHtml=a.is_builtin?'':`
-    <h4 style="margin:0 0 8px;font-size:14px;color:#101a2c">Public Listing (/apps) &amp; APK Download Link</h4>
+    <div class="sec-divider"></div>
+    <h4 style="margin:0 0 8px;font-size:14px;color:#101a2c">Public Listing (/apps)</h4>
     <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 10px"><input type="checkbox" id="hc_pub" ${a.show_in_public===false?'':'checked'} style="width:auto;margin:0"> Show on public <code>/apps</code> page</label>
     <div class="grid2">
       <div><label>Description (EN)</label><textarea id="hc_den" rows="2" placeholder="Short summary shown to visitors">${esc(a.description_en||'')}</textarea></div>
       <div><label>Description (NE)</label><textarea id="hc_dne" rows="2" placeholder="आगन्तुकलाई देखिने छोटो विवरण">${esc(a.description_ne||'')}</textarea></div>
       <div><label>Icon URL (optional)</label><input id="hc_icon" value="${esc(a.icon_url||'')}" placeholder="https://.../icon.png or /media/..."></div>
       <div><label>Sort Order</label><input id="hc_sort" type="number" value="${Number(a.sort_order||0)}"></div>
-    </div>
-    <div style="margin:6px 0 10px;padding:10px 12px;border:1px solid ${a.public_download_url?'#d8b46a88':'#e2e8f0'};border-radius:10px;background:${a.public_download_url?'#fdfbf5':'#f8fafc'};display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
-      <div>
-        <small class="muted" style="display:block">${a.public_download_url?`Permanent APK Download Link · Active (${Number(a.download_count||0)} downloads)`:'Permanent APK Download Link (enter Latest APK URL below &amp; Save to activate)'}</small>
-        <code style="font-size:12.5px">${esc(stableDlFull)}</code>
-      </div>
-      ${a.public_download_url?'<button type="button" class="btn btn-ghost" id="hcCopyDl" style="padding:5px 10px;font-size:12px">Copy Link</button>':''}
-    </div>
-    <div class="sec-divider"></div>`;
+    </div>`;
 
   body.innerHTML=`<div class="box" style="margin-top:0">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div><h3 style="margin:0">${a.is_builtin?'Website Announcement &amp; Config':'Version, Download Link &amp; Notice'}</h3><p class="muted" style="margin:2px 0 0">Served publicly to this app at <code>${esc(pubCfgPath)}</code> (never put secrets here).</p></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+      <div style="flex:1;min-width:0">
+        <h3 style="margin:0">${a.is_builtin?'Website Announcement &amp; Config':'Version, Download Link &amp; Notice'}</h3>
+        <p class="muted" style="margin:3px 0 0">Remote config API: <code>${esc(pubCfgPath)}</code></p>
+      </div>
       <a class="link-quiet" href="${esc(pubCfgPath)}" target="_blank" rel="noopener">Preview JSON ↗</a>
     </div>
-    ${publicCatalogHtml}
+    ${apkBannerHtml}
     <div class="grid2">
+      <div><label>Latest APK / Download URL (source .apk link)</label><input id="hc_apk" value="${esc(a.apk_url||'')}" placeholder="https://.../app-latest.apk"></div>
       <div><label>Latest Version</label><input id="hc_lver" value="${esc(a.latest_version||'')}" placeholder="e.g. 1.4.0"></div>
       <div><label>Minimum Supported Version</label><input id="hc_mver" value="${esc(a.min_version||'')}" placeholder="e.g. 1.2.0"></div>
-      <div><label>Latest APK / Download URL (source .apk link)</label><input id="hc_apk" value="${esc(a.apk_url||'')}" placeholder="https://.../app-latest.apk"></div>
       <div><label>Notice Level</label><select id="hc_nlevel">
         <option value="info" ${a.notice_level==='info'?'selected':''}>Info</option>
         <option value="warn" ${a.notice_level==='warn'?'selected':''}>Warning</option>
@@ -2290,6 +2329,7 @@ function drawPropControls(body,a,refresh){
       <div><label>Maintenance Message (EN)</label><input id="hc_mmen" value="${esc(a.maintenance_msg_en||'')}" placeholder="Back shortly for updates."></div>
       <div><label>Maintenance Message (NE)</label><input id="hc_mmne" value="${esc(a.maintenance_msg_ne||'')}" placeholder="केही समयमा पुनः खुल्नेछ।"></div>
     </div>
+    ${publicCatalogHtml}
     <details style="margin:6px 0 12px">
       <summary class="muted" style="cursor:pointer;font-weight:600;padding:4px 0">Advanced JSON flags</summary>
       <textarea id="hc_json" rows="4" style="font-family:ui-monospace,monospace;font-size:12px;margin-top:6px">${esc(prettyJson)}</textarea>
