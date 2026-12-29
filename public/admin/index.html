@@ -136,43 +136,74 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .mail-app{padding:16px!important}.mail-top,.mail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.mail-top h3{margin:0}.mail-switch,.mail-folders{display:flex;gap:7px;flex-wrap:wrap}.mail-list{border:1px solid #e4e8ef;border-radius:12px;overflow:hidden;margin-top:12px}.mail-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 14px;border-bottom:1px solid #e9edf3;background:#fff}.mail-row:last-child{border-bottom:0}.mail-row.unread{background:#edf4ff}.mail-row.unread .mail-sender b,.mail-row.unread .mail-subject{color:#174ea6;font-weight:800}.mail-row-main{min-width:0;flex:1}.mail-sender{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:13px}.mail-sender span,.mail-sender small,.mail-row p{color:#718096;font-size:12px}.mail-sender small{margin-left:auto}.mail-subject{display:block;margin-top:6px;font-size:14px}.mail-row p{margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mail-row-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}.mail-reading{margin-top:14px;background:#fff;border:1px solid #e2e7ef;border-radius:14px;padding:clamp(14px,3vw,26px)}.mail-reading h2{font-size:21px;margin:20px 0 14px;overflow-wrap:anywhere}.mail-meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #e9edf3;font-size:13px}.mail-meta small{margin-left:auto;color:#778195}.mail-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;padding:20px 0;min-height:90px}.mail-compose-overlay{position:fixed;inset:0;z-index:1000;background:#101a2caa;display:flex;align-items:center;justify-content:center;padding:12px}.mail-compose{width:min(820px,100%);height:min(94dvh,900px);background:#fff;border-radius:16px;display:flex;flex-direction:column;box-shadow:0 20px 70px #0005;overflow:hidden}.mail-compose>header,.mail-compose>footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #e8ecf2}.mail-compose>footer{border-top:1px solid #e8ecf2;border-bottom:0;margin-top:auto}.mail-compose-fields{padding:14px 18px;overflow:auto}.mail-compose-fields label{display:block;font-size:12px;font-weight:750;margin:9px 0 3px}.mail-compose-fields input,.mail-compose-fields textarea{margin:0 0 7px}.mail-compose-fields textarea{min-height:240px;resize:vertical}.mail-toolbar{margin:14px 0}@media(max-width:600px){.mail-row{padding:11px;align-items:flex-start}.mail-row-actions{flex-direction:column;align-items:flex-end}.mail-sender small{margin-left:0}.mail-compose-overlay{padding:0;align-items:stretch}.mail-compose{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.mail-compose-fields textarea{min-height:42vh}.mail-reading{padding:14px}.mail-reading h2{font-size:18px}}
 
 .mail-attachments{margin:15px 0;padding:12px;border:1px dashed #cbd5e1;border-radius:10px}.mail-attachments>label{display:inline-block;padding:9px 13px;background:#f1f5f9;border-radius:8px;cursor:pointer}.mail-attachments input[type=file]{display:block;margin:8px 0;max-width:100%}.mail-attachments small{display:block;color:#64748b}.mail-attachment-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #e8edf3;font-size:13px;overflow-wrap:anywhere}
-.ov-stats.ov-stats-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:720px){.ov-stats.ov-stats-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hub-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
-.hub-subtabs button{background:#e7ecf4;color:#172640;border:1px solid transparent;border-radius:9px;padding:8px 13px;font-weight:700;font-size:13px;cursor:pointer;min-height:38px}
-.hub-subtabs button.on{background:#101a2c;color:#f5e4ba;border-color:#d8b46a66}
-.hub-apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:10px}
-.hub-app-card{background:#fff;border:1px solid #dfe5ef;border-radius:13px;padding:14px;display:flex;flex-direction:column;gap:9px}
-.hub-app-card.is-builtin{border-color:#d8b46a;background:linear-gradient(180deg,#fffcf3 0%,#fff 46%)}
-.hub-app-card.is-selected{outline:2px solid #d8b46a;outline-offset:1px}
-.hub-app-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.hub-app-title{display:flex;align-items:center;gap:8px;min-width:0}
-.hub-app-title b{font-size:15px;color:#101a2c;overflow-wrap:anywhere}
-.hub-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:#94a3b8;display:inline-block}
-.hub-dot.live{background:#16a34a;box-shadow:0 0 0 3px #16a34a26}
-.hub-dot.maintenance{background:#d97706;box-shadow:0 0 0 3px #d9770626}
-.hub-dot.degraded{background:#ea580c;box-shadow:0 0 0 3px #ea580c26}
-.hub-dot.down{background:#dc2626;box-shadow:0 0 0 3px #dc262626}
-.hub-dot.pending{background:#64748b}
-.hub-meta{font-size:12px;color:#5c6b82;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.hub-type{background:#eef2f8;color:#172640;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
-.hub-type.builtin{background:#d8b46a44;color:#6c4e0e}
-.hub-type.warn{background:#fef3c7;color:#92400e}
-.hub-type.alert{background:#fee2e2;color:#991b1b}
-.hub-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px;margin-top:10px}
-.hub-chip{border:1px solid #e2e7ef;background:#f9fbfe;border-radius:11px;padding:11px;display:flex;flex-direction:column;gap:7px}
-.hub-chip.is-builtin{border-color:#d8b46a99;background:#fffbf0}
-.hub-secret-box{background:#fff8e6;border:2px solid #d8b46a;border-radius:12px;padding:14px;margin:10px 0}
+.ov-stats.ov-stats-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#fff;border:1px solid #e2e7ef;border-radius:12px;overflow:hidden;margin-bottom:14px}
+.ov-stats.ov-stats-4 .ov-stat{border:0;border-right:1px solid #edf0f5;border-radius:0;padding:13px 16px;background:transparent}
+.ov-stats.ov-stats-4 .ov-stat:last-child{border-right:0}
+.ov-stats.ov-stats-4 .ov-stat:hover{background:#f7f9fc;transform:none}
+.ov-stats.ov-stats-4 .ov-stat strong{font-size:22px;font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+  .ov-stats.ov-stats-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov-stats.ov-stats-4 .ov-stat:nth-child(2n){border-right:0}
+  .ov-stats.ov-stats-4 .ov-stat:nth-child(-n+2){border-bottom:1px solid #edf0f5}
+}
+.admin-tabs button:focus-visible,.btn:focus-visible,.seg-bar button:focus-visible,.prop-row button:focus-visible{outline:2px solid #b8862d;outline-offset:2px}
+.seg-bar{display:inline-flex;gap:2px;background:#e8edf4;padding:3px;border-radius:10px;margin:0 0 14px;flex-wrap:wrap;max-width:100%}
+.seg-bar button{background:transparent;color:#475569;border:0;border-radius:7px;padding:7px 14px;font:600 13px system-ui,sans-serif;cursor:pointer;min-height:36px;white-space:nowrap;transition:background .15s,color .15s}
+.seg-bar button:hover{color:#101a2c}
+.seg-bar button.on{background:#fff;color:#101a2c;box-shadow:0 1px 2px rgba(16,26,44,.08)}
+.seg-bar .seg-cnt{font-variant-numeric:tabular-nums;color:#b91c1c;margin-left:4px;font-weight:700}
+.prop-list{background:#fff;border:1px solid #e2e7ef;border-radius:12px;overflow:hidden}
+.prop-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #edf0f5;flex-wrap:wrap}
+.prop-head h2{margin:0;font-size:16px;color:#101a2c}
+.prop-head p{margin:2px 0 0;font-size:12.5px;color:#64748b}
+.prop-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid #edf0f5;transition:background .15s}
+.prop-row:last-child{border-bottom:0}
+.prop-row:hover{background:#f8fafd}
+.prop-row.is-flagship{background:#fdfbf5}
+.prop-row.is-flagship:hover{background:#f9f4e7}
+.prop-main{min-width:0;flex:1}
+.prop-name{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.prop-name b{font-size:15px;color:#101a2c}
+.prop-kicker{font-size:12px;color:#7c5e1a;font-weight:600}
+.prop-meta{margin-top:3px;font-size:12.5px;color:#64748b;font-variant-numeric:tabular-nums;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.prop-meta .st-live{color:#15803d;font-weight:600}
+.prop-meta .st-maintenance,.prop-meta .st-degraded{color:#b45309;font-weight:600}
+.prop-meta .st-down{color:#b91c1c;font-weight:600}
+.prop-meta .st-alert{color:#b91c1c;font-weight:700}
+.prop-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.link-quiet{font-size:12.5px;font-weight:600;color:#475569;text-decoration:none;padding:6px 8px;border-radius:7px;white-space:nowrap}
+.link-quiet:hover{background:#eef2f7;color:#101a2c}
+.prop-crumb{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.prop-crumb-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.prop-crumb-l h2{margin:0;font-size:18px;color:#101a2c}
+.prop-crumb-back{background:transparent;border:1px solid #d5dde8;color:#334155;border-radius:8px;padding:6px 11px;font:600 13px system-ui,sans-serif;cursor:pointer;min-height:36px;white-space:nowrap}
+.prop-crumb-back:hover{background:#e9eef5;color:#101a2c}
+.sec-divider{border:0;border-top:1px solid #e6ebf2;margin:18px 0}
+.hub-secret-box{background:#fff8e6;border:1px solid #d8b46a;border-radius:12px;padding:14px 16px;margin:0 0 14px}
 .hub-secret-box code{word-break:break-all;font-size:12.5px}
 .hub-code{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55;margin:8px 0;white-space:pre}
-.hub-event-card{border:1px solid #dfe5ef;border-radius:11px;padding:12px 14px;margin:9px 0;background:#fff}
-.hub-event-card.is-unread{border-left:4px solid #1a56db;background:#f4f8ff}
-.hub-sev-info{background:#e8f0fe;color:#1a56db}
-.hub-sev-warn{background:#fef3c7;color:#92400e}
-.hub-sev-critical{background:#fee2e2;color:#991b1b}
-.hub-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.55;margin:7px 0;color:#243248}
-.hub-audit-row{border-bottom:1px solid #eaedf3;padding:9px 0;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hub-event-row{border-bottom:1px solid #edf0f5;padding:13px 2px}
+.hub-event-row:last-child{border-bottom:0}
+.hub-event-row.is-unread .hub-ev-title{color:#174ea6}
+.hub-ev-meta{font-size:12px;color:#64748b;font-variant-numeric:tabular-nums;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.hub-ev-meta .sev-critical{color:#b91c1c;font-weight:700}
+.hub-ev-meta .sev-warn{color:#b45309;font-weight:700}
+.hub-ev-meta .st-unread{color:#1d4ed8;font-weight:700}
+.hub-ev-title{font-weight:700;font-size:14.5px;margin-top:4px;color:#101a2c}
+.hub-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.55;margin:6px 0;color:#2c3a4f}
+.hub-audit-row{border-bottom:1px solid #edf0f5;padding:10px 0;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .hub-audit-row:last-child{border-bottom:0}
+.btn-ghost{background:#eef2f7;color:#172640}
+.btn-ghost:hover{background:#e2e8f0}
+@media(max-width:600px){
+  .prop-row{flex-direction:column;align-items:stretch;gap:8px}
+  .prop-actions{justify-content:flex-end}
+  .seg-bar{display:flex;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .seg-bar::-webkit-scrollbar{display:none}
+  .seg-bar button{flex:0 0 auto;min-height:40px}
+  .btn,.prop-crumb-back{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -197,30 +228,25 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 <div id="app" class="shell hidden">
   <header class="side">
     <div class="side-top">
-      <button type="button" class="brand-home" id="brandHome" aria-label="Granshi Central Admin Home">Granshi Central</button>
+      <button type="button" class="brand-home" id="brandHome" aria-label="Granshi Central Home">Granshi Central</button>
       <div class="row" style="gap:6px;flex-wrap:nowrap">
         <a href="/" target="_blank" rel="noopener" class="btn" style="background:#1c2d4b;border:1px solid #d8b46a44;padding:6px 10px;font-size:12px;text-decoration:none;white-space:nowrap">↗ Site</a>
-        <button type="button" class="btn gold hidden" id="adminInstallBtn" style="padding:6px 10px;font-size:12px;white-space:nowrap">＋ App</button>
-        <button type="button" class="btn" id="adminAlertBtn" style="background:#1c2d4b;border:1px solid #d8b46a44;padding:6px 9px;font-size:12px" title="Inbox, Email &amp; Central App Alerts">🔔 <span id="adminNotifCount" class="hidden">0</span></button>
+        <button type="button" class="btn gold hidden" id="adminInstallBtn" style="padding:6px 10px;font-size:12px;white-space:nowrap">＋ Install</button>
+        <button type="button" class="btn" id="adminAlertBtn" style="background:#1c2d4b;border:1px solid #d8b46a44;padding:6px 9px;font-size:12px;white-space:nowrap" title="Notifications">🔔 <span id="adminNotifCount" class="hidden">0</span></button>
         <button id="logout" class="btn danger" style="padding:6px 10px;font-size:12px;white-space:nowrap">Logout</button>
       </div>
     </div>
     <nav class="admin-tabs" id="adminNavTabs" aria-label="Admin sections">
-      <button type="button" data-tab="overview">Home</button>
-      <button type="button" data-tab="apps">Apps Hub</button>
+      <button type="button" data-tab="apps">Apps</button>
       <button type="button" data-tab="departments">Content</button>
-      <button type="button" data-tab="messages">Inbox</button>
-      <button type="button" data-tab="comments">Feedback</button>
-      <button type="button" data-tab="menus">Menus</button>
-      <button type="button" data-tab="usefulLinks">Links</button>
+      <button type="button" data-tab="inbox">Inbox</button>
       <button type="button" data-tab="settings">Settings</button>
-      <button type="button" data-tab="security">Security</button>
     </nav>
   </header>
   <main class="main">
     <div id="adminOfflineNotice" class="notice hidden">Offline mode — reconnect to save changes or load Inbox.</div>
-    <button class="btn" id="exitFocus" type="button">← Back to Admin menu</button>
-    <h1 id="tabTitle" style="display:none;margin:0 0 8px;font-size:20px">Overview</h1>
+    <button class="btn" id="exitFocus" type="button">← Back</button>
+    <h1 id="tabTitle" style="display:none;margin:0 0 10px;font-size:18px">Apps</h1>
     <div id="view"></div>
   </main>
 </div>
@@ -274,8 +300,8 @@ $('#recoverBtn').onclick=async()=>{
   }catch(e){$('#recoverStatus').textContent=e.message;}
 };
 $('#logout').onclick=async()=>{await api('/auth/logout',{method:'POST'});location.reload()};
-$('#exitFocus').onclick=()=>{setRoute({tab:'overview',deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab('overview')};
-let adminAlertTimer=0, _lastHubUnread=0, _lastMsgUnread=0;
+$('#exitFocus').onclick=()=>{_hubFocusAppId='';setRoute({tab:'apps',deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab('apps')};
+let adminAlertTimer=0, _lastHubUnread=0, _lastMsgUnread=0, _lastEmailUnread=0;
 function urlB64ToU8(base64String){
   const pad='='.repeat((4-base64String.length%4)%4);
   const b64str=(base64String+pad).replace(/-/g,'+').replace(/_/g,'/');
@@ -336,7 +362,8 @@ async function pollAdminNotifications(){
     const d=await api('/admin/notifications');
     const total=Number(d.total_unread||0);
     _lastHubUnread=Number(d.unread_hub_events||0);
-    _lastMsgUnread=Number(d.unread_messages||0)+Number(d.unread_emails||0);
+    _lastMsgUnread=Number(d.unread_messages||0);
+    _lastEmailUnread=Number(d.unread_emails||0);
     const badge=$('#adminNotifCount');
     if(badge){
       badge.textContent=String(total);
@@ -386,13 +413,13 @@ function initAdminPwa(){
   if('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message',ev=>{
       if(!ev.data)return;
-      if(ev.data.type==='OPEN_INBOX')tab('messages');
+      if(ev.data.type==='OPEN_INBOX'){_inboxTab='messages';tab('inbox');}
       if(ev.data.type==='OPEN_ADMIN_ROUTE'){
         const h=String(ev.data.hash||'');
-        if(h==='#comments')tab('comments');
-        else if(h==='#security')tab('security');
-        else if(h==='#apps'){_hubSubTab='alerts';tab('apps');}
-        else tab('messages');
+        if(h==='#comments'){_inboxTab='feedback';tab('inbox');}
+        else if(h==='#security'){_settingsTab='security';tab('settings');}
+        else if(h==='#apps'){_inboxTab='alerts';tab('inbox');}
+        else{_inboxTab='messages';tab('inbox');}
       }
     });
   }
@@ -417,8 +444,10 @@ function initAdminPwa(){
         const res=await requestAdminNotifications();
         if(!res.ok)showToast(res.reason,'err');
       }
-      if(_lastHubUnread>0&&_lastMsgUnread===0){_hubSubTab='alerts';tab('apps');}
-      else tab('messages');
+      if(_lastHubUnread>0&&_lastMsgUnread===0&&_lastEmailUnread===0)_inboxTab='alerts';
+      else if(_lastEmailUnread>0&&_lastMsgUnread===0)_inboxTab='email';
+      else _inboxTab='messages';
+      tab('inbox');
     };
   }
 
@@ -526,37 +555,46 @@ function showToast(msg,type=''){
 function showApp(email){
   $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
   const home=$('#brandHome');
-  home.onclick=()=>{setRoute({tab:'overview',deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab('overview')};
-  $$('#adminNavTabs button[data-tab]').forEach(btn=>btn.onclick=()=>{setRoute({tab:btn.dataset.tab,deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab(btn.dataset.tab)});
+  home.onclick=()=>{_hubFocusAppId='';setRoute({tab:'apps',deptId:null,deptSub:null,editorSlug:null,editorNew:false});tab('apps')};
+  $$('#adminNavTabs button[data-tab]').forEach(btn=>btn.onclick=()=>{
+    if(btn.dataset.tab==='apps')_hubFocusAppId='';
+    setRoute({tab:btn.dataset.tab,deptId:null,deptSub:null,editorSlug:null,editorNew:false});
+    tab(btn.dataset.tab);
+  });
   initAdminPwa();
   const saved=getRoute();
   const h=location.hash;
-  const initialTab=h==='#messages'?'messages':h==='#comments'?'comments':h==='#security'?'security':h==='#apps'?'apps':(saved.tab||'overview');
+  const initialTab=h==='#alerts'?'alerts':h==='#messages'?'messages':h==='#email'?'email':h==='#comments'?'comments':h==='#menus'?'menus':h==='#links'?'usefulLinks':h==='#security'?'security':h==='#settings'?'settings':h==='#apps'?'apps':(saved.tab||'apps');
   tab(initialTab);
 }
-const titles={overview:'',apps:'Central Apps Hub',departments:'Content & Departments',messages:'Inbox',comments:'Private Feedback',menus:'Menus',usefulLinks:'Useful Links',settings:'Settings',security:'Security'};
+const titles={apps:'',departments:'Content & Departments',inbox:'Inbox',settings:'Settings'};
 
 async function tab(name){
+  // Map legacy route names seamlessly into the 4 clean primary tabs
+  if(name==='overview'||!name)name='apps';
+  if(name==='messages'){_inboxTab='messages';name='inbox';}
+  else if(name==='email'){_inboxTab='email';name='inbox';}
+  else if(name==='alerts'){_inboxTab='alerts';name='inbox';}
+  else if(name==='comments'){_inboxTab='feedback';name='inbox';}
+  else if(name==='menus'||name==='usefulLinks'){_settingsTab='navigation';name='settings';}
+  else if(name==='security'){_settingsTab='security';name='settings';}
+  else if(name==='settings'&&arguments.length>1){_settingsTab=arguments[1];}
+  else if(!titles[name]&&name!=='apps')name='apps';
+
   setRoute({tab:name});
   $$('#adminNavTabs button[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
-  $('#app').classList.toggle('focus-mode',name!=='overview');
-  $('#tabTitle').textContent=titles[name]||name;$('#tabTitle').style.display=name==='overview'?'none':'block';
+  $('#app').classList.toggle('focus-mode',name!=='apps');
+  $('#tabTitle').textContent=titles[name]||'';
+  $('#tabTitle').style.display=(name==='apps'||name==='inbox'||name==='settings')?'none':'block';
   const v=$('#view');v.innerHTML='<div class="box"><p class="muted">Loading…</p></div>';
   try{
-    if(name==='overview'){ await renderAdminOverview(v); }
-    if(name==='apps'){ await renderAppsHub(v); }
-     if(name==='departments'){
+    if(name==='apps') await renderAppsWorkspace(v);
+    if(name==='departments'){
       await renderDepartments(v);
       const st=getRoute();if(st.deptId)await openDeptHub(Number(st.deptId),st.deptSub||'pages',st.editorSlug||null,!!st.editorNew);
     }
-    if(name==='messages') await renderMessages(v);
-    if(name==='comments') await renderComments(v);
-    if(name==='menus') await renderMenus(v);
-    if(name==='usefulLinks') await renderUsefulLinks(v);
-    if(name==='settings') await renderSettings(v);
-    if(name==='security'){
-      await renderSecurity(v);
-    }
+    if(name==='inbox') await renderUnifiedInbox(v);
+    if(name==='settings') await renderUnifiedSettings(v);
   }catch(e){v.innerHTML=`<div class="box">Error: ${esc(e.message)}</div>`}
 }
 
@@ -596,13 +634,21 @@ async function renderSecurity(v){
   <div class="box"><h3>Security &amp; Failed Login Log</h3>
     <p class="muted">Active session version: <b>${Number(sec.admin?.session_version||0)}</b> · Current failed attempts: <b>${Number(sec.admin?.failed_login_attempts||0)}</b>/5</p>
     ${events.length?events.map(ev=>`<div class="diag-report-row"><div class="row" style="justify-content:space-between"><b>${esc(ev.event_type)} (attempt #${Number(ev.attempt_count||0)})</b><span class="badge ${ev.email_alert_status==='sent'?'published':ev.email_alert_status==='failed'?'draft':'new'}">Alert: ${esc(ev.email_alert_status)}</span></div><p>${esc((ev.created_at||'').replace('T',' ').slice(0,19))} UTC · IP: ${esc(ev.ip_address||'—')}</p><p>${esc(ev.user_agent||'')}${ev.email_alert_error?' · Error: '+esc(ev.email_alert_error):''}</p></div>`).join(''):'<p class="muted">No failed login events recorded.</p>'}
+  </div>
+  <div class="box">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Activity &amp; Audit Log</h3>
+      <button type="button" class="btn btn-ghost" id="secAuditRef" style="padding:5px 10px;font-size:12px">Refresh</button>
+    </div>
+    <p class="muted" style="margin:4px 0 8px">App connections, key rotations, remote config updates, health checks, and email replies.</p>
+    <div id="secAuditList"><p class="muted">Loading…</p></div>
   </div>`;
   $('#pushEnableBtn',v).onclick=async()=>{
     const st=$('#pushActionStatus',v);st.textContent='Subscribing…';
     const res=await requestAdminNotifications();
     if(res.ok){
       st.textContent=res.pushSubscribed?'Subscribed to background Web Push ✓':'Alerts allowed, but VAPID keys are not set in Cloudflare yet.';
-      if(res.pushSubscribed)setTimeout(()=>tab('security'),600);
+      if(res.pushSubscribed)setTimeout(()=>renderSecurity(v),600);
     }else{st.textContent=res.reason;}
   };
   $('#pushTestBtn',v).onclick=async()=>{
@@ -620,8 +666,21 @@ async function renderSecurity(v){
   };
   $('#copyVapidPub',v).onclick=()=>navigator.clipboard?.writeText($('#genPubVal',v).value).then(()=>{$('#copyVapidPub',v).textContent='Copied ✓';});
   $('#copyVapidPriv',v).onclick=()=>navigator.clipboard?.writeText($('#genPrivVal',v).value).then(()=>{$('#copyVapidPriv',v).textContent='Copied ✓';});
-  $('#chp').onclick=async()=>{try{await api('/admin/password',{method:'POST',body:JSON.stringify({currentPassword:$('#oldp').value,newPassword:$('#newp').value})});showToast('Password changed. Reloading…','ok');setTimeout(()=>location.reload(),900)}catch(e){showToast(e.message,'err')}};
-  $('#revokeAll').onclick=async()=>{if(!confirm('Revoke all active Admin sessions and log out everywhere?'))return;try{await api('/admin/security/revoke-sessions',{method:'POST',body:'{}'});location.reload()}catch(e){showToast(e.message,'err')}};
+  $('#chp',v).onclick=async()=>{try{await api('/admin/password',{method:'POST',body:JSON.stringify({currentPassword:$('#oldp',v).value,newPassword:$('#newp',v).value})});showToast('Password changed. Reloading…','ok');setTimeout(()=>location.reload(),900)}catch(e){showToast(e.message,'err')}};
+  $('#revokeAll',v).onclick=async()=>{if(!confirm('Revoke all active Admin sessions and log out everywhere?'))return;try{await api('/admin/security/revoke-sessions',{method:'POST',body:'{}'});location.reload()}catch(e){showToast(e.message,'err')}};
+  async function loadAudit(){
+    const el=$('#secAuditList',v);if(!el)return;
+    try{
+      const data=await api('/admin/hub/audit');
+      const logs=Array.isArray(data.logs)?data.logs:[];
+      el.innerHTML=logs.length?logs.map(l=>`<div class="hub-audit-row">
+        <div><b>${esc(l.app_id)}</b> · ${esc(l.action)} — ${esc(l.summary)}</div>
+        <div class="muted" style="font-size:12px">${esc(l.admin_email)} · ${esc((l.created_at||'').replace('T',' ').slice(0,19))}</div>
+      </div>`).join(''):'<p class="muted">No activity recorded yet.</p>';
+    }catch(e){el.innerHTML=`<p class="muted">${esc(e.message)}</p>`;}
+  }
+  $('#secAuditRef',v).onclick=loadAudit;
+  loadAudit();
 }
 
 
@@ -1751,8 +1810,9 @@ async function compressMailImage(file){
   }catch{return {file,compressed:false,note:'यो फोटो browser बाट compress हुन सकेन।'}}
 }
 
-async function renderMessages(v){
-  let section='messages',folder='inbox';
+async function renderMessages(v,forcedSection=null){
+  let section=forcedSection||'messages',folder='inbox';
+  const hideSwitch=Boolean(forcedSection);
   const date=s=>{try{return new Date(s).toLocaleString()}catch{return s||''}};
   function compose(mode,id,to,subject,initialBody=''){
     const prior=$('#mailComposer');if(prior)prior.remove();
@@ -1810,8 +1870,8 @@ async function renderMessages(v){
     try{
       if(section==='messages'){
         const data=await api('/admin/messages?kind=contact'),list=Array.isArray(data)?data:[];
-        v.innerHTML='<div class="box mail-app"><div class="mail-top"><h3>Messages</h3><button class="btn" id="showEmail">✉ Email</button></div><p class="muted">Contact Us form बाट आएका सन्देशहरू। Reply गर्दा noreply@ बाट जान्छ (Reply-To: info@)।</p><div class="mail-list">'+(list.map(m=>'<article class="mail-row '+(!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main"><div class="mail-sender"><b>'+esc(m.name)+'</b><span>'+esc(m.email)+'</span><small>'+date(m.created_at)+'</small></div><b class="mail-subject">'+esc(m.subject||'(no subject)')+'</b><p>'+esc(String(m.body||'').slice(0,130))+'</p></div><div class="mail-row-actions"><span class="badge '+(m.status==='replied'?'replied':'new')+'">'+esc(m.status)+'</span><button class="btn" data-open-message="'+m.id+'">Open</button><button class="btn danger" data-delete-message="'+m.id+'">Delete</button></div></article>').join('')||'<p class="muted">No contact messages yet.</p>')+'</div><div id="mailDetail"></div></div>';
-         $('#showEmail').onclick=()=>{section='email';folder='inbox';window.__granshiInboxSynced=false;draw()};
+        v.innerHTML='<div class="box mail-app" style="margin-top:0">'+(hideSwitch?'':'<div class="mail-top"><h3>Messages</h3><button class="btn" id="showEmail">Email</button></div>')+'<p class="muted" style="margin-top:0">Contact Us form बाट आएका सन्देशहरू। Reply गर्दा noreply@ बाट जान्छ (Reply-To: info@)।</p><div class="mail-list">'+(list.map(m=>'<article class="mail-row '+(!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main"><div class="mail-sender"><b>'+esc(m.name)+'</b><span>'+esc(m.email)+'</span><small>'+date(m.created_at)+'</small></div><b class="mail-subject">'+esc(m.subject||'(no subject)')+'</b><p>'+esc(String(m.body||'').slice(0,130))+'</p></div><div class="mail-row-actions"><span class="muted" style="font-size:12px">'+esc(m.status)+'</span><button class="btn btn-ghost" data-open-message="'+m.id+'">Open</button><button class="btn danger" data-delete-message="'+m.id+'">Delete</button></div></article>').join('')||'<p class="muted" style="padding:12px">No contact messages yet.</p>')+'</div><div id="mailDetail"></div></div>';
+        const se=$('#showEmail',v);if(se)se.onclick=()=>{section='email';folder='inbox';window.__granshiInboxSynced=false;draw()};
         $$('[data-delete-message]').forEach(btn=>btn.onclick=async()=>{
           if(!confirm('यो Contact Us message स्थायी रूपमा Delete गर्ने? यो कार्य उल्ट्याउन मिल्दैन।'))return;
           btn.disabled=true;
@@ -1839,8 +1899,8 @@ async function renderMessages(v){
          if(folder==='drafts'){try{data=await api('/admin/email/drafts')}catch{data=JSON.parse(localStorage.getItem('granshi_email_drafts')||'[]')}}
          else data=await api('/admin/email?folder='+folder);
          const list=Array.isArray(data)?data:[];
-         v.innerHTML='<div class="box mail-app"><div class="mail-top"><h3>Email</h3><button class="btn" id="showMessages">💬 Messages</button></div><div class="mail-toolbar"><div class="mail-folders"><button class="btn '+(folder==='inbox'?'gold':'')+'" data-folder="inbox">Inbox</button><button class="btn '+(folder==='sent'?'gold':'')+'" data-folder="sent">Sent</button><button class="btn '+(folder==='drafts'?'gold':'')+'" data-folder="drafts">Drafts</button></div><button class="btn gold" id="newEmail">＋ Compose</button></div><div class="muted" role="status">'+esc(syncStatus)+'</div><div class="mail-list compact">'+(list.map(m=>'<article class="mail-row '+(folder==='inbox'&&!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main" '+(folder==='drafts'?'':'data-open-email="'+m.id+'"')+'><div class="mail-sender"><b>'+esc(folder==='sent'?'To: '+m.email:folder==='drafts'?(m.to?'Draft → '+m.to:'Draft'):(m.name||m.email))+'</b><span>'+esc(m.subject||'(no subject)')+'</span></div><small class="muted">'+date(m.created_at||m.saved_at||'')+'</small></div><div class="mail-row-actions">'+(folder==='drafts'?'<button class="btn" data-edit-draft="'+esc(m.id)+'">Edit</button>':'')+'<button class="btn danger" data-delete-email="'+esc(m.id)+'">Delete</button></div></article>').join('')||'<p class="muted">No emails in this folder.</p>')+'</div><div id="mailDetail"></div></div>';
-         $('#showMessages').onclick=()=>{section='messages';draw()};
+         v.innerHTML='<div class="box mail-app" style="margin-top:0">'+(hideSwitch?'':'<div class="mail-top"><h3>Email</h3><button class="btn" id="showMessages">Messages</button></div>')+'<div class="mail-toolbar" style="margin-top:0"><div class="mail-folders"><button class="btn '+(folder==='inbox'?'gold':'btn-ghost')+'" data-folder="inbox">Inbox</button><button class="btn '+(folder==='sent'?'gold':'btn-ghost')+'" data-folder="sent">Sent</button><button class="btn '+(folder==='drafts'?'gold':'btn-ghost')+'" data-folder="drafts">Drafts</button></div><button class="btn gold" id="newEmail">＋ Compose</button></div><div class="muted" role="status">'+esc(syncStatus)+'</div><div class="mail-list compact">'+(list.map(m=>'<article class="mail-row '+(folder==='inbox'&&!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main" '+(folder==='drafts'?'':'data-open-email="'+m.id+'"')+'><div class="mail-sender"><b>'+esc(folder==='sent'?'To: '+m.email:folder==='drafts'?(m.to?'Draft → '+m.to:'Draft'):(m.name||m.email))+'</b><span>'+esc(m.subject||'(no subject)')+'</span></div><small class="muted">'+date(m.created_at||m.saved_at||'')+'</small></div><div class="mail-row-actions">'+(folder==='drafts'?'<button class="btn btn-ghost" data-edit-draft="'+esc(m.id)+'">Edit</button>':'')+'<button class="btn danger" data-delete-email="'+esc(m.id)+'">Delete</button></div></article>').join('')||'<p class="muted" style="padding:12px">No emails in this folder.</p>')+'</div><div id="mailDetail"></div></div>';
+         const sm=$('#showMessages',v);if(sm)sm.onclick=()=>{section='messages';draw()};
          Array.from(document.querySelectorAll('[data-delete-email]')).forEach(btn=>btn.onclick=async()=>{if(!confirm('यो इमेल स्थायी रूपमा Delete गर्ने?'))return;btn.disabled=true;try{if(folder==='drafts'){try{await api('/admin/email/drafts/'+encodeURIComponent(btn.dataset.deleteEmail),{method:'DELETE'})}catch{localStorage.setItem('granshi_email_drafts',JSON.stringify(list.filter(x=>String(x.id)!==btn.dataset.deleteEmail)))}draw()}else{await api('/admin/email/'+btn.dataset.deleteEmail,{method:'DELETE'});draw()}}catch(err){showToast('Delete failed: '+err.message,'err');btn.disabled=false}});
          $$('[data-edit-draft]').forEach(btn=>btn.onclick=()=>{const d=list.find(x=>String(x.id)===btn.dataset.editDraft);if(d)compose('draft',d.id,d.to,d.subject,d.body)});
          Array.from(document.querySelectorAll('[data-folder]')).forEach(btn=>btn.onclick=()=>{folder=btn.dataset.folder;draw()});
@@ -1877,48 +1937,44 @@ async function renderComments(v){
 <p class="muted">${esc(e.message)}</p></div>`;
     return;
   }
-  v.innerHTML=`<div class="box">
-    <h3 style="margin-top:0">Private Feedback (Admin only)</h3>
-    <p class="muted">Visitor ले tool वा page बाट पठाएका सुझाव सार्वजनिक हुँदैनन् — यहाँ Admin ले मात्र देख्नुहुनेछ।</p>
-    <p>Total: <b>${list.length}</b></p>
-    ${list.map(c=>`<div class="item" style="flex-direction:column;align-items:stretch">
-      <div class="row" style="justify-content:space-between">
-        <div><b>${esc(c.name)}</b> ${c.email?`&lt;${esc(c.email)}&gt;`:''}
-          <span class="badge new">Private</span>
-          <br><small class="muted">Page: /${esc(c.page_slug)} · ${esc((c.created_at||'').replace('T',' ').slice(0,19))}</small>
+  v.innerHTML=`<div class="box" style="margin-top:0">
+    <p class="muted" style="margin-top:0">Visitor ले tool वा page बाट पठाएका निजी सुझाव — Admin ले मात्र देख्नुहुनेछ। (${list.length})</p>
+    ${list.map(c=>`<div class="hub-event-row">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div style="min-width:0">
+          <b>${esc(c.name)}</b> ${c.email?`<span class="muted">&lt;${esc(c.email)}&gt;</span>`:''}
+          <div class="hub-ev-meta" style="margin-top:2px"><span>/${esc(c.page_slug)}</span><span>·</span><span>${esc((c.created_at||'').replace('T',' ').slice(0,19))}</span></div>
         </div>
-        <div class="row" style="gap:4px">
-          <button class="btn danger" style="padding:5px 8px;font-size:11px" data-dc="${c.id}">Del</button>
-        </div>
+        <button class="btn danger" style="padding:5px 9px;font-size:12px" data-dc="${c.id}">Delete</button>
       </div>
-      <div style="margin-top:8px;white-space:pre-wrap">${esc(c.body)}</div>
-    </div>`).join('')||'<p class="muted">No private feedback yet</p>'}
+      <div class="hub-body">${esc(c.body)}</div>
+    </div>`).join('')||'<p class="muted">No private feedback yet.</p>'}
   </div>`;
-  $$('[data-dc]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this feedback?'))return;try{await api('/admin/comments/'+b.dataset.dc,{method:'DELETE'});showToast('Feedback deleted','ok');tab('comments')}catch(e){showToast(e.message||'Failed to delete feedback','err')}});
+  $$('[data-dc]',v).forEach(b=>b.onclick=async()=>{if(!confirm('Delete this feedback?'))return;try{await api('/admin/comments/'+b.dataset.dc,{method:'DELETE'});showToast('Feedback deleted','ok');renderComments(v)}catch(e){showToast(e.message||'Failed to delete feedback','err')}});
 }
 async function renderMenus(v){
   const list=await api('/admin/menus');
-  v.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Menus</h3><button class="btn gold" id="nm">+ Item</button></div>
-    ${list.map(m=>`<div class="item"><div><b>${esc(m.label_en)}</b> <span class="badge ${m.visible?'published':'draft'}">${m.visible?'Visible':'Hidden'}</span> · <small class="muted">Order: ${Number(m.sort_order||0)} · ${esc(m.url)}</small></div>
-      <div class="row"><button class="btn" data-e="${m.id}">Edit</button><button class="btn danger" data-d="${m.id}">Delete</button></div></div>`).join('')}
+  v.innerHTML=`<div class="box" style="margin-top:0"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Header Menus</h3><button class="btn gold" id="nm">+ Add Menu</button></div>
+    ${list.map(m=>`<div class="item"><div><b>${esc(m.label_en)}</b><div class="hub-ev-meta"><span>${m.visible?'Visible':'Hidden'}</span><span>·</span><span>Order ${Number(m.sort_order||0)}</span><span>·</span><span>${esc(m.url)}</span></div></div>
+      <div class="row"><button class="btn btn-ghost" data-e="${m.id}">Edit</button><button class="btn danger" data-d="${m.id}">Delete</button></div></div>`).join('')||'<p class="muted">No menu items yet.</p>'}
     <div id="mEd" class="hidden"></div></div>`;
-  $('#nm').onclick=()=>editMenu();
-  $$('[data-e]').forEach(b=>b.onclick=()=>editMenu(list.find(x=>x.id==b.dataset.e)));
-  $$('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete?'))return;await api('/admin/menus/'+b.dataset.d,{method:'DELETE'});tab('menus')});
+  $('#nm',v).onclick=()=>editMenu(null,v);
+  $$('[data-e]',v).forEach(b=>b.onclick=()=>editMenu(list.find(x=>x.id==b.dataset.e),v));
+  $$('[data-d]',v).forEach(b=>b.onclick=async()=>{if(!confirm('Delete?'))return;await api('/admin/menus/'+b.dataset.d,{method:'DELETE'});renderMenus(v)});
 }
-function editMenu(m){
-  const ed=$('#mEd');ed.classList.remove('hidden');
-  ed.innerHTML=`<div class="box" style="background:#f8f9fc"><h4>${m?'Edit':'New'} menu item</h4>
+function editMenu(m,container=document){
+  const ed=$('#mEd',container);ed.classList.remove('hidden');
+  ed.innerHTML=`<div class="sec-divider"></div><h4 style="margin-top:0">${m?'Edit':'New'} menu item</h4>
     <div class="grid2">
       <div><label>Label EN</label><input id="m_en" value="${esc(m?.label_en||'')}"></div>
       <div><label>Label NE</label><input id="m_ne" value="${esc(m?.label_ne||'')}"></div>
       <div><label>URL</label><input id="m_url" value="${esc(m?.url||'#')}"></div>
       <div><label>Sort order</label><input id="m_sort" type="number" value="${m?.sort_order??0}"></div>
     </div>
-    <label><input type="checkbox" id="m_vis" ${m?.visible!==0?'checked':''}> Visible</label>
-    <div class="row" style="margin-top:10px"><button class="btn gold" id="sm">Save</button><button class="btn" id="cm">Cancel</button></div></div>`;
-  $('#cm').onclick=()=>ed.classList.add('hidden');
-  $('#sm').onclick=async()=>{await api('/admin/menus',{method:'POST',body:JSON.stringify({id:m?.id,label_en:$('#m_en').value.trim(),label_ne:$('#m_ne').value.trim(),url:$('#m_url').value.trim(),sort_order:Number($('#m_sort').value||0),visible:$('#m_vis').checked})});tab('menus')};
+    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="m_vis" ${m?.visible!==0?'checked':''} style="width:auto;margin:0"> Visible</label>
+    <div class="row" style="margin-top:10px"><button class="btn gold" id="sm">Save</button><button class="btn btn-ghost" id="cm">Cancel</button></div>`;
+  $('#cm',ed).onclick=()=>ed.classList.add('hidden');
+  $('#sm',ed).onclick=async()=>{await api('/admin/menus',{method:'POST',body:JSON.stringify({id:m?.id,label_en:$('#m_en',ed).value.trim(),label_ne:$('#m_ne',ed).value.trim(),url:$('#m_url',ed).value.trim(),sort_order:Number($('#m_sort',ed).value||0),visible:$('#m_vis',ed).checked})});renderMenus(container)};
 }
 async function renderSettings(v){
   const d=await api('/admin/overview');const s=d.settings||{};
@@ -2037,10 +2093,10 @@ async function renderSettings(v){
   document.getElementById('saveAds').onclick=async()=>{const id=document.getElementById('adsPublisher').value.trim();if(id&&!/^ca-pub-\d+$/.test(id)){document.getElementById('adsStatus').textContent=' Invalid publisher ID.';return;}try{await api('/admin/settings',{method:'POST',body:JSON.stringify({adsense_publisher_id:id,ads_enabled:'0'})});document.getElementById('adsStatus').textContent=' Saved. Ads remain off.';}catch(e){document.getElementById('adsStatus').textContent=' '+e.message;}};
 }
 
-/* ---- Granshi Central Admin: Apps Hub, Remote Config, Unified Alerts & Bridge Guide ---- */
-let _hubSubTab='apps', _hubFocusAppId='', _hubSecretOnce=null, _hubShowAddForm=false;
+/* ---- Granshi Central: Unified Apps, Inbox & Settings ---- */
+let _hubFocusAppId='', _hubPropTab='controls', _hubSecretOnce=null, _hubShowAddForm=false;
+let _inboxTab='messages', _settingsTab='site';
 let _hubAlertFilter={app_id:'',status:'',severity:''};
-let _hubGuideAppId='granshi';
 
 function safeHubUrl(raw){
   const s=String(raw||'').trim();
@@ -2053,7 +2109,7 @@ function safeHubUrl(raw){
   return '';
 }
 function hubRelTime(iso){
-  if(!iso)return 'never';
+  if(!iso)return 'not checked yet';
   const t=new Date(iso).getTime();
   if(!Number.isFinite(t))return String(iso).slice(0,16);
   const diff=Math.max(0,Math.floor((Date.now()-t)/1000));
@@ -2062,193 +2118,207 @@ function hubRelTime(iso){
   if(diff<86400)return Math.floor(diff/3600)+'h ago';
   return new Date(t).toLocaleDateString();
 }
+function hubStatusLabel(a){
+  if(a.maintenance_mode)return {text:'Maintenance',cls:'st-maintenance'};
+  const st=String(a.status||'pending').toLowerCase();
+  if(st==='live')return {text:'Live',cls:'st-live'};
+  if(st==='degraded')return {text:'Degraded',cls:'st-degraded'};
+  if(st==='down')return {text:'Offline',cls:'st-down'};
+  return {text:'Pending setup',cls:''};
+}
+function hubTypeLabel(t){
+  return t==='website'?'Main website':t==='apk'?'Android APK':t==='hybrid'?'Web + APK':'Web app';
+}
 function hubSecretBannerHtml(){
   if(!_hubSecretOnce)return '';
   return `<div class="hub-secret-box">
     <div class="row" style="justify-content:space-between;align-items:center">
-      <b>🔑 New Bridge Key for <code>${esc(_hubSecretOnce.app_id)}</code> (Shown Once Only!)</b>
-      <button type="button" class="btn" id="hubSecretDismiss" style="padding:4px 9px;font-size:12px;background:#fff;color:#172640;border:1px solid #d8b46a">Dismiss</button>
+      <b>Connection key for <code>${esc(_hubSecretOnce.app_id)}</code> (shown once)</b>
+      <button type="button" class="btn btn-ghost" id="hubSecretDismiss" style="padding:5px 10px;font-size:12px">Dismiss</button>
     </div>
-    <p class="muted" style="margin:6px 0">Copy this now and save it as a Cloudflare Worker secret named <code>GRANSHI_HUB_KEY</code> inside that app's repo. For security, only a SHA-256 hash is stored in Granshi D1.</p>
+    <p class="muted" style="margin:6px 0">Save this as Cloudflare secret <code>GRANSHI_HUB_KEY</code> inside that app's repository. Only a SHA-256 hash is kept in Granshi D1.</p>
     <div class="row" style="gap:8px;align-items:center">
       <input id="hubSecretVal" readonly value="${esc(_hubSecretOnce.secret)}" style="flex:1;margin:0;font-family:ui-monospace,monospace;font-size:12.5px;background:#fff">
       <button type="button" class="btn gold" id="hubSecretCopy">Copy Key</button>
     </div>
   </div>`;
 }
-function bindHubSecretBanner(v){
+function bindHubSecretBanner(v,onDone){
   const c=$('#hubSecretCopy',v),d=$('#hubSecretDismiss',v);
-  if(c)c.onclick=()=>navigator.clipboard?.writeText($('#hubSecretVal',v).value).then(()=>{c.textContent='Copied ✓';showToast('Hub key copied','ok')}).catch(()=>showToast('Select and copy manually',''));
-  if(d)d.onclick=()=>{_hubSecretOnce=null;renderAppsHub(v);};
+  if(c)c.onclick=()=>navigator.clipboard?.writeText($('#hubSecretVal',v).value).then(()=>{c.textContent='Copied ✓';showToast('Key copied','ok')}).catch(()=>showToast('Select and copy manually',''));
+  if(d)d.onclick=()=>{_hubSecretOnce=null;onDone();};
 }
 
-async function renderAppsHub(v){
-  const data=await api('/admin/apps');
-  const apps=Array.isArray(data.apps)?data.apps:[];
-  const gStats=data.granshi_stats||{};
-  const availPages=Array.isArray(data.available_pages)?data.available_pages:[];
-  const extApps=apps.filter(a=>!a.is_builtin);
-  if(_hubGuideAppId!=='granshi'&&!apps.some(a=>a.app_id===_hubGuideAppId)){
-    _hubGuideAppId=extApps[0]?.app_id||'granshi';
+async function renderAppsWorkspace(v){
+  const [appsData,ovData]=await Promise.all([api('/admin/apps'),api('/admin/overview')]);
+  const apps=Array.isArray(appsData.apps)?appsData.apps:[];
+  const availPages=Array.isArray(appsData.available_pages)?appsData.available_pages:[];
+  const pages=ovData.pages||[],depts=ovData.departments||[];
+  const unreadMsgs=Number(ovData.new_messages||0)+Number(ovData.unread_emails||0);
+  const unreadHub=Number(ovData.unread_hub_events||0);
+
+  if(_hubFocusAppId){
+    const active=apps.find(a=>a.app_id===_hubFocusAppId);
+    if(active){
+      await renderSingleAppWorkspace(v,active,availPages,pages,depts,()=>renderAppsWorkspace(v));
+      return;
+    }
+    _hubFocusAppId='';
   }
-  const unreadTotal=apps.reduce((s,a)=>s+Number(a.unread_events||0),0);
 
-  const nav=`<div class="hub-subtabs">
-    <button type="button" class="${_hubSubTab==='apps'?'on':''}" data-hst="apps">Apps (${apps.length})</button>
-    <button type="button" class="${_hubSubTab==='alerts'?'on':''}" data-hst="alerts">Alerts${unreadTotal>0?' ('+unreadTotal+')':''}</button>
-    <button type="button" class="${_hubSubTab==='guide'?'on':''}" data-hst="guide">Bridge Guide</button>
-    <button type="button" class="${_hubSubTab==='audit'?'on':''}" data-hst="audit">Audit Log</button>
-  </div>
-  ${hubSecretBannerHtml()}
-  <div id="hubBody"></div>`;
-  v.innerHTML=nav;
-  bindHubSecretBanner(v);
-  $$('[data-hst]',v).forEach(b=>b.onclick=()=>{_hubSubTab=b.dataset.hst;renderAppsHub(v);});
+  const addFormHtml=_hubShowAddForm?`<div class="box" style="margin:0 0 14px;border-color:#d8b46a">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Add a Granshi App or APK</h3>
+      <button type="button" class="btn btn-ghost" id="hubCloseAdd">Cancel</button>
+    </div>
+    <p class="muted" style="margin:4px 0 10px">Register another app owned by Granshi (web app or Android APK). You will get a one-time key to link it securely.</p>
+    <div class="grid2">
+      <div><label>App Name *</label><input id="ha_name" placeholder="e.g. G Chautari"></div>
+      <div><label>App ID *</label><input id="ha_id" placeholder="e.g. g-chautari"></div>
+      <div><label>Type</label><select id="ha_type"><option value="web">Web App</option><option value="apk">Android APK</option><option value="hybrid">Web + APK</option></select></div>
+      <div><label>Granshi Page (optional)</label><select id="ha_slug"><option value="">— None —</option>${availPages.map(p=>`<option value="${esc(p.slug)}">/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('')}</select></div>
+      <div><label>App URL (https://)</label><input id="ha_base" placeholder="https://example.workers.dev"></div>
+      <div><label>Health Check URL (https://)</label><input id="ha_health" placeholder="https://example.workers.dev/api/health"></div>
+    </div>
+    <label>Notes (optional)</label><input id="ha_notes" placeholder="Repository name or reminder">
+    <div class="row"><button type="button" class="btn gold" id="hubCreateAppBtn">Add App &amp; Generate Key</button><span id="hubCreateStatus" class="muted"></span></div>
+  </div>`:'';
 
-  const body=$('#hubBody',v);
-  if(_hubSubTab==='apps')drawHubApps(v,body,apps,gStats,availPages);
-  else if(_hubSubTab==='alerts')await drawHubAlerts(v,body,apps);
-  else if(_hubSubTab==='guide')drawHubGuide(v,body,apps);
-  else if(_hubSubTab==='audit')await drawHubAudit(v,body);
-}
-
-function drawHubApps(v,body,apps,gStats,availPages){
-  const pageOptions=availPages.map(p=>`<option value="${esc(p.slug)}">/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('');
-  const cards=apps.map(a=>{
-    const openUrl=safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
-    const st=esc(a.status||'pending');
-    const stLabel=a.maintenance_mode?'Maintenance':(a.status||'pending');
-    const isSel=_hubFocusAppId===a.app_id;
-    return `<div class="hub-app-card ${a.is_builtin?'is-builtin':''} ${isSel?'is-selected':''}">
-      <div class="hub-app-hd">
-        <div class="hub-app-title"><span class="hub-dot ${st}" title="${esc(stLabel)}"></span><b>${esc(a.name)}</b></div>
-        <div class="row" style="gap:4px">
-          ${a.is_builtin?'<span class="hub-type builtin">Built-in</span>':`<span class="hub-type">${esc(a.app_type||'web')}</span>`}
-          ${a.maintenance_mode?'<span class="hub-type warn">Maint</span>':''}
-          ${a.unread_events>0?`<span class="hub-type alert">${a.unread_events} alert</span>`:''}
-        </div>
+  const rowsHtml=apps.map(a=>{
+    const st=hubStatusLabel(a);
+    const openUrl=a.is_builtin?'':safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
+    const metaParts=[hubTypeLabel(a.app_type),`<span class="${st.cls}">${esc(st.text)}</span>`];
+    if(a.is_builtin)metaParts.push(`${pages.length} pages`, `${depts.length} departments`);
+    else{
+      if(a.latest_version)metaParts.push('v'+esc(a.latest_version));
+      metaParts.push(esc(hubRelTime(a.last_seen_at)));
+      if(a.page_slug)metaParts.push('/'+esc(a.page_slug));
+    }
+    if(Number(a.unread_events||0)>0)metaParts.push(`<span class="st-alert">${Number(a.unread_events)} unread alert${Number(a.unread_events)===1?'':'s'}</span>`);
+    return `<div class="prop-row ${a.is_builtin?'is-flagship':''}">
+      <div class="prop-main">
+        <div class="prop-name"><b>${esc(a.name)}</b>${a.is_builtin?'<span class="prop-kicker">Primary</span>':''}</div>
+        <div class="prop-meta">${metaParts.join('<span aria-hidden="true">·</span>')}</div>
       </div>
-      <div class="hub-meta">
-        <span><code>${esc(a.app_id)}</code></span>
-        <span>· ${esc(stLabel)}</span>
-        ${a.latest_version?`<span>· v${esc(a.latest_version)}</span>`:''}
-        ${!a.is_builtin?`<span>· seen ${esc(hubRelTime(a.last_seen_at))}</span>`:''}
+      <div class="prop-actions">
+        ${openUrl?`<a class="link-quiet" href="${esc(openUrl)}" target="_blank" rel="noopener">Open ↗</a>`:''}
+        <button type="button" class="btn ${a.is_builtin?'gold':'btn-ghost'}" data-manage="${esc(a.app_id)}">Manage</button>
       </div>
-      ${a.is_builtin
-        ?`<div class="hub-meta"><span><b>${Number(gStats.published_pages||0)}</b> pages</span><span>· <b>${Number(gStats.departments||0)}</b> depts</span><span>· <b>${Number(gStats.pending_comments||0)}</b> pending feedback</span></div>`
-        :`<div class="hub-meta">${a.page_slug?`<span>Page: <a href="/${encodeURIComponent(a.page_slug)}" target="_blank" rel="noopener">/${esc(a.page_slug)}</a></span>`:'<span>No linked page</span>'}${a.last_health_ms!=null?`<span>· ${Number(a.last_health_ms)}ms</span>`:''}${a.last_health_error?`<span style="color:#b91c1c">· ${esc(a.last_health_error)}</span>`:''}</div>`}
-      <div class="row" style="gap:6px;margin-top:auto;padding-top:4px">
-        <button type="button" class="btn ${a.is_builtin?'gold':''}" style="padding:6px 10px;font-size:12px" data-ctl="${esc(a.app_id)}">${isSel?'Editing':'Control'}</button>
-        ${!a.is_builtin?`<button type="button" class="btn" style="padding:6px 10px;font-size:12px;background:#eef1f6;color:#172640" data-ping="${esc(a.app_id)}">Ping</button>`:''}
-        <button type="button" class="btn" style="padding:6px 10px;font-size:12px;background:#eef1f6;color:#172640" data-app-alerts="${esc(a.app_id)}">Alerts</button>
-        ${openUrl?`<a class="btn" style="padding:6px 10px;font-size:12px;text-decoration:none;background:#eef1f6;color:#172640" href="${esc(openUrl)}" target="_blank" rel="noopener">Open ↗</a>`:''}
-      </div>
-      ${a.is_builtin?`<div class="row" style="gap:5px;border-top:1px solid #efe7cc;padding-top:8px">
-        <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad" data-jump="departments">Content</button>
-        <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad" data-jump="messages">Inbox</button>
-        <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad" data-jump="menus">Menus</button>
-        <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad" data-jump="settings">Settings</button>
-        <a class="btn" style="padding:4px 8px;font-size:11.5px;background:#fff;color:#172640;border:1px solid #e2d4ad;text-decoration:none" href="/sitemap.xml" target="_blank" rel="noopener">Sitemap</a>
-      </div>`:''}
     </div>`;
   }).join('');
 
-  const addFormHtml=_hubShowAddForm?`<div class="box" style="border-color:#d8b46a;background:#fffdf6">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <h3 style="margin:0">Connect New Web App or APK</h3>
-      <button type="button" class="btn" id="hubCloseAdd" style="background:#eef1f6;color:#172640">Cancel</button>
+  v.innerHTML=`
+    <div class="ov-stats ov-stats-4">
+      <div class="ov-stat" style="cursor:default"><small>Granshi Apps</small><strong>${apps.length}</strong></div>
+      <button type="button" class="ov-stat" data-nav="departments"><small>Live Pages</small><strong>${pages.length}</strong></button>
+      <button type="button" class="ov-stat" data-inbox="messages"><small>Unread Inbox</small><strong>${unreadMsgs}</strong></button>
+      <button type="button" class="ov-stat" data-inbox="alerts"><small>App Alerts</small><strong>${unreadHub}</strong></button>
     </div>
-    <p class="muted">Register your Cloudflare-hosted app (separate repo/D1/R2). Granshi generates a one-time hashed bridge key so it can send alerts &amp; read remote config here.</p>
-    <div class="grid2">
-      <div><label>App Name *</label><input id="ha_name" placeholder="e.g. G Chautari"></div>
-      <div><label>App ID * (lowercase slug)</label><input id="ha_id" placeholder="e.g. g-chautari"></div>
-      <div><label>App Type</label><select id="ha_type"><option value="web">Web App</option><option value="apk">Android APK</option><option value="hybrid">Web + APK</option></select></div>
-      <div><label>Linked Granshi Page (optional)</label><select id="ha_slug"><option value="">— None —</option>${pageOptions}</select></div>
-      <div><label>Base URL (https://)</label><input id="ha_base" placeholder="https://example.workers.dev"></div>
-      <div><label>Health Check URL (https://)</label><input id="ha_health" placeholder="https://example.workers.dev/api/health"></div>
-    </div>
-    <label>Admin Bridge URL (optional future https:// endpoint)</label><input id="ha_admin_url" placeholder="https://example.workers.dev/api/hub-bridge">
-    <label>Notes</label><textarea id="ha_notes" rows="2" placeholder="Repo name, D1 name, or reminder…"></textarea>
-    <div class="row"><button type="button" class="btn gold" id="hubCreateAppBtn">Connect App &amp; Generate Key</button><span id="hubCreateStatus" class="muted"></span></div>
-  </div>`:'';
-
-  const activeApp=_hubFocusAppId?apps.find(a=>a.app_id===_hubFocusAppId):null;
-  const controlHtml=activeApp?renderHubControlHtml(activeApp,availPages):'';
-
-  body.innerHTML=`<div class="box" style="margin-top:0">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div><h3 style="margin:0">Connected Ecosystem</h3><p class="muted" style="margin:2px 0 0">Each app keeps its own repo, D1 &amp; R2 on Cloudflare while you control everything from this single login.</p></div>
-      <div class="row" style="gap:6px">
-        <button type="button" class="btn gold" id="hubToggleAdd">${_hubShowAddForm?'Hide Form':'＋ Connect App'}</button>
-        <button type="button" class="btn" id="hubRefreshApps" style="background:#eef1f6;color:#172640">↻ Refresh</button>
-      </div>
-    </div>
+    ${hubSecretBannerHtml()}
     ${addFormHtml}
-    <div class="hub-apps-grid">${cards}</div>
-  </div>
-  ${controlHtml}`;
+    <div class="prop-list">
+      <div class="prop-head">
+        <div>
+          <h2>Granshi Properties</h2>
+          <p>Every website, web app, and APK owned by Granshi — managed from this single login.</p>
+        </div>
+        ${_hubShowAddForm?'':'<button type="button" class="btn gold" id="hubShowAddBtn">＋ Add App</button>'}
+      </div>
+      ${rowsHtml}
+    </div>`;
 
-  $('#hubToggleAdd',body).onclick=()=>{_hubShowAddForm=!_hubShowAddForm;renderAppsHub(v);};
-  $('#hubRefreshApps',body).onclick=()=>renderAppsHub(v);
-  $$('[data-ctl]',body).forEach(b=>b.onclick=()=>{_hubFocusAppId=(_hubFocusAppId===b.dataset.ctl?'':b.dataset.ctl);renderAppsHub(v);});
-  $$('[data-jump]',body).forEach(b=>b.onclick=()=>tab(b.dataset.jump));
-  $$('[data-app-alerts]',body).forEach(b=>b.onclick=()=>{_hubAlertFilter={app_id:b.dataset.appAlerts,status:'',severity:''};_hubSubTab='alerts';renderAppsHub(v);});
-  $$('[data-ping]',body).forEach(b=>b.onclick=async()=>{
-    b.disabled=true;b.textContent='Checking…';
-    try{
-      const r=await api('/admin/apps/'+encodeURIComponent(b.dataset.ping)+'/ping',{method:'POST',body:'{}'});
-      showToast(r.ok?`Online (${r.ms}ms, HTTP ${r.http_status})`:`Status: ${r.status} ${r.error||''}`,r.ok?'ok':'err');
-      renderAppsHub(v);
-    }catch(e){showToast(e.message,'err');b.disabled=false;b.textContent='Ping';}
+  bindHubSecretBanner(v,()=>renderAppsWorkspace(v));
+  $$('[data-nav]',v).forEach(b=>b.onclick=()=>tab(b.dataset.nav));
+  $$('[data-inbox]',v).forEach(b=>b.onclick=()=>{_inboxTab=b.dataset.inbox;tab('inbox');});
+  $$('[data-manage]',v).forEach(b=>b.onclick=()=>{
+    _hubFocusAppId=b.dataset.manage;
+    _hubPropTab='controls';
+    renderAppsWorkspace(v);
   });
-
+  const addBtn=$('#hubShowAddBtn',v);
+  if(addBtn)addBtn.onclick=()=>{_hubShowAddForm=true;renderAppsWorkspace(v);};
   if(_hubShowAddForm){
     let idTouched=false;
-    $('#ha_name',body).addEventListener('input',()=>{if(!idTouched)$('#ha_id',body).value=slugifyClient($('#ha_name',body).value);});
-    $('#ha_id',body).addEventListener('input',()=>{idTouched=true;});
-    $('#hubCloseAdd',body).onclick=()=>{_hubShowAddForm=false;renderAppsHub(v);};
-    $('#hubCreateAppBtn',body).onclick=async()=>{
-      const st=$('#hubCreateStatus',body),btn=$('#hubCreateAppBtn',body);
-      const name=$('#ha_name',body).value.trim(),app_id=slugifyClient($('#ha_id',body).value.trim()||name);
-      if(!name||!app_id){st.textContent='Name and App ID required.';return;}
-      btn.disabled=true;st.textContent='Connecting…';
+    $('#ha_name',v).addEventListener('input',()=>{if(!idTouched)$('#ha_id',v).value=slugifyClient($('#ha_name',v).value);});
+    $('#ha_id',v).addEventListener('input',()=>{idTouched=true;});
+    $('#hubCloseAdd',v).onclick=()=>{_hubShowAddForm=false;renderAppsWorkspace(v);};
+    $('#hubCreateAppBtn',v).onclick=async()=>{
+      const st=$('#hubCreateStatus',v),btn=$('#hubCreateAppBtn',v);
+      const name=$('#ha_name',v).value.trim(),app_id=slugifyClient($('#ha_id',v).value.trim()||name);
+      if(!name||!app_id){st.textContent='Name and App ID are required.';return;}
+      btn.disabled=true;st.textContent='Adding…';
       try{
         const r=await api('/admin/apps',{method:'POST',body:JSON.stringify({
-          app_id,name,app_type:$('#ha_type',body).value,page_slug:$('#ha_slug',body).value,
-          base_url:$('#ha_base',body).value.trim(),health_url:$('#ha_health',body).value.trim(),
-          admin_api_url:$('#ha_admin_url',body).value.trim(),notes:$('#ha_notes',body).value.trim()
+          app_id,name,app_type:$('#ha_type',v).value,page_slug:$('#ha_slug',v).value,
+          base_url:$('#ha_base',v).value.trim(),health_url:$('#ha_health',v).value.trim(),
+          notes:$('#ha_notes',v).value.trim()
         })});
         if(r.secret_once)_hubSecretOnce={app_id:r.app.app_id,secret:r.secret_once};
-        _hubShowAddForm=false;_hubFocusAppId=r.app.app_id;
-        showToast('App connected ✓','ok');
-        renderAppsHub(v);
+        _hubShowAddForm=false;
+        _hubFocusAppId=r.app.app_id;
+        _hubPropTab='setup';
+        showToast('App added','ok');
+        renderAppsWorkspace(v);
       }catch(e){st.textContent=e.message;btn.disabled=false;}
     };
   }
-
-  if(activeApp)bindHubControl(v,body,activeApp);
 }
 
-function renderHubControlHtml(a,availPages){
+async function renderSingleAppWorkspace(v,a,availPages,pages,depts,refresh){
+  const st=hubStatusLabel(a);
+  const openUrl=a.is_builtin?'':safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
+  const validTabs=a.is_builtin?['controls','health']:['controls','alerts','setup'];
+  if(!validTabs.includes(_hubPropTab))_hubPropTab='controls';
+
+  const segHtml=a.is_builtin
+    ?`<div class="seg-bar">
+        <button type="button" class="${_hubPropTab==='controls'?'on':''}" data-pt="controls">Notice &amp; Config</button>
+        <button type="button" class="${_hubPropTab==='health'?'on':''}" data-pt="health">Health &amp; Storage</button>
+      </div>`
+    :`<div class="seg-bar">
+        <button type="button" class="${_hubPropTab==='controls'?'on':''}" data-pt="controls">Controls</button>
+        <button type="button" class="${_hubPropTab==='alerts'?'on':''}" data-pt="alerts">Alerts${a.unread_events>0?`<span class="seg-cnt">${a.unread_events}</span>`:''}</button>
+        <button type="button" class="${_hubPropTab==='setup'?'on':''}" data-pt="setup">Setup &amp; Key</button>
+      </div>`;
+
+  v.innerHTML=`
+    <div class="prop-crumb">
+      <div class="prop-crumb-l">
+        <button type="button" class="prop-crumb-back" id="propBack">← All Apps</button>
+        <h2>${esc(a.name)}</h2>
+        <span class="muted" style="font-size:12.5px">· <span class="${st.cls}">${esc(st.text)}</span>${a.latest_version?' · v'+esc(a.latest_version):''}</span>
+      </div>
+      ${openUrl?`<a class="link-quiet" href="${esc(openUrl)}" target="_blank" rel="noopener">Open App ↗</a>`:''}
+    </div>
+    ${hubSecretBannerHtml()}
+    ${segHtml}
+    <div id="propBody"></div>`;
+
+  bindHubSecretBanner(v,refresh);
+  $('#propBack',v).onclick=()=>{_hubFocusAppId='';refresh();};
+  $$('[data-pt]',v).forEach(b=>b.onclick=()=>{_hubPropTab=b.dataset.pt;refresh();});
+
+  const body=$('#propBody',v);
+  if(_hubPropTab==='controls'){
+    drawPropControls(body,a,refresh);
+  }else if(_hubPropTab==='health'&&a.is_builtin){
+    drawGranshiHealthPanel(body,pages,depts);
+  }else if(_hubPropTab==='alerts'){
+    await drawAlertsList(body,{fixedAppId:a.app_id,apps:[a],onChange:refresh});
+  }else if(_hubPropTab==='setup'){
+    drawPropSetupPanel(body,a,availPages,refresh);
+  }
+}
+
+function drawPropControls(body,a,refresh){
   const pubCfgPath='/api/public/app-config/'+encodeURIComponent(a.app_id);
-  const pageOptions=availPages.map(p=>`<option value="${esc(p.slug)}" ${a.page_slug===p.slug?'selected':''}>/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('');
   let prettyJson='{}';
   try{prettyJson=JSON.stringify(JSON.parse(a.config_json||'{}'),null,2);}catch{prettyJson=a.config_json||'{}';}
-  return `<div class="box" style="border-color:#d8b46a">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div><h3 style="margin:0">Control Panel: ${esc(a.name)} <code>${esc(a.app_id)}</code></h3><p class="muted" style="margin:2px 0 0">${a.is_builtin?'Built-in main website anchor.':'External connected Cloudflare app / APK.'}</p></div>
-      <button type="button" class="btn" id="hcClose" style="background:#eef1f6;color:#172640">Close</button>
+  body.innerHTML=`<div class="box" style="margin-top:0">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div><h3 style="margin:0">${a.is_builtin?'Website Announcement &amp; Config':'Version, Notice &amp; Maintenance'}</h3><p class="muted" style="margin:2px 0 0">Served publicly to this app at <code>${esc(pubCfgPath)}</code> (never put secrets here).</p></div>
+      <a class="link-quiet" href="${esc(pubCfgPath)}" target="_blank" rel="noopener">Preview JSON ↗</a>
     </div>
-
-    <div class="notice" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
-      <span>Public Config Endpoint (no secrets): <code>${esc(pubCfgPath)}</code></span>
-      <div class="row" style="gap:5px">
-        <button type="button" class="btn" style="padding:4px 8px;font-size:12px" id="hcCopyCfgUrl">Copy URL</button>
-        <a class="btn" style="padding:4px 8px;font-size:12px;text-decoration:none" href="${esc(pubCfgPath)}" target="_blank" rel="noopener">Preview JSON ↗</a>
-      </div>
-    </div>
-
-    <h4 style="margin:14px 0 6px">1. Remote Config &amp; Maintenance Control</h4>
     <div class="grid2">
       <div><label>Latest Version</label><input id="hc_lver" value="${esc(a.latest_version||'')}" placeholder="e.g. 1.4.0"></div>
       <div><label>Minimum Supported Version</label><input id="hc_mver" value="${esc(a.min_version||'')}" placeholder="e.g. 1.2.0"></div>
@@ -2258,58 +2328,21 @@ function renderHubControlHtml(a,availPages){
         <option value="warn" ${a.notice_level==='warn'?'selected':''}>Warning</option>
         <option value="critical" ${a.notice_level==='critical'?'selected':''}>Critical</option>
       </select></div>
-      <div><label>In-App Notice (EN)</label><textarea id="hc_nen" rows="2" placeholder="Optional banner message shown inside app">${esc(a.notice_en||'')}</textarea></div>
-      <div><label>In-App Notice (NE)</label><textarea id="hc_nne" rows="2" placeholder="एपभित्र देखाउने वैकल्पिक सूचना">${esc(a.notice_ne||'')}</textarea></div>
+      <div><label>Notice Message (EN)</label><textarea id="hc_nen" rows="2" placeholder="Optional banner shown in app">${esc(a.notice_en||'')}</textarea></div>
+      <div><label>Notice Message (NE)</label><textarea id="hc_nne" rows="2" placeholder="एपभित्र देखाउने सूचना">${esc(a.notice_ne||'')}</textarea></div>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0 10px"><input type="checkbox" id="hc_maint" ${a.maintenance_mode?'checked':''} style="width:auto;margin:0"> Maintenance Mode ON (tell app/users service is temporarily paused)</label>
+    <div class="sec-divider"></div>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 10px"><input type="checkbox" id="hc_maint" ${a.maintenance_mode?'checked':''} style="width:auto;margin:0"> Maintenance Mode (pause service notice)</label>
     <div class="grid2">
       <div><label>Maintenance Message (EN)</label><input id="hc_mmen" value="${esc(a.maintenance_msg_en||'')}" placeholder="Back shortly for updates."></div>
       <div><label>Maintenance Message (NE)</label><input id="hc_mmne" value="${esc(a.maintenance_msg_ne||'')}" placeholder="केही समयमा पुनः खुल्नेछ।"></div>
     </div>
-    <label>Custom Config JSON (feature flags, limits, URLs — public, never put secrets here!)</label>
-    <textarea id="hc_json" rows="4" style="font-family:ui-monospace,monospace;font-size:12px">${esc(prettyJson)}</textarea>
-    <div class="row"><button type="button" class="btn gold" id="hcSaveCfg">Save Remote Config</button><span id="hcCfgStatus" class="muted"></span></div>
-
-    <hr style="border:0;border-top:1px solid #e4e8ef;margin:16px 0">
-    <h4 style="margin:0 0 6px">2. App Profile &amp; Endpoints</h4>
-    <div class="grid2">
-      <div><label>Name</label><input id="hp_name" value="${esc(a.name)}"></div>
-      <div><label>Type</label><select id="hp_type" ${a.is_builtin?'disabled':''}>
-        <option value="website" ${a.app_type==='website'?'selected':''}>Website</option>
-        <option value="web" ${a.app_type==='web'?'selected':''}>Web App</option>
-        <option value="apk" ${a.app_type==='apk'?'selected':''}>Android APK</option>
-        <option value="hybrid" ${a.app_type==='hybrid'?'selected':''}>Web + APK</option>
-      </select></div>
-      <div><label>Linked Granshi Page</label><select id="hp_slug"><option value="">— None —</option>${pageOptions}</select></div>
-      <div><label>Base URL (https://)</label><input id="hp_base" value="${esc(a.base_url||'')}"></div>
-      <div><label>Health URL (https://)</label><input id="hp_health" value="${esc(a.health_url||'')}"></div>
-      <div><label>Admin Bridge URL (https:// optional)</label><input id="hp_admin" value="${esc(a.admin_api_url||'')}"></div>
-    </div>
-    <label>Notes</label><textarea id="hp_notes" rows="2">${esc(a.notes||'')}</textarea>
-    ${!a.is_builtin?`<label style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><input type="checkbox" id="hp_en" ${a.enabled?'checked':''} style="width:auto;margin:0"> Enabled</label>`:''}
-    <div class="row" style="justify-content:space-between">
-      <div class="row"><button type="button" class="btn" id="hpSave">Save Profile</button><span id="hpStatus" class="muted"></span></div>
-      ${!a.is_builtin?`<button type="button" class="btn danger" id="hpDelete">Remove App</button>`:''}
-    </div>
-
-    ${!a.is_builtin?`<hr style="border:0;border-top:1px solid #e4e8ef;margin:16px 0">
-    <h4 style="margin:0 0 6px">3. Bridge Key &amp; Health Check</h4>
-    <p class="muted" style="margin:4px 0 8px">Active key prefix: <code>${esc(a.secret_prefix||'none')}</code> · Stored hashed (SHA-256) in D1. Rotating immediately revokes the old key.</p>
-    <div class="row">
-      <button type="button" class="btn gold" id="hcRotate">↻ Rotate Secret Key</button>
-      <button type="button" class="btn" id="hcPing">Run Health Ping</button>
-      <button type="button" class="btn" id="hcOpenGuide" style="background:#eef1f6;color:#172640">View Bridge Guide</button>
-      <span id="hcKeyStatus" class="muted"></span>
-    </div>`:''}
+    <details style="margin:6px 0 12px">
+      <summary class="muted" style="cursor:pointer;font-weight:600;padding:4px 0">Advanced JSON flags</summary>
+      <textarea id="hc_json" rows="4" style="font-family:ui-monospace,monospace;font-size:12px;margin-top:6px">${esc(prettyJson)}</textarea>
+    </details>
+    <div class="row"><button type="button" class="btn gold" id="hcSaveCfg">Save Changes</button><span id="hcCfgStatus" class="muted"></span></div>
   </div>`;
-}
-
-function bindHubControl(v,body,a){
-  $('#hcClose',body).onclick=()=>{_hubFocusAppId='';renderAppsHub(v);};
-  $('#hcCopyCfgUrl',body).onclick=()=>{
-    const full=location.origin+'/api/public/app-config/'+encodeURIComponent(a.app_id);
-    navigator.clipboard?.writeText(full).then(()=>showToast('Config URL copied','ok')).catch(()=>showToast(full,''));
-  };
   $('#hcSaveCfg',body).onclick=async()=>{
     const st=$('#hcCfgStatus',body),btn=$('#hcSaveCfg',body);
     btn.disabled=true;st.textContent='Saving…';
@@ -2326,226 +2359,260 @@ function bindHubControl(v,body,a){
         maintenance_msg_ne:$('#hc_mmne',body).value.trim(),
         config_json:$('#hc_json',body).value
       })});
-      st.textContent='Saved ✓';showToast('Remote config updated','ok');
-      renderAppsHub(v);
+      showToast('Saved','ok');refresh();
     }catch(e){st.textContent=e.message;btn.disabled=false;}
   };
-  $('#hpSave',body).onclick=async()=>{
-    const st=$('#hpStatus',body),btn=$('#hpSave',body);
-    btn.disabled=true;st.textContent='Saving…';
-    try{
-      await api('/admin/apps',{method:'POST',body:JSON.stringify({
-        app_id:a.app_id,name:$('#hp_name',body).value.trim(),app_type:$('#hp_type',body).value,
-        page_slug:$('#hp_slug',body).value,base_url:$('#hp_base',body).value.trim(),
-        health_url:$('#hp_health',body).value.trim(),admin_api_url:$('#hp_admin',body).value.trim(),
-        notes:$('#hp_notes',body).value.trim(),enabled:a.is_builtin?true:($('#hp_en',body)?.checked??true)
-      })});
-      st.textContent='Saved ✓';showToast('App profile updated','ok');
-      renderAppsHub(v);
-    }catch(e){st.textContent=e.message;btn.disabled=false;}
-  };
-  const delBtn=$('#hpDelete',body);
-  if(delBtn)delBtn.onclick=async()=>{
-    if(!confirm(`Remove "${a.name}" (${a.app_id}) and its hub alerts? This does not touch that app's own repo/D1/R2.`))return;
-    try{
-      await api('/admin/apps/'+encodeURIComponent(a.app_id),{method:'DELETE'});
-      _hubFocusAppId='';showToast('App removed','ok');renderAppsHub(v);
-    }catch(e){showToast(e.message,'err');}
-  };
-  const rotBtn=$('#hcRotate',body);
-  if(rotBtn)rotBtn.onclick=async()=>{
-    if(!confirm(`Rotate bridge key for "${a.name}"? The old GRANSHI_HUB_KEY will stop working immediately.`))return;
-    try{
-      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/rotate-secret',{method:'POST',body:'{}'});
-      _hubSecretOnce={app_id:a.app_id,secret:r.secret_once};
-      showToast('Key rotated — copy it now!','ok');
-      renderAppsHub(v);
-    }catch(e){showToast(e.message,'err');}
-  };
-  const pingBtn=$('#hcPing',body);
-  if(pingBtn)pingBtn.onclick=async()=>{
-    const st=$('#hcKeyStatus',body);st.textContent='Pinging…';pingBtn.disabled=true;
-    try{
-      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});
-      st.textContent=r.ok?`Online · HTTP ${r.http_status} · ${r.ms}ms`:`Issue · ${r.status} · ${r.error||'HTTP '+r.http_status}`;
-      showToast(r.ok?'App is online ✓':'Health check warning',r.ok?'ok':'err');
-      setTimeout(()=>renderAppsHub(v),900);
-    }catch(e){st.textContent=e.message;pingBtn.disabled=false;}
-  };
-  const guideBtn=$('#hcOpenGuide',body);
-  if(guideBtn)guideBtn.onclick=()=>{_hubGuideAppId=a.app_id;_hubSubTab='guide';renderAppsHub(v);};
 }
 
-async function drawHubAlerts(v,body,apps){
-  const qs=new URLSearchParams();
-  if(_hubAlertFilter.app_id)qs.set('app_id',_hubAlertFilter.app_id);
-  if(_hubAlertFilter.status)qs.set('status',_hubAlertFilter.status);
-  if(_hubAlertFilter.severity)qs.set('severity',_hubAlertFilter.severity);
-  const data=await api('/admin/hub/events'+(qs.toString()?'?'+qs.toString():''));
-  const events=Array.isArray(data.events)?data.events:[];
-  const appOpts=apps.map(a=>`<option value="${esc(a.app_id)}" ${_hubAlertFilter.app_id===a.app_id?'selected':''}>${esc(a.name)}</option>`).join('');
-  const cards=events.map(ev=>{
-    const sevCls='hub-sev-'+(ev.severity||'info');
-    return `<div class="hub-event-card ${ev.status==='unread'?'is-unread':''}" data-ev-card="${ev.id}">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <div class="row" style="gap:6px">
-          <span class="hub-type">${esc(ev.app_name||ev.app_id)}</span>
-          <span class="badge ${sevCls}">${esc((ev.severity||'info').toUpperCase())}</span>
-          <span class="badge draft">${esc(ev.event_type||'info')}</span>
-          <span class="badge ${ev.status==='resolved'?'published':ev.status==='unread'?'new':'draft'}">${esc(ev.status)}</span>
-        </div>
-        <small class="muted">${esc((ev.created_at||'').replace('T',' ').slice(0,19))}</small>
-      </div>
-      <div style="font-weight:700;font-size:14.5px;margin-top:6px">${esc(ev.title)}</div>
-      ${ev.body?`<div class="hub-body">${esc(ev.body)}</div>`:''}
-      ${(ev.sender_name||ev.sender_email)?`<div class="muted" style="font-size:12px">From: <b>${esc(ev.sender_name||'User')}</b>${ev.sender_email?' · '+esc(ev.sender_email):''}</div>`:''}
-      <div class="row" style="gap:6px;margin-top:9px">
-        ${ev.status==='unread'?`<button type="button" class="btn" style="padding:5px 9px;font-size:12px" data-ev-st="read" data-ev-id="${ev.id}">Mark Read</button>`:''}
-        ${ev.status!=='resolved'?`<button type="button" class="btn gold" style="padding:5px 9px;font-size:12px" data-ev-st="resolved" data-ev-id="${ev.id}">Resolve</button>`:''}
-        ${ev.sender_email?`<button type="button" class="btn" style="padding:5px 9px;font-size:12px" data-ev-reply-open="${ev.id}">Reply by Email</button>`:''}
-        <button type="button" class="btn danger" style="padding:5px 9px;font-size:12px" data-ev-del="${ev.id}">Delete</button>
-      </div>
-      ${ev.sender_email?`<div class="reply-box" id="evReplyBox-${ev.id}">
-        <label>To</label><input id="evRepTo-${ev.id}" value="${esc(ev.sender_email)}">
-        <label>Subject</label><input id="evRepSub-${ev.id}" value="${esc('Re: ['+(ev.app_name||ev.app_id)+'] '+ev.title)}">
-        <label>Reply Message</label><textarea id="evRepBody-${ev.id}" rows="4" placeholder="Write your reply…"></textarea>
-        <div class="row"><button type="button" class="btn gold" data-ev-reply-send="${ev.id}">Send Email Reply</button><span id="evRepSt-${ev.id}" class="muted"></span></div>
-      </div>`:''}
-    </div>`;
-  }).join('')||'<p class="muted" style="margin:14px 0">No alerts yet. When your connected apps post events to <code>/api/hub/events</code>, they appear here in real time with push alerts.</p>';
-
+function drawGranshiHealthPanel(body,pages,depts){
   body.innerHTML=`<div class="box" style="margin-top:0">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h3 style="margin:0">Unified Cross-App Alerts &amp; Inbox</h3>
-      <div class="row" style="gap:6px">
-        <button type="button" class="btn" id="haMarkAll" style="background:#eef1f6;color:#172640">Mark All Read</button>
-        <button type="button" class="btn" id="haReload" style="background:#eef1f6;color:#172640">↻ Refresh</button>
-      </div>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div><h3 style="margin:0">Website Health &amp; Diagnostics</h3><p class="muted" style="margin:2px 0 0">${pages.length} live pages · ${depts.length} departments · <a href="/sitemap.xml" target="_blank" rel="noopener">Sitemap</a> · <a href="/robots.txt" target="_blank" rel="noopener">Robots.txt</a></p></div>
+      <button class="btn gold" id="runDiagnosis">Run Diagnosis</button>
     </div>
-    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px">
-      <select id="hf_app" style="margin:0"><option value="">All Apps</option>${appOpts}</select>
-      <select id="hf_status" style="margin:0"><option value="">All Status</option><option value="unread" ${_hubAlertFilter.status==='unread'?'selected':''}>Unread</option><option value="read" ${_hubAlertFilter.status==='read'?'selected':''}>Read</option><option value="resolved" ${_hubAlertFilter.status==='resolved'?'selected':''}>Resolved</option></select>
-      <select id="hf_sev" style="margin:0"><option value="">All Severity</option><option value="critical" ${_hubAlertFilter.severity==='critical'?'selected':''}>Critical</option><option value="warn" ${_hubAlertFilter.severity==='warn'?'selected':''}>Warning</option><option value="info" ${_hubAlertFilter.severity==='info'?'selected':''}>Info</option></select>
+    <div id="diagSummary" class="diag-signal"><span class="signal-dot"></span><span id="diagSignalText">Checking saved scan status…</span><span id="diagProgressText" style="margin-left:auto">—</span></div>
+    <div class="diag-progress"><i id="diagProgressBar"></i></div>
+    <div id="diagCurrent" class="muted" style="font-size:12px;margin-top:6px">Tap a card below for details.</div>
+    <div class="diag-live-metrics"><span>Health <b id="diagMetricHealth">—</b></span><span>Issues <b id="diagMetricIssues">—</b></span><span>Solutions <b id="diagMetricSolutions">—</b></span></div>
+    <div class="diag-cards">
+      <button class="diag-card" id="diagOpenRun"><small>LIVE DIAGNOSIS</small><strong id="diagCardRun">Not scanned</strong><span id="diagCardRunSub">Tap for controls</span></button>
+      <button class="diag-card" id="diagOpenHealth"><small>HEALTH</small><strong id="diagCardHealth">—</strong><span id="diagCardHealthSub">Latest scan</span></button>
+      <button class="diag-card" id="diagOpenReport"><small>REPORT</small><strong id="diagCardReport">No report</strong><span id="diagCardReportSub">Saved report</span></button>
+      <button class="diag-card" id="diagOpenStorage"><small>STORAGE</small><strong id="diagCardStorage">Inspect</strong><span id="diagCardStorageSub">R2 &amp; D1</span></button>
     </div>
-    ${cards}
+    <div id="diagDetails" class="hidden" style="margin-top:12px"></div>
+    <div class="sec-divider"></div>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h3 style="margin:0;font-size:15px">Pending Work</h3>
+      <button class="btn btn-ghost" id="togglePending">Open ▾</button>
+    </div>
+    <div class="pending-stats"><span>Total <b id="pwTotal">—</b></span><span>Done <b id="pwSuccess">—</b></span><span>Left <b id="pwRemaining">—</b></span><span>Progress <b id="pwPercent">—</b></span></div>
+    <div class="diag-progress"><i id="pwProgress"></i></div>
+    <div id="pendingPanel" class="hidden" style="margin-top:10px">
+      <div class="row"><input id="pendingNewTitle" placeholder="Add a future task…" style="flex:1;min-width:160px;margin:0"><button class="btn" id="pendingAdd">+ Add</button></div>
+      <div id="pendingItems" style="margin-top:10px"></div>
+    </div>
   </div>`;
-
-  $('#hf_app',body).onchange=e=>{_hubAlertFilter.app_id=e.target.value;renderAppsHub(v);};
-  $('#hf_status',body).onchange=e=>{_hubAlertFilter.status=e.target.value;renderAppsHub(v);};
-  $('#hf_sev',body).onchange=e=>{_hubAlertFilter.severity=e.target.value;renderAppsHub(v);};
-  $('#haReload',body).onclick=()=>renderAppsHub(v);
-  $('#haMarkAll',body).onclick=async()=>{
-    await api('/admin/hub/events/mark-all-read',{method:'POST',body:JSON.stringify({app_id:_hubAlertFilter.app_id||''})});
-    showToast('Marked all read','ok');pollAdminNotifications();renderAppsHub(v);
-  };
-  $$('[data-ev-st]',body).forEach(b=>b.onclick=async()=>{
-    await api('/admin/hub/events/'+b.dataset.evId+'/status',{method:'POST',body:JSON.stringify({status:b.dataset.evSt})});
-    pollAdminNotifications();renderAppsHub(v);
-  });
-  $$('[data-ev-del]',body).forEach(b=>b.onclick=async()=>{
-    if(!confirm('Delete this hub event?'))return;
-    await api('/admin/hub/events/'+b.dataset.evDel,{method:'DELETE'});
-    pollAdminNotifications();renderAppsHub(v);
-  });
-  $$('[data-ev-reply-open]',body).forEach(b=>b.onclick=()=>{
-    $('#evReplyBox-'+b.dataset.evReplyOpen,body)?.classList.toggle('open');
-  });
-  $$('[data-ev-reply-send]',body).forEach(b=>b.onclick=async()=>{
-    const id=b.dataset.evReplySend,st=$('#evRepSt-'+id,body);
-    b.disabled=true;st.textContent='Sending…';
-    try{
-      await api('/admin/hub/events/'+id+'/reply',{method:'POST',body:JSON.stringify({
-        to:$('#evRepTo-'+id,body).value.trim(),
-        subject:$('#evRepSub-'+id,body).value.trim(),
-        body:$('#evRepBody-'+id,body).value.trim()
-      })});
-      showToast('Reply sent & resolved ✓','ok');pollAdminNotifications();renderAppsHub(v);
-    }catch(e){st.textContent=e.message;b.disabled=false;}
-  });
+  $('#runDiagnosis',body).onclick=()=>startOrResumeDiagnosis(body);
+  $('#diagOpenRun',body).onclick=()=>{$('#diagDetails',body).classList.remove('hidden');$('#diagDetails',body).innerHTML='<h3>Website Diagnosis Control</h3><p class="muted">Scan runs in steps and resumes cleanly from D1.</p><button class="btn gold" id="diagRunAgain">Run / Resume Diagnosis</button><div id="diagRunNote" class="muted" style="margin-top:8px"></div>';$('#diagRunAgain',body).onclick=()=>startOrResumeDiagnosis(body)};
+  $('#diagOpenHealth',body).onclick=()=>showDiagnosisDetails(body,'health');
+  $('#diagOpenReport',body).onclick=()=>showDiagnosisDetails(body,'report');
+  $('#diagOpenStorage',body).onclick=()=>showStorageDetails(body);
+  $('#togglePending',body).onclick=()=>{const p=$('#pendingPanel',body);p.classList.toggle('hidden');$('#togglePending',body).textContent=p.classList.contains('hidden')?'Open ▾':'Hide ▴'};
+  $('#pendingAdd',body).onclick=async()=>{const input=$('#pendingNewTitle',body),title=input.value.trim();if(!title)return;try{await api('/admin/pending-work',{method:'POST',body:JSON.stringify({title})});input.value='';showToast('Task added','ok');await loadPendingWork(body)}catch(e){showToast(e.message,'err')}};
+  $('#pendingNewTitle',body).onkeydown=e=>{if(e.key==='Enter')$('#pendingAdd',body).click()};
+  Promise.all([loadPendingWork(body),loadDiagnosisState(body)]);
 }
 
-function drawHubGuide(v,body,apps){
-  const appOpts=apps.map(a=>`<option value="${esc(a.app_id)}" ${_hubGuideAppId===a.app_id?'selected':''}>${esc(a.name)} (${esc(a.app_id)})</option>`).join('');
-  const id=_hubGuideAppId||'your-app-id';
-  const snippet=`// Cloudflare Worker helper inside "${id}" repo (env.GRANSHI_HUB_KEY is a Secret)
-const HUB_ORIGIN = "https://gopalkoirala.com.np";
+function drawPropSetupPanel(body,a,availPages,refresh){
+  const id=a.app_id;
+  const pageOptions=availPages.map(p=>`<option value="${esc(p.slug)}" ${a.page_slug===p.slug?'selected':''}>/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('');
+  const snippet=`const HUB_ORIGIN = "https://gopalkoirala.com.np";
 const HUB_APP_ID = "${id}";
 
-// 1) Read remote config (public, cached 60s, no secret required)
 export async function fetchHubConfig() {
   const res = await fetch(\`\${HUB_ORIGIN}/api/public/app-config/\${HUB_APP_ID}\`);
   return res.ok ? res.json() : null;
 }
 
-// 2) Send alerts / feedback / errors into Granshi Central Admin
 export async function sendHubEvent(env, { event_type = "feedback", severity = "info", title, body = "", sender_name = "", sender_email = "" }) {
   if (!env.GRANSHI_HUB_KEY) return;
   await fetch(\`\${HUB_ORIGIN}/api/hub/events\`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-app-id": HUB_APP_ID,
-      "x-hub-key": env.GRANSHI_HUB_KEY,
-      "x-hub-timestamp": String(Date.now()),
-    },
+    headers: { "content-type": "application/json", "x-app-id": HUB_APP_ID, "x-hub-key": env.GRANSHI_HUB_KEY, "x-hub-timestamp": String(Date.now()) },
     body: JSON.stringify({ event_type, severity, title, body, sender_name, sender_email }),
   });
 }
 
-// 3) Optional heartbeat (called by cron or status route)
 export async function sendHubHeartbeat(env, version = "") {
   if (!env.GRANSHI_HUB_KEY) return;
   await fetch(\`\${HUB_ORIGIN}/api/hub/heartbeat\`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-app-id": HUB_APP_ID,
-      "x-hub-key": env.GRANSHI_HUB_KEY,
-      "x-hub-timestamp": String(Date.now()),
-    },
+    headers: { "content-type": "application/json", "x-app-id": HUB_APP_ID, "x-hub-key": env.GRANSHI_HUB_KEY, "x-hub-timestamp": String(Date.now()) },
     body: JSON.stringify({ version }),
   });
 }`;
-
-  const promptText=`Connect this app ("${id}") to Granshi Central Admin (https://gopalkoirala.com.np):
-1. Do NOT hardcode any secret. Read env.GRANSHI_HUB_KEY from Cloudflare Secrets.
+  const promptText=`Connect this Granshi app ("${id}") to Granshi Central (https://gopalkoirala.com.np):
+1. Never hardcode any secret. Read env.GRANSHI_HUB_KEY from Cloudflare Secrets.
 2. Fetch remote config (latest_version, min_version, apk_url, notice_en/ne, maintenance_mode) from GET https://gopalkoirala.com.np/api/public/app-config/${id}.
-3. Forward user feedback, contact messages, and critical errors to POST https://gopalkoirala.com.np/api/hub/events with headers x-app-id: "${id}", x-hub-key: env.GRANSHI_HUB_KEY, x-hub-timestamp: String(Date.now()).
-4. Keep existing D1, R2, and public pages completely intact. Once verified in Granshi Central Admin, its old standalone admin UI can be retired safely.`;
+3. Send feedback, messages, and critical errors to POST https://gopalkoirala.com.np/api/hub/events with headers x-app-id: "${id}", x-hub-key: env.GRANSHI_HUB_KEY, x-hub-timestamp: String(Date.now()).
+4. Keep its existing D1, R2, and public pages intact. Once verified in Granshi Central, its old standalone admin UI can be removed.`;
 
   body.innerHTML=`<div class="box" style="margin-top:0">
-    <h3 style="margin-top:0">Bridge Integration Guide</h3>
-    <p class="muted">Keep each app's own repo, D1, and R2 independent. Add this lightweight server-to-server bridge so it reports to Granshi Central Admin.</p>
-    <label>Choose App</label>
-    <select id="hg_app" style="max-width:360px">${appOpts}</select>
-    <div class="notice"><b>Setup Steps:</b> 1) Connect the app in the <b>Apps</b> tab and copy its one-time key. 2) Add it in that app's Cloudflare Worker Secrets as <code>GRANSHI_HUB_KEY</code>. 3) Paste the helper below. 4) Once alerts &amp; remote config work smoothly, you can safely remove that app's old standalone admin UI while keeping this bridge endpoint.</div>
-    <div class="row" style="justify-content:space-between;align-items:center"><b>Cloudflare Worker Snippet</b><button type="button" class="btn gold" id="hgCopyCode" style="padding:5px 10px;font-size:12px">Copy Snippet</button></div>
-    <pre class="hub-code" id="hgCode">${esc(snippet)}</pre>
-    <div class="row" style="justify-content:space-between;align-items:center;margin-top:12px"><b>AI Developer Prompt (copy into that app's repo)</b><button type="button" class="btn" id="hgCopyPrompt" style="padding:5px 10px;font-size:12px">Copy Prompt</button></div>
-    <pre class="hub-code" id="hgPrompt">${esc(promptText)}</pre>
+    <h3 style="margin-top:0">App Details</h3>
+    <div class="grid2">
+      <div><label>Name</label><input id="hp_name" value="${esc(a.name)}"></div>
+      <div><label>Type</label><select id="hp_type"><option value="web" ${a.app_type==='web'?'selected':''}>Web App</option><option value="apk" ${a.app_type==='apk'?'selected':''}>Android APK</option><option value="hybrid" ${a.app_type==='hybrid'?'selected':''}>Web + APK</option></select></div>
+      <div><label>Linked Granshi Page</label><select id="hp_slug"><option value="">— None —</option>${pageOptions}</select></div>
+      <div><label>App URL (https://)</label><input id="hp_base" value="${esc(a.base_url||'')}"></div>
+      <div><label>Health URL (https://)</label><input id="hp_health" value="${esc(a.health_url||'')}"></div>
+      <div><label>Admin Bridge URL (optional https://)</label><input id="hp_admin" value="${esc(a.admin_api_url||'')}"></div>
+    </div>
+    <label>Notes</label><textarea id="hp_notes" rows="2">${esc(a.notes||'')}</textarea>
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><input type="checkbox" id="hp_en" ${a.enabled?'checked':''} style="width:auto;margin:0"> Active in Granshi Central</label>
+    <div class="row" style="justify-content:space-between">
+      <div class="row"><button type="button" class="btn gold" id="hpSave">Save Details</button><span id="hpStatus" class="muted"></span></div>
+      <button type="button" class="btn danger" id="hpDelete">Remove App</button>
+    </div>
+
+    <div class="sec-divider"></div>
+    <h3 style="margin:0 0 6px">Connection &amp; Health</h3>
+    <p class="muted" style="margin:0 0 10px">Key prefix: <code>${esc(a.secret_prefix||'none')}</code> · Last check: ${esc(hubRelTime(a.last_seen_at))}${a.last_health_ms!=null?' · '+Number(a.last_health_ms)+'ms':''}${a.last_health_error?' · '+esc(a.last_health_error):''}</p>
+    <div class="row">
+      <button type="button" class="btn btn-ghost" id="hcPing">Check Health</button>
+      <button type="button" class="btn btn-ghost" id="hcRotate">Rotate Key</button>
+      <span id="hcKeyStatus" class="muted"></span>
+    </div>
+
+    <details style="margin-top:16px">
+      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:#1e2d45;padding:4px 0">Integration Code &amp; Setup Prompt</summary>
+      <p class="muted" style="margin:8px 0">Add your one-time key as Cloudflare Secret <code>GRANSHI_HUB_KEY</code> inside the <code>${esc(id)}</code> repo, then paste this helper. Once verified here, you can remove the old standalone admin UI.</p>
+      <div class="row" style="justify-content:space-between;align-items:center"><b>Worker Helper</b><button type="button" class="btn btn-ghost" id="hgCopyCode" style="padding:4px 10px;font-size:12px">Copy</button></div>
+      <pre class="hub-code">${esc(snippet)}</pre>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px"><b>Prompt for that repo</b><button type="button" class="btn btn-ghost" id="hgCopyPrompt" style="padding:4px 10px;font-size:12px">Copy</button></div>
+      <pre class="hub-code">${esc(promptText)}</pre>
+    </details>
   </div>`;
-  $('#hg_app',body).onchange=e=>{_hubGuideAppId=e.target.value;renderAppsHub(v);};
-  $('#hgCopyCode',body).onclick=()=>navigator.clipboard?.writeText(snippet).then(()=>showToast('Snippet copied','ok')).catch(()=>showToast('Select text to copy',''));
-  $('#hgCopyPrompt',body).onclick=()=>navigator.clipboard?.writeText(promptText).then(()=>showToast('Prompt copied','ok')).catch(()=>showToast('Select text to copy',''));
+
+  $('#hpSave',body).onclick=async()=>{
+    const st=$('#hpStatus',body),btn=$('#hpSave',body);btn.disabled=true;st.textContent='Saving…';
+    try{
+      await api('/admin/apps',{method:'POST',body:JSON.stringify({
+        app_id:a.app_id,name:$('#hp_name',body).value.trim(),app_type:$('#hp_type',body).value,
+        page_slug:$('#hp_slug',body).value,base_url:$('#hp_base',body).value.trim(),
+        health_url:$('#hp_health',body).value.trim(),admin_api_url:$('#hp_admin',body).value.trim(),
+        notes:$('#hp_notes',body).value.trim(),enabled:$('#hp_en',body).checked
+      })});
+      showToast('Details saved','ok');refresh();
+    }catch(e){st.textContent=e.message;btn.disabled=false;}
+  };
+  $('#hpDelete',body).onclick=async()=>{
+    if(!confirm(`Remove "${a.name}" from Granshi Central? Its own repo, D1, and R2 are untouched.`))return;
+    try{await api('/admin/apps/'+encodeURIComponent(a.app_id),{method:'DELETE'});_hubFocusAppId='';showToast('Removed','ok');refresh();}
+    catch(e){showToast(e.message,'err');}
+  };
+  $('#hcRotate',body).onclick=async()=>{
+    if(!confirm(`Rotate key for "${a.name}"? The old GRANSHI_HUB_KEY stops working immediately.`))return;
+    try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/rotate-secret',{method:'POST',body:'{}'});_hubSecretOnce={app_id:a.app_id,secret:r.secret_once};showToast('New key generated','ok');refresh();}
+    catch(e){showToast(e.message,'err');}
+  };
+  $('#hcPing',body).onclick=async()=>{
+    const st=$('#hcKeyStatus',body),btn=$('#hcPing',body);st.textContent='Checking…';btn.disabled=true;
+    try{
+      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});
+      st.textContent=r.ok?`Live · HTTP ${r.http_status} · ${r.ms}ms`:`${r.status} · ${r.error||'HTTP '+r.http_status}`;
+      showToast(r.ok?'App is live':'Health check issue',r.ok?'ok':'err');
+      btn.disabled=false;
+    }catch(e){st.textContent=e.message;btn.disabled=false;}
+  };
+  $('#hgCopyCode',body).onclick=()=>navigator.clipboard?.writeText(snippet).then(()=>showToast('Copied','ok')).catch(()=>showToast('Select text to copy',''));
+  $('#hgCopyPrompt',body).onclick=()=>navigator.clipboard?.writeText(promptText).then(()=>showToast('Copied','ok')).catch(()=>showToast('Select text to copy',''));
 }
 
-async function drawHubAudit(v,body){
-  const data=await api('/admin/hub/audit');
-  const logs=Array.isArray(data.logs)?data.logs:[];
+async function renderUnifiedInbox(v){
+  let notif={unread_messages:0,unread_emails:0,unread_hub_events:0};
+  try{notif=await api('/admin/notifications')}catch{}
+  const um=Number(notif.unread_messages||0),ue=Number(notif.unread_emails||0),uh=Number(notif.unread_hub_events||0);
+  v.innerHTML=`<div class="seg-bar">
+    <button type="button" class="${_inboxTab==='messages'?'on':''}" data-it="messages">Messages${um>0?`<span class="seg-cnt">${um}</span>`:''}</button>
+    <button type="button" class="${_inboxTab==='email'?'on':''}" data-it="email">Email${ue>0?`<span class="seg-cnt">${ue}</span>`:''}</button>
+    <button type="button" class="${_inboxTab==='alerts'?'on':''}" data-it="alerts">App Alerts${uh>0?`<span class="seg-cnt">${uh}</span>`:''}</button>
+    <button type="button" class="${_inboxTab==='feedback'?'on':''}" data-it="feedback">Feedback</button>
+  </div>
+  <div id="inboxBody"></div>`;
+  $$('[data-it]',v).forEach(b=>b.onclick=()=>{_inboxTab=b.dataset.it;renderUnifiedInbox(v);});
+  const body=$('#inboxBody',v);
+  if(_inboxTab==='messages')await renderMessages(body,'messages');
+  else if(_inboxTab==='email')await renderMessages(body,'email');
+  else if(_inboxTab==='alerts'){
+    const appsData=await api('/admin/apps').catch(()=>({apps:[]}));
+    await drawAlertsList(body,{apps:appsData.apps||[],onChange:()=>{pollAdminNotifications();renderUnifiedInbox(v);}});
+  }else if(_inboxTab==='feedback')await renderComments(body);
+}
+
+async function drawAlertsList(body,opts={}){
+  const fixedApp=opts.fixedAppId||'';
+  const apps=opts.apps||[];
+  const onChange=opts.onChange||(()=>{});
+  const qs=new URLSearchParams();
+  const appId=fixedApp||_hubAlertFilter.app_id;
+  if(appId)qs.set('app_id',appId);
+  if(_hubAlertFilter.status)qs.set('status',_hubAlertFilter.status);
+  if(_hubAlertFilter.severity)qs.set('severity',_hubAlertFilter.severity);
+  const data=await api('/admin/hub/events'+(qs.toString()?'?'+qs.toString():''));
+  const events=Array.isArray(data.events)?data.events:[];
+  const appOpts=apps.map(a=>`<option value="${esc(a.app_id)}" ${_hubAlertFilter.app_id===a.app_id?'selected':''}>${esc(a.name)}</option>`).join('');
+  const rows=events.map(ev=>{
+    const sevCls=ev.severity==='critical'?'sev-critical':ev.severity==='warn'?'sev-warn':'';
+    const stCls=ev.status==='unread'?'st-unread':'';
+    const meta=[esc(ev.app_name||ev.app_id),`<span class="${sevCls}">${esc(ev.severity||'info')}</span>`,esc(ev.event_type||'info'),`<span class="${stCls}">${esc(ev.status)}</span>`,esc((ev.created_at||'').replace('T',' ').slice(0,16))];
+    return `<div class="hub-event-row ${ev.status==='unread'?'is-unread':''}">
+      <div class="hub-ev-meta">${meta.join('<span aria-hidden="true">·</span>')}</div>
+      <div class="hub-ev-title">${esc(ev.title)}</div>
+      ${ev.body?`<div class="hub-body">${esc(ev.body)}</div>`:''}
+      ${(ev.sender_name||ev.sender_email)?`<div class="muted" style="font-size:12px">From: ${esc(ev.sender_name||'User')}${ev.sender_email?' · '+esc(ev.sender_email):''}</div>`:''}
+      <div class="row" style="gap:6px;margin-top:8px">
+        ${ev.status==='unread'?`<button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px" data-ev-st="read" data-ev-id="${ev.id}">Mark Read</button>`:''}
+        ${ev.status!=='resolved'?`<button type="button" class="btn gold" style="padding:5px 10px;font-size:12px" data-ev-st="resolved" data-ev-id="${ev.id}">Resolve</button>`:''}
+        ${ev.sender_email?`<button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px" data-ev-reply-open="${ev.id}">Reply</button>`:''}
+        <button type="button" class="btn danger" style="padding:5px 10px;font-size:12px" data-ev-del="${ev.id}">Delete</button>
+      </div>
+      ${ev.sender_email?`<div class="reply-box" id="evReplyBox-${ev.id}">
+        <label>To</label><input id="evRepTo-${ev.id}" value="${esc(ev.sender_email)}">
+        <label>Subject</label><input id="evRepSub-${ev.id}" value="${esc('Re: ['+(ev.app_name||ev.app_id)+'] '+ev.title)}">
+        <label>Reply</label><textarea id="evRepBody-${ev.id}" rows="4" placeholder="Write your reply…"></textarea>
+        <div class="row"><button type="button" class="btn gold" data-ev-reply-send="${ev.id}">Send Email Reply</button><span id="evRepSt-${ev.id}" class="muted"></span></div>
+      </div>`:''}
+    </div>`;
+  }).join('')||'<p class="muted" style="margin:12px 0">No alerts yet. Events sent by connected Granshi apps will appear here.</p>';
+
   body.innerHTML=`<div class="box" style="margin-top:0">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <h3 style="margin:0">Central Admin Audit Log</h3>
-      <button type="button" class="btn" id="haAuditRef" style="background:#eef1f6;color:#172640">↻ Refresh</button>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="row" style="gap:8px;flex:1;min-width:200px">
+        ${fixedApp?'':`<select id="hf_app" style="margin:0;width:auto;min-width:140px"><option value="">All Apps</option>${appOpts}</select>`}
+        <select id="hf_status" style="margin:0;width:auto;min-width:120px"><option value="">All Status</option><option value="unread" ${_hubAlertFilter.status==='unread'?'selected':''}>Unread</option><option value="read" ${_hubAlertFilter.status==='read'?'selected':''}>Read</option><option value="resolved" ${_hubAlertFilter.status==='resolved'?'selected':''}>Resolved</option></select>
+        <select id="hf_sev" style="margin:0;width:auto;min-width:120px"><option value="">All Priority</option><option value="critical" ${_hubAlertFilter.severity==='critical'?'selected':''}>Critical</option><option value="warn" ${_hubAlertFilter.severity==='warn'?'selected':''}>Warning</option><option value="info" ${_hubAlertFilter.severity==='info'?'selected':''}>Info</option></select>
+      </div>
+      ${events.some(e=>e.status==='unread')?'<button type="button" class="btn btn-ghost" id="haMarkAll" style="padding:6px 10px;font-size:12px">Mark all read</button>':''}
     </div>
-    <p class="muted">Every app connection, secret rotation, remote config update, health ping, and hub email reply is recorded here.</p>
-    <div style="margin-top:8px">
-      ${logs.length?logs.map(l=>`<div class="hub-audit-row">
-        <div><span class="hub-type">${esc(l.app_id)}</span> <b>${esc(l.action)}</b> — ${esc(l.summary)}</div>
-        <div class="muted" style="font-size:12px">${esc(l.admin_email)} · ${esc((l.created_at||'').replace('T',' ').slice(0,19))}</div>
-      </div>`).join(''):'<p class="muted">No audit actions recorded yet.</p>'}
-    </div>
+    ${rows}
   </div>`;
-  $('#haAuditRef',body).onclick=()=>renderAppsHub(v);
+
+  const fa=$('#hf_app',body);if(fa)fa.onchange=e=>{_hubAlertFilter.app_id=e.target.value;onChange();};
+  $('#hf_status',body).onchange=e=>{_hubAlertFilter.status=e.target.value;onChange();};
+  $('#hf_sev',body).onchange=e=>{_hubAlertFilter.severity=e.target.value;onChange();};
+  const ma=$('#haMarkAll',body);if(ma)ma.onclick=async()=>{await api('/admin/hub/events/mark-all-read',{method:'POST',body:JSON.stringify({app_id:appId||''})});showToast('Marked read','ok');onChange();};
+  $$('[data-ev-st]',body).forEach(b=>b.onclick=async()=>{await api('/admin/hub/events/'+b.dataset.evId+'/status',{method:'POST',body:JSON.stringify({status:b.dataset.evSt})});onChange();});
+  $$('[data-ev-del]',body).forEach(b=>b.onclick=async()=>{if(!confirm('Delete this alert?'))return;await api('/admin/hub/events/'+b.dataset.evDel,{method:'DELETE'});onChange();});
+  $$('[data-ev-reply-open]',body).forEach(b=>b.onclick=()=>$('#evReplyBox-'+b.dataset.evReplyOpen,body)?.classList.toggle('open'));
+  $$('[data-ev-reply-send]',body).forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.evReplySend,st=$('#evRepSt-'+id,body);b.disabled=true;st.textContent='Sending…';
+    try{
+      await api('/admin/hub/events/'+id+'/reply',{method:'POST',body:JSON.stringify({
+        to:$('#evRepTo-'+id,body).value.trim(),subject:$('#evRepSub-'+id,body).value.trim(),body:$('#evRepBody-'+id,body).value.trim()
+      })});
+      showToast('Reply sent','ok');onChange();
+    }catch(e){st.textContent=e.message;b.disabled=false;}
+  });
+}
+
+async function renderUnifiedSettings(v){
+  v.innerHTML=`<div class="seg-bar">
+    <button type="button" class="${_settingsTab==='site'?'on':''}" data-st="site">Site</button>
+    <button type="button" class="${_settingsTab==='navigation'?'on':''}" data-st="navigation">Navigation</button>
+    <button type="button" class="${_settingsTab==='security'?'on':''}" data-st="security">Security &amp; Audit</button>
+  </div>
+  <div id="settingsBody"></div>`;
+  $$('[data-st]',v).forEach(b=>b.onclick=()=>{_settingsTab=b.dataset.st;renderUnifiedSettings(v);});
+  const body=$('#settingsBody',v);
+  if(_settingsTab==='site'){
+    await renderSettings(body);
+  }else if(_settingsTab==='navigation'){
+    body.innerHTML='<div id="navMenusSlot"></div><div id="navLinksSlot" style="margin-top:12px"></div>';
+    await Promise.all([renderMenus($('#navMenusSlot',body)),renderUsefulLinks($('#navLinksSlot',body))]);
+  }else{
+    await renderSecurity(body);
+  }
 }
 
 boot();
