@@ -253,6 +253,12 @@ function parseSafeJsonObject(raw) {
 function normalizeBridgeBaseUrl(raw) {
   let s = String(raw || "").trim().replace(/\/+$/, "");
   s = s.replace(/\/(summary|items|action)$/i, "").replace(/\/+$/, "");
+  try {
+    const parsed = new URL(s);
+    if (!parsed.pathname || parsed.pathname === "/") {
+      s = `${parsed.origin}/api/hub/admin`;
+    }
+  } catch {}
   return s;
 }
 
