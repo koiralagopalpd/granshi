@@ -250,6 +250,72 @@ function parseSafeJsonObject(raw) {
   }
 }
 
+function normalizeBridgeBaseUrl(raw) {
+  let s = String(raw || "").trim().replace(/\/+$/, "");
+  s = s.replace(/\/(summary|items|action)$/i, "").replace(/\/+$/, "");
+  return s;
+}
+
+async function signAndCallAdminBridge(env, app, method, subPath, queryStr = "", bodyObj = null) {
+  const secret = String(env.GRANSHI_BRIDGE_SECRET || "").trim();
+  if (!secret) {
+    return { ok: false, status: 503, code: "missing_secret", error: "Server secret GRANSHI_BRIDGE_SECRET is not configured yet on Granshi Worker." };
+  }
+  const baseRaw = normalizeBridgeBaseUrl(app?.admin_api_url || "");
+  if (!baseRaw || !isSafeExternalHttpsUrl(baseRaw, false)) {
+    return { ok: false, status: 400, code: "missing_url", error: "Set a valid public https:// Admin Bridge URL under Setup & Key first." };
+  }
+  const allowedPaths = new Set(["/summary", "/items", "/action"]);
+  if (!allowedPaths.has(subPath)) {
+    return { ok: false, status: 400, code: "bad_path", error: "Unsupported bridge path." };
+  }
+  const fullUrl = baseRaw + subPath + (queryStr || "");
+  if (!isSafeExternalHttpsUrl(fullUrl, false)) {
+    return { ok: false, status: 400, code: "bad_url", error: "Invalid bridge target URL." };
+  }
+  const bodyStr = bodyObj !== null && method === "POST" ? JSON.stringify(bodyObj) : "";
+  const bodyHash = await sha256HexStr(bodyStr);
+  const ts = String(Date.now());
+  const canonical = `${ts}.${method}.${subPath}.${bodyHash}.${app.app_id}`;
+  const sigBytes = await hmacSha256Raw(new TextEncoder().encode(secret), new TextEncoder().encode(canonical));
+  const signature = bytesToHex(sigBytes);
+  const headers = {
+    "x-granshi-app-id": app.app_id,
+    "x-granshi-timestamp": ts,
+    "x-granshi-signature": signature,
+    "user-agent": "Granshi-Central-Bridge/1.0",
+    "accept": "application/json",
+  };
+  if (method === "POST") headers["content-type"] = "application/json";
+  try {
+    const resp = await fetch(fullUrl, {
+      method,
+      headers,
+      body: method === "POST" ? bodyStr : undefined,
+      redirect: "manual",
+      signal: AbortSignal.timeout(6000),
+    });
+    const text = await resp.text();
+    if (text.length > 512 * 1024) {
+      return { ok: false, status: 502, error: "Bridge response exceeded 512 KB limit." };
+    }
+    let parsed = null;
+    try { parsed = text ? JSON.parse(text) : {}; } catch {
+      return {
+        ok: false,
+        status: resp.ok ? 502 : resp.status,
+        error: resp.ok ? "Bridge endpoint did not return valid JSON." : `Bridge returned HTTP ${resp.status}.`,
+      };
+    }
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: String(parsed?.error || `Bridge returned HTTP ${resp.status}.`).slice(0, 260), data: parsed };
+    }
+    return { ok: true, status: resp.status, data: parsed };
+  } catch (e) {
+    return { ok: false, status: 502, error: `Could not reach Admin Bridge: ${String(e?.message || e).slice(0, 200)}` };
+  }
+}
+
 async function logHubAudit(env, adminEmail, appId, action, summary) {
   try {
     await env.DB.prepare(
@@ -2343,6 +2409,7 @@ async function api(req, env, ctx = null) {
     const availablePages = await safeAll(env, "SELECT slug,title_en,title_ne FROM pages WHERE published=1 ORDER BY updated_at DESC LIMIT 200");
     return json({
       apps: appRows.map((r) => adminAppRow(r, unreadMap)),
+      bridge_secret_configured: Boolean(String(env.GRANSHI_BRIDGE_SECRET || "").trim()),
       granshi_stats: {
         published_pages: Number(pageCnt?.n || 0),
         departments: Number(deptCnt?.n || 0),
@@ -2370,6 +2437,9 @@ async function api(req, env, ctx = null) {
     const iconUrl = String(x.icon_url ?? "").trim().slice(0, 400);
     const showInPublic = x.show_in_public === false || x.show_in_public === 0 || x.show_in_public === "0" ? 0 : 1;
     const sortOrder = Number.isFinite(Number(x.sort_order)) ? Math.round(Number(x.sort_order)) : 0;
+    const apkUrl = String(x.apk_url ?? "").trim().slice(0, 400);
+    const latestVersion = String(x.latest_version ?? "").trim().slice(0, 40);
+    if (apkUrl && !sanitizePublicAppConfigUrl(apkUrl)) return json({ error: "APK / Download URL must be a valid https://, http://, or /path URL." }, 400);
     if (iconUrl && !sanitizePublicAppConfigUrl(iconUrl)) return json({ error: "Icon URL must be a valid https://, http://, or /path URL." }, 400);
     if (!isSafeExternalHttpsUrl(baseUrl, true)) return json({ error: "Base URL must be a valid public https:// URL." }, 400);
     if (!isSafeExternalHttpsUrl(healthUrl, true)) return json({ error: "Health URL must be a valid public https:// URL." }, 400);
@@ -2378,7 +2448,7 @@ async function api(req, env, ctx = null) {
     const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
     if (existing) {
       await env.DB.prepare(
-        "UPDATE connected_apps SET name=?, app_type=?, page_slug=?, base_url=?, health_url=?, admin_api_url=?, notes=?, description_en=?, description_ne=?, icon_url=?, show_in_public=?, sort_order=?, enabled=?, updated_at=? WHERE app_id=?"
+        "UPDATE connected_apps SET name=?, app_type=?, page_slug=?, base_url=?, health_url=?, admin_api_url=?, notes=?, description_en=?, description_ne=?, icon_url=?, show_in_public=?, sort_order=?, apk_url=?, latest_version=?, enabled=?, updated_at=? WHERE app_id=?"
       ).bind(
         name,
         existing.is_builtin ? "website" : appType,
@@ -2392,6 +2462,8 @@ async function api(req, env, ctx = null) {
         x.icon_url !== undefined ? iconUrl : (existing.icon_url || ""),
         x.show_in_public !== undefined ? showInPublic : (existing.show_in_public === undefined ? 1 : Number(existing.show_in_public)),
         x.sort_order !== undefined ? sortOrder : Number(existing.sort_order || 0),
+        x.apk_url !== undefined ? apkUrl : (existing.apk_url || ""),
+        x.latest_version !== undefined ? latestVersion : (existing.latest_version || ""),
         existing.is_builtin ? 1 : enabled,
         now,
         appId
@@ -2403,8 +2475,8 @@ async function api(req, env, ctx = null) {
     const { secret, prefix } = generateHubSecret();
     const secretHash = await sha256HexStr(secret);
     await env.DB.prepare(
-      "INSERT INTO connected_apps(app_id,name,app_type,page_slug,base_url,health_url,admin_api_url,secret_prefix,secret_hash,enabled,is_builtin,status,notes,description_en,description_ne,icon_url,show_in_public,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,'pending',?,?,?,?,?,?,?,?)"
-    ).bind(appId, name, appType, pageSlug, baseUrl, healthUrl, adminApiUrl, prefix, secretHash, enabled, notes, descriptionEn, descriptionNe, iconUrl, showInPublic, sortOrder, now, now).run();
+      "INSERT INTO connected_apps(app_id,name,app_type,page_slug,base_url,health_url,admin_api_url,secret_prefix,secret_hash,enabled,is_builtin,status,notes,description_en,description_ne,icon_url,show_in_public,sort_order,apk_url,latest_version,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,'pending',?,?,?,?,?,?,?,?,?,?)"
+    ).bind(appId, name, appType, pageSlug, baseUrl, healthUrl, adminApiUrl, prefix, secretHash, enabled, notes, descriptionEn, descriptionNe, iconUrl, showInPublic, sortOrder, apkUrl, latestVersion, now, now).run();
     await logHubAudit(env, who, appId, "create_app", `Connected new app: ${name} (${appType})`);
     const created = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
     return json({ ok: true, created: true, app: adminAppRow(created), secret_once: secret });
@@ -2531,6 +2603,93 @@ async function api(req, env, ctx = null) {
     await env.DB.prepare("DELETE FROM connected_apps WHERE app_id=?").bind(appId).run();
     await logHubAudit(env, who, appId, "delete_app", `Removed connected app: ${existing.name}`);
     return json({ ok: true });
+  }
+
+  // ---- Signed two-way Admin Bridge proxy (Granshi Central -> Connected App) ----
+  const bridgeTestMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/bridge\/test$/);
+  if (bridgeTestMatch && method === "POST") {
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(bridgeTestMatch[1]);
+    const app = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND is_builtin=0").bind(appId).first();
+    if (!app) return json({ error: "App not found." }, 404);
+    const baseClean = normalizeBridgeBaseUrl(app.admin_api_url || "");
+    if (!baseClean || !isSafeExternalHttpsUrl(baseClean, false)) {
+      return json({ ok: false, code: "missing_url", error: "Set a valid public https:// Admin Bridge URL (e.g. https://your-app.workers.dev/api/hub/admin) first." });
+    }
+    if (!String(env.GRANSHI_BRIDGE_SECRET || "").trim()) {
+      return json({ ok: false, code: "missing_secret", target_url: baseClean + "/summary", error: "GRANSHI_BRIDGE_SECRET is not set on Granshi Worker yet." });
+    }
+    const targetUrl = baseClean + "/summary";
+    const started = Date.now();
+    const res = await signAndCallAdminBridge(env, app, "GET", "/summary");
+    const ms = Date.now() - started;
+    if (res.ok) {
+      return json({ ok: true, code: "connected", http_status: res.status, ms, target_url: targetUrl, message: `Connected (HTTP ${res.status}, ${ms}ms).` });
+    }
+    let code = res.code || "bridge_error";
+    let hint = res.error || "Could not verify Admin Bridge.";
+    if (res.status === 404) {
+      code = "endpoint_not_found";
+      hint = `HTTP 404 at ${targetUrl} — this app does not have the /api/hub/admin/summary connector yet. Paste the connector handler into that app's repo and deploy it.`;
+    } else if (res.status === 401 || res.status === 403) {
+      code = "secret_mismatch";
+      hint = `HTTP ${res.status} at ${targetUrl} — HMAC signature rejected. Confirm GRANSHI_BRIDGE_SECRET matches identically on both Workers.`;
+    }
+    return json({ ok: false, code, http_status: res.status || 0, ms, target_url: targetUrl, error: hint });
+  }
+
+  const bridgeSummaryMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/bridge\/summary$/);
+  if (bridgeSummaryMatch && method === "GET") {
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(bridgeSummaryMatch[1]);
+    const app = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND is_builtin=0").bind(appId).first();
+    if (!app) return json({ error: "App not found." }, 404);
+    const res = await signAndCallAdminBridge(env, app, "GET", "/summary");
+    if (!res.ok) return json({ ok: false, error: res.error }, res.status || 502);
+    return json({ ok: true, summary: res.data });
+  }
+
+  const bridgeItemsMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/bridge\/items$/);
+  if (bridgeItemsMatch && method === "GET") {
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(bridgeItemsMatch[1]);
+    const app = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND is_builtin=0").bind(appId).first();
+    if (!app) return json({ error: "App not found." }, 404);
+    const fwd = new URLSearchParams();
+    for (const k of ["q", "type", "status", "cursor", "limit"]) {
+      const val = u.searchParams.get(k);
+      if (val !== null && val !== "") fwd.set(k, val.slice(0, 120));
+    }
+    const qs = fwd.toString() ? "?" + fwd.toString() : "";
+    const res = await signAndCallAdminBridge(env, app, "GET", "/items", qs);
+    if (!res.ok) return json({ ok: false, error: res.error }, res.status || 502);
+    return json({ ok: true, ...(res.data && typeof res.data === "object" ? res.data : { items: [] }) });
+  }
+
+  const bridgeActionMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/bridge\/action$/);
+  if (bridgeActionMatch && method === "POST") {
+    await ensureHubTables(env);
+    const appId = normalizeHubAppId(bridgeActionMatch[1]);
+    const app = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND is_builtin=0").bind(appId).first();
+    if (!app) return json({ error: "App not found." }, 404);
+    const x = await body(req);
+    const action = String(x.action || "").trim().slice(0, 80);
+    if (!action) return json({ error: "Action name is required." }, 400);
+    const payload = {
+      action,
+      id: x.id !== undefined ? x.id : null,
+      payload: x.payload && typeof x.payload === "object" && !Array.isArray(x.payload) ? x.payload : {},
+    };
+    const res = await signAndCallAdminBridge(env, app, "POST", "/action", "", payload);
+    await logHubAudit(
+      env,
+      who,
+      appId,
+      "bridge_action",
+      `${action}${payload.id !== null ? ` #${String(payload.id).slice(0, 40)}` : ""} (${res.ok ? "ok" : "failed"})`
+    );
+    if (!res.ok) return json({ ok: false, error: res.error }, res.status || 502);
+    return json({ ok: true, result: res.data });
   }
 
   if (p === "/api/admin/hub/events" && method === "GET") {

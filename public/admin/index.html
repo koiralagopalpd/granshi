@@ -15,13 +15,13 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f0f2f7;color:#182338;font-family:system-ui,Arial}
+*{box-sizing:border-box}html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}body{background:#f0f2f7;color:#182338;font-family:system-ui,Arial}
 .hidden{display:none!important}
 .login{max-width:420px;margin:8vh auto;background:#fff;padding:28px;border-radius:18px;box-shadow:0 15px 50px #16243b18}
 input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;border-radius:9px;margin:5px 0 12px;font:inherit}
 .btn{background:#172640;color:#fff;border:0;border-radius:9px;padding:10px 14px;font-weight:750;cursor:pointer;font-size:13px}
 .gold{background:#d8b46a;color:#182338}.danger{background:#a83333}.muted{color:#68758a;font-size:13px}
-.shell{display:block;min-height:100vh;width:100%}
+.shell{display:block;min-height:100vh;width:100%;max-width:100%;overflow-x:clip}
 .side{position:sticky;top:0;z-index:80;background:#101a2c;border-bottom:1px solid #d8b46a44}
 .side-top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:8px}
 .brand-home{background:transparent;border:0;color:#f5e4ba;font-size:15px;font-weight:800;letter-spacing:.4px;padding:6px 4px;cursor:pointer;white-space:nowrap}
@@ -30,7 +30,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .admin-tabs button{background:transparent;border:1px solid transparent;color:#cbd5e1;font:600 13px system-ui;padding:7px 12px;border-radius:8px;white-space:nowrap;flex-shrink:0;cursor:pointer;min-height:36px;transition:background .15s,color .15s}
 .admin-tabs button:hover{color:#fff;background:#1b2c47}
 .admin-tabs button.active{background:#d8b46a;color:#101a2c;font-weight:700}
-.main{padding:14px clamp(12px,2.4vw,28px) 36px;min-width:0;width:100%;max-width:1180px;margin:0 auto}
+.main{padding:14px clamp(12px,2.4vw,28px) 36px;min-width:0;width:100%;max-width:1180px;margin:0 auto;overflow-x:clip}
 #tabTitle{font-size:18px!important;color:#172640!important;margin:2px 0 10px!important}
 .ov-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .ov-stat{background:#fff;border:1px solid #e2e7ef;border-radius:12px;padding:14px 16px;text-align:left;cursor:pointer;color:#182338;display:flex;flex-direction:column;gap:3px;transition:border-color .15s,transform .15s}
@@ -185,7 +185,14 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .sec-divider{border:0;border-top:1px solid #e6ebf2;margin:18px 0}
 .hub-secret-box{background:#fff8e6;border:1px solid #d8b46a;border-radius:12px;padding:14px 16px;margin:0 0 14px}
 .hub-secret-box code{word-break:break-all;font-size:12.5px}
-.hub-code{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55;margin:8px 0;white-space:pre}
+.hub-code{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;max-width:100%;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.55;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bridge-checks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.bridge-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:600;border:1px solid #dbe3ed;background:#f8fafc;color:#334155}
+.bridge-chip.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.bridge-chip.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.bridge-item{border-top:1px solid #edf0f5;padding:12px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
+.bridge-item:first-child{border-top:0}
+.bridge-item-main{flex:1;min-width:200px;overflow-wrap:anywhere}
 .hub-event-row{border-bottom:1px solid #edf0f5;padding:13px 2px}
 .hub-event-row:last-child{border-bottom:0}
 .hub-event-row.is-unread .hub-ev-title{color:#174ea6}
@@ -416,13 +423,13 @@ function initAdminPwa(){
   if('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message',ev=>{
       if(!ev.data)return;
-      if(ev.data.type==='OPEN_INBOX'){_inboxTab='messages';tab('inbox');}
+      if(ev.data.type==='OPEN_INBOX'){_inboxTab='all';_inboxFilter={app_id:'',source:'contact',status:''};tab('inbox');}
       if(ev.data.type==='OPEN_ADMIN_ROUTE'){
         const h=String(ev.data.hash||'');
-        if(h==='#comments'){_inboxTab='feedback';tab('inbox');}
+        if(h==='#comments'){_inboxTab='all';_inboxFilter={app_id:'',source:'feedback',status:''};tab('inbox');}
         else if(h==='#security'){_settingsTab='security';tab('settings');}
-        else if(h==='#apps'){_inboxTab='alerts';tab('inbox');}
-        else{_inboxTab='messages';tab('inbox');}
+        else if(h==='#apps'){_inboxTab='all';_inboxFilter={app_id:'',source:'alert',status:''};tab('inbox');}
+        else{_inboxTab='all';_inboxFilter={app_id:'',source:'contact',status:''};tab('inbox');}
       }
     });
   }
@@ -2066,6 +2073,7 @@ function bindHubSecretBanner(v,onDone){
 async function renderAppsWorkspace(v){
   const [appsData,ovData]=await Promise.all([api('/admin/apps'),api('/admin/overview')]);
   const apps=Array.isArray(appsData.apps)?appsData.apps:[];
+  const bridgeSecretReady=Boolean(appsData.bridge_secret_configured);
   const availPages=Array.isArray(appsData.available_pages)?appsData.available_pages:[];
   const pages=ovData.pages||[],depts=ovData.departments||[];
   const unreadMsgs=Number(ovData.new_messages||0)+Number(ovData.unread_emails||0);
@@ -2074,7 +2082,7 @@ async function renderAppsWorkspace(v){
   if(_hubFocusAppId){
     const active=apps.find(a=>a.app_id===_hubFocusAppId);
     if(active){
-      await renderSingleAppWorkspace(v,active,availPages,pages,depts,()=>renderAppsWorkspace(v));
+      await renderSingleAppWorkspace(v,active,availPages,pages,depts,bridgeSecretReady,()=>renderAppsWorkspace(v));
       return;
     }
     _hubFocusAppId='';
@@ -2093,6 +2101,8 @@ async function renderAppsWorkspace(v){
       <div><label>Granshi Page (optional)</label><select id="ha_slug"><option value="">— None —</option>${availPages.map(p=>`<option value="${esc(p.slug)}">/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('')}</select></div>
       <div><label>App URL (https://)</label><input id="ha_base" placeholder="https://example.workers.dev"></div>
       <div><label>Health Check URL (https://)</label><input id="ha_health" placeholder="https://example.workers.dev/api/health"></div>
+      <div><label>Latest APK / Download URL (optional)</label><input id="ha_apk" placeholder="https://.../app-latest.apk"></div>
+      <div><label>Latest Version (optional)</label><input id="ha_lver" placeholder="e.g. 1.0.0"></div>
       <div><label>Description (EN)</label><input id="ha_den" placeholder="Shown on public /apps page"></div>
       <div><label>Description (NE)</label><input id="ha_dne" placeholder="सार्वजनिक /apps पेजमा देखिने विवरण"></div>
     </div>
@@ -2177,13 +2187,14 @@ async function renderAppsWorkspace(v){
         const r=await api('/admin/apps',{method:'POST',body:JSON.stringify({
           app_id,name,app_type:$('#ha_type',v).value,page_slug:$('#ha_slug',v).value,
           base_url:$('#ha_base',v).value.trim(),health_url:$('#ha_health',v).value.trim(),
+          apk_url:$('#ha_apk',v).value.trim(),latest_version:$('#ha_lver',v).value.trim(),
           description_en:$('#ha_den',v).value.trim(),description_ne:$('#ha_dne',v).value.trim(),
           show_in_public:$('#ha_pub',v).checked
         })});
         if(r.secret_once)_hubSecretOnce={app_id:r.app.app_id,secret:r.secret_once};
         _hubShowAddForm=false;
         _hubFocusAppId=r.app.app_id;
-        _hubPropTab='setup';
+        _hubPropTab='controls';
         showToast('App added','ok');
         renderAppsWorkspace(v);
       }catch(e){st.textContent=e.message;btn.disabled=false;}
@@ -2191,7 +2202,7 @@ async function renderAppsWorkspace(v){
   }
 }
 
-async function renderSingleAppWorkspace(v,a,availPages,pages,depts,refresh){
+async function renderSingleAppWorkspace(v,a,availPages,pages,depts,bridgeSecretReady,refresh){
   const st=hubStatusLabel(a);
   const openUrl=a.is_builtin?'':safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
   const validTabs=a.is_builtin?['content','site','controls','health']:['controls','alerts','appadmin','setup'];
@@ -2243,38 +2254,235 @@ async function renderSingleAppWorkspace(v,a,availPages,pages,depts,refresh){
   }else if(_hubPropTab==='alerts'){
     await drawAlertsList(body,{fixedAppId:a.app_id,apps:[a],onChange:refresh});
   }else if(_hubPropTab==='appadmin'&&!a.is_builtin){
-    drawPropAppAdminPanel(body,a,refresh);
+    await drawPropAppAdminPanel(body,a,bridgeSecretReady,refresh);
   }else if(_hubPropTab==='setup'){
     drawPropSetupPanel(body,a,availPages,refresh);
   }
 }
 
-function drawPropAppAdminPanel(body,a,refresh){
+async function drawPropAppAdminPanel(body,a,bridgeSecretReady,refresh){
   const safeBridge=safeHubUrl(a.admin_api_url||'');
-  const bridgePrompt=`Build a secure Admin Bridge inside the "${a.app_id}" repo so Granshi Central (https://gopalkoirala.com.np) can manage 100% of "${a.name}" from one login:
-1. Never expose secrets to the browser. Verify every request server-side with a secret header (e.g. Cloudflare Secret GRANSHI_HUB_KEY).
-2. Add JSON endpoints under /api/hub/admin/:
-   - GET /api/hub/admin/summary (counts, health, app version, recent items)
-   - GET /api/hub/admin/items (list users, posts, notes, or records to moderate)
-   - POST /api/hub/admin/action (delete/update/toggle actions)
-3. Send all user feedback, messages, and errors to POST https://gopalkoirala.com.np/api/hub/events.
-4. Keep this app's public pages, D1, and R2 intact. Once connected and verified inside Granshi Central, the old standalone admin UI can be removed.`;
+  const isReady=Boolean(safeBridge&&bridgeSecretReady);
+  const bridgePrompt=`Add a signed two-way Admin Bridge inside the "${a.app_id}" Cloudflare Worker repo so Granshi Central (https://gopalkoirala.com.np) can manage "${a.name}" from one login:
+1. Add Cloudflare Secret GRANSHI_BRIDGE_SECRET (same value stored on Granshi Central Worker — never hardcode secrets or expose them to the browser).
+2. Verify every request under /api/hub/admin/* using HMAC-SHA256:
+   - Headers sent by Granshi: x-granshi-app-id, x-granshi-timestamp (ms), x-granshi-signature (hex).
+   - Reject if |Date.now() - Number(ts)| > 5 * 60 * 1000 or x-granshi-app-id !== "${a.app_id}".
+   - Signed string: \`\${ts}.\${method}.\${subPath}.\${sha256Hex(rawBody)}.${a.app_id}\` where subPath is "/summary", "/items", or "/action".
+   - Compare signature timing-safely.
+3. Implement these 3 JSON endpoints under /api/hub/admin/:
+   - GET /api/hub/admin/summary -> { metrics: [{ label, value }], note? }
+   - GET /api/hub/admin/items?q=&type=&status=&limit= -> { items: [{ id, title, subtitle?, status?, meta?, actions?: [{ action, label, style?: "gold"|"danger"|"ghost", confirm?: true }] }] }
+   - POST /api/hub/admin/action -> accepts { action, id, payload } and returns { ok: true, message? }
+4. Save this app's base bridge URL (https://YOUR-DOMAIN/api/hub/admin) in Granshi Central -> ${a.name} -> Setup & Key -> Admin Bridge URL.
+5. Keep sending alerts/feedback/errors to POST https://gopalkoirala.com.np/api/hub/events with GRANSHI_HUB_KEY.
+6. Keep public pages, D1, and R2 intact. Once tested in Granshi Central, the old standalone admin UI can be removed.`;
+
+  const bridgeSnippet=`// Drop-in connector for "${a.app_id}" Cloudflare Worker
+// Add secret: wrangler secret put GRANSHI_BRIDGE_SECRET
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+async function verifyGranshiBridge(req, env, subPath, rawBody = "") {
+  if (!env.GRANSHI_BRIDGE_SECRET) return false;
+  const appId = req.headers.get("x-granshi-app-id") || "";
+  const ts = req.headers.get("x-granshi-timestamp") || "";
+  const sig = req.headers.get("x-granshi-signature") || "";
+  if (appId !== "${a.app_id}" || !ts || !sig) return false;
+  if (!Number.isFinite(Number(ts)) || Math.abs(Date.now() - Number(ts)) > 5 * 60 * 1000) return false;
+  const bodyHash = await sha256Hex(rawBody);
+  const expected = await hmacHex(env.GRANSHI_BRIDGE_SECRET, \`\${ts}.\${req.method}.\${subPath}.\${bodyHash}.${a.app_id}\`);
+  return safeEqual(sig.toLowerCase(), expected.toLowerCase());
+}
+
+// Call at top of fetch(req, env):
+// const bridgeRes = await handleGranshiBridge(req, env, new URL(req.url));
+// if (bridgeRes) return bridgeRes;
+export async function handleGranshiBridge(req, env, url) {
+  const p = url.pathname.replace(/\\/+$/, "");
+  if (!p.startsWith("/api/hub/admin")) return null;
+  const j = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  if (p === "/api/hub/admin" && req.method === "GET") {
+    return j({ ok: true, app_id: "${a.app_id}", endpoints: ["/summary", "/items", "/action"], auth: "HMAC-SHA256" });
+  }
+  const subPath = p.slice("/api/hub/admin".length);
+  const rawBody = req.method === "POST" ? await req.text() : "";
+  if (!(await verifyGranshiBridge(req, env, subPath, rawBody))) return j({ error: "Unauthorized" }, 401);
+
+  if (subPath === "/summary" && req.method === "GET") {
+    return j({ metrics: [{ label: "Status", value: "Connected" }], note: "Replace with real D1/R2 counts." });
+  }
+  if (subPath === "/items" && req.method === "GET") {
+    return j({ items: [] });
+  }
+  if (subPath === "/action" && req.method === "POST") {
+    const body = rawBody ? JSON.parse(rawBody) : {};
+    return j({ ok: true, message: "Action received: " + (body.action || "") });
+  }
+  return j({ error: "Not found" }, 404);
+}`;
+
+  const statusChips=`<div class="bridge-checks">
+    <span class="bridge-chip ${safeBridge?'ok':'warn'}">${safeBridge?'✓ Bridge URL set':'• Bridge URL missing'}</span>
+    <span class="bridge-chip ${bridgeSecretReady?'ok':'warn'}">${bridgeSecretReady?'✓ Server secret ready':'• GRANSHI_BRIDGE_SECRET not set'}</span>
+  </div>`;
+
   body.innerHTML=`<div class="box" style="margin-top:0">
-    <h3 style="margin:0 0 6px">${esc(a.name)} — Full App Admin</h3>
-    ${safeBridge
-      ?`<p class="muted" style="margin:0 0 10px">Admin Bridge URL configured: <code>${esc(safeBridge)}</code></p>
-        <p class="notice" style="margin:0 0 12px">This app's own D1/R2 data runs in its separate repository. Use the bridge endpoints below (or open its current admin link) until its two-way sync screen is connected here.</p>
-        <div class="row"><a class="btn gold" href="${esc(safeBridge)}" target="_blank" rel="noopener" style="text-decoration:none">Open Admin Bridge ↗</a><button type="button" class="btn btn-ghost" id="aaCopyPrompt">Copy Bridge Prompt</button></div>`
-      :`<p class="muted" style="margin:0 0 10px">Currently <b>${esc(a.name)}</b> shows <b>Live</b> only because its website URL responds (HTTP 200). Its internal database (D1/R2) is still in its own separate repo, so Granshi cannot automatically pull its private admin screens yet.</p>
-        <div class="notice" style="margin:0 0 12px">To bring 100% of <b>${esc(a.name)}</b>'s admin here: add the Admin Bridge endpoints inside its repo, then save its URL under <b>Setup &amp; Key → Admin Bridge URL</b>.</div>
-        <div class="row"><button type="button" class="btn gold" id="aaCopyPrompt">Copy Setup Prompt for ${esc(a.name)}</button><button type="button" class="btn btn-ghost" id="aaGoSetup">Go to Setup &amp; Key</button></div>`}
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div style="min-width:0;flex:1">
+        <h3 style="margin:0">${esc(a.name)} — Remote App Admin</h3>
+        <p class="muted" style="margin:3px 0 0">${safeBridge?`Bridge: <code>${esc(safeBridge)}</code>`:'Manage this app’s own D1/R2 records inside Granshi Central via signed Admin Bridge.'}</p>
+      </div>
+      ${safeBridge?'<div class="row" style="gap:6px"><button type="button" class="btn btn-ghost" id="aaTestBtn">Test Bridge</button>'+(isReady?'<button type="button" class="btn btn-ghost" id="aaRefresh">Refresh</button>':'')+'</div>':''}
+    </div>
+    ${statusChips}
+    <div id="aaTestResult" class="hidden" style="margin:0 0 10px"></div>
+    ${isReady
+      ?`<div id="aaLiveArea"><p class="muted" style="margin:8px 0">Loading live data from ${esc(a.name)}…</p></div>`
+      :`<p class="muted" style="margin:0 0 10px">${!safeBridge
+          ?`<b>${esc(a.name)}</b> shows <b>Live</b> only because its URL responded (HTTP 200). Its own D1/R2 data lives in its separate repo. Paste the drop-in connector below into that app's repo, then save <code>https://YOUR-DOMAIN/api/hub/admin</code> under <b>Setup &amp; Key → Admin Bridge URL</b>.`
+          :`Add the same secret <code>GRANSHI_BRIDGE_SECRET</code> on both Granshi Central Worker (<code>wrangler secret put GRANSHI_BRIDGE_SECRET</code>) and the <b>${esc(a.name)}</b> Worker so requests are HMAC-signed and safe.`}</p>
+        <p class="muted" style="margin:0 0 12px">Note: offline-first phone data (like notes stored only on a user’s device) stays on-device and cannot be read remotely.</p>
+        <div class="row">
+          <button type="button" class="btn gold" id="aaCopyPrompt">Copy Setup Prompt</button>
+          <button type="button" class="btn btn-ghost" id="aaCopySnippetTop">Copy Worker Connector</button>
+          ${!safeBridge?'<button type="button" class="btn btn-ghost" id="aaGoSetup">Go to Setup &amp; Key</button>':''}
+        </div>`}
     <details style="margin-top:14px">
-      <summary class="muted" style="cursor:pointer;font-weight:700;padding:4px 0">View Admin Bridge Prompt</summary>
+      <summary class="muted" style="cursor:pointer;font-weight:700;padding:4px 0">Drop-in Connector Code &amp; Setup Prompt</summary>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><b>Prompt for ${esc(a.app_id)} repo</b><button type="button" class="btn btn-ghost" id="aaCopyPrompt2" style="padding:4px 10px;font-size:12px">Copy Prompt</button></div>
       <pre class="hub-code">${esc(bridgePrompt)}</pre>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px"><b>Complete Worker connector (<code>handleGranshiBridge</code>)</b><button type="button" class="btn btn-ghost" id="aaCopySnippet" style="padding:4px 10px;font-size:12px">Copy Code</button></div>
+      <pre class="hub-code">${esc(bridgeSnippet)}</pre>
     </details>
   </div>`;
-  $('#aaCopyPrompt',body).onclick=()=>navigator.clipboard?.writeText(bridgePrompt).then(()=>showToast('Bridge prompt copied','ok')).catch(()=>showToast('Open details to copy',''));
+
+  const copyPromptFn=()=>navigator.clipboard?.writeText(bridgePrompt).then(()=>showToast('Bridge prompt copied','ok')).catch(()=>showToast('Open details to copy',''));
+  const copyCodeFn=()=>navigator.clipboard?.writeText(bridgeSnippet).then(()=>showToast('Connector code copied','ok')).catch(()=>showToast('Open details to copy',''));
+  const cp1=$('#aaCopyPrompt',body);if(cp1)cp1.onclick=copyPromptFn;
+  const cp2=$('#aaCopyPrompt2',body);if(cp2)cp2.onclick=copyPromptFn;
+  const csTop=$('#aaCopySnippetTop',body);if(csTop)csTop.onclick=copyCodeFn;
+  const cs=$('#aaCopySnippet',body);if(cs)cs.onclick=copyCodeFn;
   const gs=$('#aaGoSetup',body);if(gs)gs.onclick=()=>{_hubPropTab='setup';refresh();};
+
+  const tb=$('#aaTestBtn',body);
+  if(tb)tb.onclick=async()=>{
+    const out=$('#aaTestResult',body);
+    tb.disabled=true;
+    out.classList.remove('hidden');
+    out.className='notice';
+    out.textContent='Testing signed Admin Bridge…';
+    try{
+      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/test',{method:'POST',body:'{}'});
+      if(r.ok){
+        out.style.cssText='margin:0 0 10px;border-color:#86efac;background:#f0fdf4;color:#166534';
+        out.textContent=r.message||'Connected ✓';
+      }else{
+        out.style.cssText='margin:0 0 10px;border-color:#fca5a5;background:#fef2f2;color:#991b1b';
+        out.textContent=r.error||'Bridge test failed.';
+      }
+    }catch(e){
+      out.style.cssText='margin:0 0 10px;border-color:#fca5a5;background:#fef2f2;color:#991b1b';
+      out.textContent=e.message;
+    }finally{tb.disabled=false;}
+  };
+
+  if(!isReady)return;
+
+  let searchQ='';
+  const loadLive=async()=>{
+    const area=$('#aaLiveArea',body);
+    if(!area)return;
+    area.innerHTML='<p class="muted" style="margin:8px 0">Connecting to Admin Bridge…</p>';
+    let sumRes=null,itemRes=null,sumErr='',itemErr='';
+    try{sumRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/summary');}catch(e){sumErr=e.message;}
+    try{
+      const qs=searchQ?'?q='+encodeURIComponent(searchQ):'';
+      itemRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/items'+qs);
+    }catch(e){itemErr=e.message;}
+
+    if(sumErr&&itemErr){
+      area.innerHTML=`<div class="notice" style="margin:6px 0 0;border-color:#fca5a5;background:#fef2f2;color:#991b1b"><b>Bridge connection error:</b> ${esc(sumErr)}</div>`;
+      return;
+    }
+
+    let metricsHtml='';
+    const rawSum=sumRes?.summary||{};
+    const metricArr=Array.isArray(rawSum.metrics)
+      ?rawSum.metrics
+      :Object.entries(rawSum).filter(([k,v])=>['string','number','boolean'].includes(typeof v)&&k!=='ok'&&k!=='note').slice(0,8).map(([k,v])=>({label:k.replace(/_/g,' '),value:v}));
+    if(metricArr.length){
+      metricsHtml=`<div class="ov-stats ov-stats-4" style="margin:6px 0 12px">${metricArr.slice(0,8).map(m=>`<div class="ov-stat" style="cursor:default"><small>${esc(String(m.label||''))}</small><strong>${esc(String(m.value??'—'))}</strong></div>`).join('')}</div>`;
+    }
+    const noteHtml=rawSum.note?`<p class="muted" style="margin:0 0 10px">${esc(String(rawSum.note))}</p>`:'';
+
+    const items=Array.isArray(itemRes?.items)?itemRes.items:[];
+    const itemsHtml=itemErr
+      ?`<p class="muted" style="color:#991b1b">Items error: ${esc(itemErr)}</p>`
+      :items.length
+        ?items.map((it,idx)=>{
+          const actions=Array.isArray(it.actions)?it.actions:[];
+          const actBtns=actions.map((act,aIdx)=>{
+            const cls=act.style==='danger'?'danger':act.style==='gold'?'gold':'btn-ghost';
+            return `<button type="button" class="btn ${cls}" style="padding:5px 10px;font-size:12px" data-br-act="${idx}:${aIdx}">${esc(act.label||act.action||'Action')}</button>`;
+          }).join('');
+          const metaParts=[it.status,it.meta].filter(Boolean).map(x=>esc(String(x)));
+          return `<div class="bridge-item">
+            <div class="bridge-item-main">
+              <div style="font-weight:700;font-size:14px;color:#101a2c">${esc(String(it.title||it.name||it.id||'Item'))}</div>
+              ${it.subtitle?`<div class="muted" style="font-size:12.5px;margin-top:2px">${esc(String(it.subtitle))}</div>`:''}
+              ${metaParts.length?`<div class="muted" style="font-size:12px;margin-top:3px">${metaParts.join(' · ')}</div>`:''}
+            </div>
+            ${actBtns?`<div class="row" style="gap:6px">${actBtns}</div>`:''}
+          </div>`;
+        }).join('')
+        :'<p class="muted" style="margin:10px 0">No items returned.</p>';
+
+    area.innerHTML=`${metricsHtml}${noteHtml}
+      <div class="sec-divider" style="margin:12px 0"></div>
+      <div class="row" style="gap:8px;margin-bottom:8px;align-items:center">
+        <input id="aaSearch" value="${esc(searchQ)}" placeholder="Search items…" style="flex:1;min-width:160px;margin:0">
+        <button type="button" class="btn btn-ghost" id="aaSearchBtn">Search</button>
+      </div>
+      <div>${itemsHtml}</div>`;
+
+    const doSearch=()=>{searchQ=($('#aaSearch',area)?.value||'').trim();loadLive();};
+    const sb=$('#aaSearchBtn',area);if(sb)sb.onclick=doSearch;
+    const si=$('#aaSearch',area);if(si)si.onkeydown=e=>{if(e.key==='Enter')doSearch();};
+
+    $$('[data-br-act]',area).forEach(btn=>{
+      btn.onclick=async()=>{
+        const [iIdx,aIdx]=btn.dataset.brAct.split(':').map(Number);
+        const item=items[iIdx];
+        const act=item?.actions?.[aIdx];
+        if(!item||!act)return;
+        if(act.confirm!==false&&act.style==='danger'&&!confirm(`Run "${act.label||act.action}" on "${item.title||item.id}"?`))return;
+        btn.disabled=true;
+        try{
+          const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
+            method:'POST',
+            body:JSON.stringify({action:act.action,id:item.id??null,payload:act.payload||{}})
+          });
+          showToast(r.result?.message||'Action completed','ok');
+          loadLive();
+        }catch(e){showToast(e.message,'err');btn.disabled=false;}
+      };
+    });
+  };
+  const rf=$('#aaRefresh',body);if(rf)rf.onclick=loadLive;
+  await loadLive();
 }
 
 function drawPropControls(body,a,refresh){
@@ -2449,7 +2657,7 @@ export async function sendHubHeartbeat(env, version = "") {
       <div><label>Linked Granshi Page (optional)</label><select id="hp_slug"><option value="">— None —</option>${pageOptions}</select></div>
       <div><label>App URL (https://)</label><input id="hp_base" value="${esc(a.base_url||'')}"></div>
       <div><label>Health URL (https://)</label><input id="hp_health" value="${esc(a.health_url||'')}"></div>
-      <div><label>Admin Bridge URL (optional https://)</label><input id="hp_admin" value="${esc(a.admin_api_url||'')}"></div>
+      <div><label>Admin Bridge URL (base endpoint)</label><input id="hp_admin" value="${esc(a.admin_api_url||'')}" placeholder="https://your-app.workers.dev/api/hub/admin"></div>
     </div>
     <label>Notes</label><textarea id="hp_notes" rows="2">${esc(a.notes||'')}</textarea>
     <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><input type="checkbox" id="hp_en" ${a.enabled?'checked':''} style="width:auto;margin:0"> Active in Granshi Central</label>
@@ -2464,6 +2672,7 @@ export async function sendHubHeartbeat(env, version = "") {
     <p class="muted" style="margin:0 0 10px;font-size:12.5px">Config: <code>GET ${esc(location.origin)}/api/public/app-config/${esc(id)}</code><br>Events: <code>POST ${esc(location.origin)}/api/hub/events</code> · Heartbeat: <code>POST ${esc(location.origin)}/api/hub/heartbeat</code><br>Key prefix: <code>${esc(a.secret_prefix||'none')}</code> · Last check: ${esc(hubRelTime(a.last_seen_at))}${a.last_health_ms!=null?' · '+Number(a.last_health_ms)+'ms':''}${a.last_health_error?' · '+esc(a.last_health_error):''}</p>
     <div class="row">
       <button type="button" class="btn btn-ghost" id="hcPing">Check Health</button>
+      <button type="button" class="btn btn-ghost" id="hcBridgeTest">Test Bridge</button>
       <button type="button" class="btn btn-ghost" id="hcRotate">Rotate Key</button>
       <span id="hcKeyStatus" class="muted"></span>
     </div>
@@ -2508,6 +2717,15 @@ export async function sendHubHeartbeat(env, version = "") {
       showToast(r.ok?'App is live':'Health check issue',r.ok?'ok':'err');
       btn.disabled=false;
     }catch(e){st.textContent=e.message;btn.disabled=false;}
+  };
+  $('#hcBridgeTest',body).onclick=async()=>{
+    const st=$('#hcKeyStatus',body),btn=$('#hcBridgeTest',body);st.textContent='Testing bridge…';btn.disabled=true;
+    try{
+      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/test',{method:'POST',body:'{}'});
+      st.textContent=r.ok?(r.message||'Bridge connected ✓'):(r.error||'Bridge error');
+      showToast(r.ok?'Bridge connected':'Bridge issue',r.ok?'ok':'err');
+    }catch(e){st.textContent=e.message;showToast(e.message,'err');}
+    finally{btn.disabled=false;}
   };
   $('#hgCopyCode',body).onclick=()=>navigator.clipboard?.writeText(snippet).then(()=>showToast('Copied','ok')).catch(()=>showToast('Select text to copy',''));
   $('#hgCopyPrompt',body).onclick=()=>navigator.clipboard?.writeText(promptText).then(()=>showToast('Copied','ok')).catch(()=>showToast('Select text to copy',''));
