@@ -2271,44 +2271,76 @@ async function renderSingleAppWorkspace(v,a,availPages,pages,depts,bridgeSecretR
   }
 }
 
+function buildMasterAppPrompt(a){
+  const id=a.app_id;
+  return `Connect "${a.name}" ("${id}") completely to Granshi Central (https://gopalkoirala.com.np) and prepare to remove its standalone Admin UI:
+
+SECRETS (NEVER hardcode or expose to browser/APK — Cloudflare Worker Secrets only):
+- GRANSHI_HUB_KEY: unique key for "${id}" (G Note/app Worker ONLY, used for app -> Granshi).
+- GRANSHI_BRIDGE_SECRET: shared secret (SAME value on BOTH Granshi Worker and this app's Worker, used for Granshi -> app).
+
+PART 1 — Remote Config, Alerts & Heartbeat (app -> Granshi):
+1. Fetch remote config (latest_version, min_version, apk_url, public_download_url, notice_en/ne, maintenance_mode) from:
+   GET https://gopalkoirala.com.np/api/public/app-config/${id}
+2. Send user feedback, anonymous errors, and important alerts to:
+   POST https://gopalkoirala.com.np/api/hub/events
+   Headers: x-app-id: "${id}", x-hub-key: env.GRANSHI_HUB_KEY, x-hub-timestamp: String(Date.now())
+   Body: { event_type, severity, title, body, sender_name, sender_email }
+3. Send periodic heartbeat to:
+   POST https://gopalkoirala.com.np/api/hub/heartbeat (same 3 headers, body: { version }).
+
+PART 2 — Full Admin Bridge v2 (Granshi -> app, brings 100% of this app's admin into Granshi Central):
+Verify every request under /api/hub/admin/* using HMAC-SHA256:
+- Headers: x-granshi-app-id, x-granshi-timestamp (ms), x-granshi-signature (hex).
+- Reject if |Date.now() - Number(ts)| > 5 min or x-granshi-app-id !== "${id}".
+- Signed string: \`\${ts}.\${method}.\${subPath}.\${sha256Hex(rawBody)}.${id}\` (subPath = "/summary", "/items", or "/action").
+- Implement ALL 3 endpoints covering EVERY tab/table that currently exists in this app's admin:
+  1. GET /api/hub/admin/summary ->
+     {
+       "metrics": [{ "label": "Total Installs", "value": 0 }, { "label": "Active (24h)", "value": 0 }, { "label": "Active (7d)", "value": 0 }, { "label": "Open Errors", "value": 0 }],
+       "breakdowns": [{ "title": "App Version Breakdown", "rows": [{ "label": "1.0.0", "value": 0 }] }],
+       "sections": [
+         { "key": "overview", "label": "Overview" },
+         { "key": "notices", "label": "Notices" },
+         { "key": "errors", "label": "Errors", "filters": ["open", "resolved"] },
+         { "key": "dictionary", "label": "Dictionary" },
+         { "key": "feedback", "label": "Feedback", "filters": ["open", "resolved"] }
+       ],
+       "forms": [
+         {
+           "section": "notices", "action": "create_notice", "title": "Publish Notice", "submit_label": "Publish",
+           "fields": [
+             { "name": "title", "label": "Title", "type": "text", "required": true },
+             { "name": "body", "label": "Message", "type": "textarea", "required": true },
+             { "name": "level", "label": "Level", "type": "select", "options": ["info", "warn", "critical"] }
+           ]
+         }
+       ],
+       "note": "Optional policy banner (e.g. Zero-Access Policy — on-device user data stays private)."
+     }
+  2. GET /api/hub/admin/items?section=&q=&status=&limit= ->
+     {
+       "items": [{
+         "id": "...", "title": "...", "subtitle": "...", "status": "open", "meta": "...",
+         "actions": [
+           { "action": "edit_item", "label": "Edit", "style": "ghost", "fields": [{ "name": "title", "label": "Title", "type": "text", "default": "..." }] },
+           { "action": "resolve", "label": "Resolve", "style": "gold" },
+           { "action": "delete", "label": "Delete", "style": "danger", "confirm": true }
+         ]
+       }]
+     }
+  3. POST /api/hub/admin/action -> accepts { action, id, payload } for ALL create/edit/resolve/toggle/delete actions, updates D1/R2, and returns { ok: true, message: "Saved" }.
+
+PART 3 — Clean Removal of Standalone Admin UI (after verifying in Granshi Central):
+- Keep public pages, D1, R2, and the /api/hub/admin/* Worker endpoints intact.
+- Remove the old standalone Admin screen, navigation button/entry, admin login UI, and unused admin assets from the app/APK so it is lighter and managed ONLY from Granshi Central.
+- Save https://YOUR-WORKER-DOMAIN/api/hub/admin under Granshi Central -> ${a.name} -> Setup & Key -> Admin Bridge URL.`;
+}
+
 async function drawPropAppAdminPanel(body,a,bridgeSecretReady,refresh){
   const safeBridge=safeHubUrl(a.admin_api_url||'');
   const isReady=Boolean(safeBridge&&bridgeSecretReady);
-  const bridgePrompt=`Upgrade the signed Admin Bridge inside the "${a.app_id}" Cloudflare Worker repo to Granshi Bridge v2 so Granshi Central (https://gopalkoirala.com.np) renders the FULL native admin panel for "${a.name}" (tabs, metrics, version breakdowns, create/add forms, and actions):
-1. Secret: keep using Cloudflare Secret GRANSHI_BRIDGE_SECRET (same value on Granshi Central Worker — never hardcode secrets or expose them to the browser).
-2. Verify every request under /api/hub/admin/* using HMAC-SHA256:
-   - Headers: x-granshi-app-id, x-granshi-timestamp (ms), x-granshi-signature (hex).
-   - Reject if |Date.now() - Number(ts)| > 5 * 60 * 1000 or x-granshi-app-id !== "${a.app_id}".
-   - Signed string: \`\${ts}.\${method}.\${subPath}.\${sha256Hex(rawBody)}.${a.app_id}\` where subPath is "/summary", "/items", or "/action".
-3. Return full schema from GET /api/hub/admin/summary:
-   {
-     "metrics": [{ "label": "Total Installs", "value": 0 }, { "label": "Active (24h)", "value": 0 }, { "label": "Active (7d)", "value": 0 }, { "label": "Open Errors", "value": 0 }],
-     "breakdowns": [{ "title": "App Version Breakdown", "rows": [{ "label": "1.0.0", "value": 0 }] }],
-     "sections": [
-       { "key": "overview", "label": "Overview" },
-       { "key": "notices", "label": "Notices" },
-       { "key": "errors", "label": "Errors" },
-       { "key": "dictionary", "label": "Dictionary" },
-       { "key": "feedback", "label": "Feedback" }
-     ],
-     "forms": [
-       {
-         "section": "notices", "action": "create_notice", "title": "Publish Notice", "submit_label": "Publish",
-         "fields": [
-           { "name": "title", "label": "Title", "type": "text", "required": true },
-           { "name": "body", "label": "Message", "type": "textarea", "required": true },
-           { "name": "level", "label": "Level", "type": "select", "options": ["info", "warn", "critical"] }
-         ]
-       }
-     ],
-     "note": "Optional policy banner text"
-   }
-   (Replace sections/forms with whatever real D1 tables this app actually manages.)
-4. GET /api/hub/admin/items?section=&q=&status=&limit= -> return real rows for the requested section:
-   { "items": [{ "id": "...", "title": "...", "subtitle": "...", "status": "open", "meta": "...", "actions": [{ "action": "resolve", "label": "Resolve", "style": "gold" }, { "action": "delete", "label": "Delete", "style": "danger", "confirm": true }] }] }
-5. POST /api/hub/admin/action -> handle { action, id, payload } for all create/update/resolve/delete operations and return { ok: true, message: "Saved" }.
-6. Keep sending alerts/feedback/errors to POST https://gopalkoirala.com.np/api/hub/events with GRANSHI_HUB_KEY.
-7. Once verified inside Granshi Central, the old standalone Admin screen can be removed from the app/APK to make it lighter.`;
+  const bridgePrompt=buildMasterAppPrompt(a);
 
   const bridgeSnippet=`// Drop-in connector for "${a.app_id}" Cloudflare Worker
 // Add secret: wrangler secret put GRANSHI_BRIDGE_SECRET
@@ -2404,15 +2436,15 @@ export async function handleGranshiBridge(req, env, url) {
           ${!safeBridge?'<button type="button" class="btn btn-ghost" id="aaGoSetup">Go to Setup &amp; Key</button>':''}
         </div>`}
     <details style="margin-top:14px">
-      <summary class="muted" style="cursor:pointer;font-weight:700;padding:4px 0">Drop-in Connector Code &amp; Setup Prompt</summary>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><b>Prompt for ${esc(a.app_id)} repo</b><button type="button" class="btn btn-ghost" id="aaCopyPrompt2" style="padding:4px 10px;font-size:12px">Copy Prompt</button></div>
+      <summary class="muted" style="cursor:pointer;font-weight:700;padding:4px 0">Master Setup Prompt &amp; Worker Connector Code</summary>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><b>Single Master Prompt for ${esc(a.app_id)} (Config + Alerts + Full Admin + Remove Old Admin UI)</b><button type="button" class="btn btn-ghost" id="aaCopyPrompt2" style="padding:4px 10px;font-size:12px">Copy Prompt</button></div>
       <pre class="hub-code">${esc(bridgePrompt)}</pre>
       <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px"><b>Complete Worker connector (<code>handleGranshiBridge</code>)</b><button type="button" class="btn btn-ghost" id="aaCopySnippet" style="padding:4px 10px;font-size:12px">Copy Code</button></div>
       <pre class="hub-code">${esc(bridgeSnippet)}</pre>
     </details>
   </div>`;
 
-  const copyPromptFn=()=>navigator.clipboard?.writeText(bridgePrompt).then(()=>showToast('Bridge prompt copied','ok')).catch(()=>showToast('Open details to copy',''));
+  const copyPromptFn=()=>navigator.clipboard?.writeText(bridgePrompt).then(()=>showToast('Master prompt copied','ok')).catch(()=>showToast('Open details to copy',''));
   const copyCodeFn=()=>navigator.clipboard?.writeText(bridgeSnippet).then(()=>showToast('Connector code copied','ok')).catch(()=>showToast('Open details to copy',''));
   const cp1=$('#aaCopyPrompt',body);if(cp1)cp1.onclick=copyPromptFn;
   const cp2=$('#aaCopyPrompt2',body);if(cp2)cp2.onclick=copyPromptFn;
@@ -2446,6 +2478,8 @@ export async function handleGranshiBridge(req, env, url) {
 
   let activeSection='';
   let searchQ='';
+  let statusFilter='';
+  let openEditKey='';
   let cachedSummary=null;
 
   const renderFieldHtml=(f,fPrefix)=>{
@@ -2501,11 +2535,12 @@ export async function handleGranshiBridge(req, env, url) {
     }
     const rawSum=cachedSummary||{};
     const sections=Array.isArray(rawSum.sections)&&rawSum.sections.length
-      ?rawSum.sections.filter(s=>s&&s.key).map(s=>({key:String(s.key),label:String(s.label||s.key)}))
+      ?rawSum.sections.filter(s=>s&&s.key).map(s=>({key:String(s.key),label:String(s.label||s.key),filters:Array.isArray(s.filters)?s.filters:[]}))
       :[];
     if(sections.length&&!sections.some(s=>s.key===activeSection)){
       activeSection=sections[0].key;
     }
+    const activeSecObj=sections.find(s=>s.key===activeSection)||null;
     const isOverview=sections.length?activeSection==='overview':true;
     const shouldFetchItems=!isOverview||!sections.length||Boolean(rawSum.show_items_on_overview);
     if(shouldFetchItems&&!sumErr){
@@ -2513,6 +2548,7 @@ export async function handleGranshiBridge(req, env, url) {
         const qp=new URLSearchParams();
         if(sections.length&&!isOverview)qp.set('section',activeSection);
         if(searchQ)qp.set('q',searchQ);
+        if(statusFilter)qp.set('status',statusFilter);
         itemRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/items'+(qp.toString()?'?'+qp.toString():''));
       }catch(e){itemErr=e.message;}
     }
@@ -2554,6 +2590,14 @@ export async function handleGranshiBridge(req, env, url) {
     let listHtml='';
     if(shouldFetchItems){
       const items=Array.isArray(itemRes?.items)?itemRes.items:[];
+      const filterOpts=Array.isArray(itemRes?.filters)&&itemRes.filters.length?itemRes.filters:(activeSecObj?.filters||[]);
+      const filterHtml=filterOpts.length
+        ?`<select id="aaStatus" style="margin:0;width:auto;min-width:120px"><option value="">All Status</option>${filterOpts.map(fo=>{
+            const fv=typeof fo==='object'?String(fo.value??''):String(fo);
+            const fl=typeof fo==='object'?String(fo.label??fo.value??''):String(fo);
+            return `<option value="${esc(fv)}" ${statusFilter===fv?'selected':''}>${esc(fl)}</option>`;
+          }).join('')}</select>`
+        :'';
       const itemsRows=itemErr
         ?`<p class="muted" style="color:#991b1b">Items error: ${esc(itemErr)}</p>`
         :items.length
@@ -2563,6 +2607,16 @@ export async function handleGranshiBridge(req, env, url) {
               const cls=act.style==='danger'?'danger':act.style==='gold'?'gold':'btn-ghost';
               return `<button type="button" class="btn ${cls}" style="padding:5px 10px;font-size:12px" data-br-act="${idx}:${aIdx}">${esc(act.label||act.action||'Action')}</button>`;
             }).join('');
+            const editFormsHtml=actions.map((act,aIdx)=>{
+              if(!Array.isArray(act.fields)||!act.fields.length)return '';
+              const eKey=`${idx}:${aIdx}`;
+              if(openEditKey!==eKey)return '';
+              return `<form class="br-form" style="width:100%;margin-top:8px" data-br-edit="${eKey}">
+                <h4>${esc(String(act.title||act.label||'Edit'))}</h4>
+                ${act.fields.map(fld=>renderFieldHtml(fld,`bre_${idx}_${aIdx}`)).join('')}
+                <div class="row"><button type="submit" class="btn gold">${esc(String(act.submit_label||'Save'))}</button><button type="button" class="btn btn-ghost" data-br-edit-cancel="1">Cancel</button><span class="muted" id="breSt_${idx}_${aIdx}"></span></div>
+              </form>`;
+            }).join('');
             const metaParts=[it.status,it.meta].filter(Boolean).map(x=>esc(String(x)));
             return `<div class="bridge-item">
               <div class="bridge-item-main">
@@ -2571,12 +2625,14 @@ export async function handleGranshiBridge(req, env, url) {
                 ${metaParts.length?`<div class="muted" style="font-size:12px;margin-top:3px">${metaParts.join(' · ')}</div>`:''}
               </div>
               ${actBtns?`<div class="row" style="gap:6px">${actBtns}</div>`:''}
+              ${editFormsHtml}
             </div>`;
           }).join('')
           :'<p class="muted" style="margin:10px 0">No items found for this section.</p>';
       listHtml=`<div class="sec-divider" style="margin:12px 0"></div>
         <div class="row" style="gap:8px;margin-bottom:8px;align-items:center">
           <input id="aaSearch" value="${esc(searchQ)}" placeholder="Search…" style="flex:1;min-width:160px;margin:0">
+          ${filterHtml}
           <button type="button" class="btn btn-ghost" id="aaSearchBtn">Search</button>
         </div>
         <div>${itemsRows}</div>`;
@@ -2587,8 +2643,13 @@ export async function handleGranshiBridge(req, env, url) {
     $$('[data-br-sec]',area).forEach(b=>b.onclick=()=>{
       activeSection=b.dataset.brSec;
       searchQ='';
+      statusFilter='';
+      openEditKey='';
       loadLive(false);
     });
+
+    const sfEl=$('#aaStatus',area);
+    if(sfEl)sfEl.onchange=e=>{statusFilter=e.target.value;openEditKey='';loadLive(false);};
 
     $$('[data-br-form]',area).forEach(formEl=>{
       formEl.onsubmit=async(ev)=>{
@@ -2622,17 +2683,58 @@ export async function handleGranshiBridge(req, env, url) {
       };
     });
 
-    const doSearch=()=>{searchQ=($('#aaSearch',area)?.value||'').trim();loadLive(false);};
+    const doSearch=()=>{searchQ=($('#aaSearch',area)?.value||'').trim();openEditKey='';loadLive(false);};
     const sb=$('#aaSearchBtn',area);if(sb)sb.onclick=doSearch;
     const si=$('#aaSearch',area);if(si)si.onkeydown=e=>{if(e.key==='Enter')doSearch();};
 
     const items=Array.isArray(itemRes?.items)?itemRes.items:[];
+    $$('[data-br-edit-cancel]',area).forEach(cb=>cb.onclick=()=>{openEditKey='';loadLive(false);});
+    $$('[data-br-edit]',area).forEach(formEl=>{
+      formEl.onsubmit=async(ev)=>{
+        ev.preventDefault();
+        const [iIdx,aIdx]=formEl.dataset.brEdit.split(':').map(Number);
+        const item=items[iIdx];
+        const act=item?.actions?.[aIdx];
+        if(!item||!act||!Array.isArray(act.fields))return;
+        const stEl=$(`#breSt_${iIdx}_${aIdx}`,formEl);
+        const submitBtn=$('button[type="submit"]',formEl);
+        const payload={...(act.payload||{})};
+        for(const fld of act.fields){
+          const el=$(`#bre_${iIdx}_${aIdx}_${String(fld.name||'').replace(/[^a-zA-Z0-9_-]/g,'')}`,formEl);
+          if(!el)continue;
+          const type=String(fld.type||'text').toLowerCase();
+          payload[fld.name]=type==='checkbox'?Boolean(el.checked):type==='number'?Number(el.value||0):String(el.value||'').trim();
+        }
+        submitBtn.disabled=true;
+        if(stEl)stEl.textContent='Saving…';
+        try{
+          const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
+            method:'POST',
+            body:JSON.stringify({action:act.action,id:item.id??null,payload})
+          });
+          showToast(r.result?.message||'Updated','ok');
+          openEditKey='';
+          loadLive(true);
+        }catch(e){
+          if(stEl)stEl.textContent=e.message;
+          showToast(e.message,'err');
+          submitBtn.disabled=false;
+        }
+      };
+    });
+
     $$('[data-br-act]',area).forEach(btn=>{
       btn.onclick=async()=>{
-        const [iIdx,aIdx]=btn.dataset.brAct.split(':').map(Number);
+        const eKey=btn.dataset.brAct;
+        const [iIdx,aIdx]=eKey.split(':').map(Number);
         const item=items[iIdx];
         const act=item?.actions?.[aIdx];
         if(!item||!act)return;
+        if(Array.isArray(act.fields)&&act.fields.length){
+          openEditKey=openEditKey===eKey?'':eKey;
+          loadLive(false);
+          return;
+        }
         if(act.confirm!==false&&(act.confirm===true||act.style==='danger')&&!confirm(`Run "${act.label||act.action}" on "${item.title||item.id}"?`))return;
         btn.disabled=true;
         try{
@@ -2807,12 +2909,6 @@ export async function sendHubHeartbeat(env, version = "") {
     body: JSON.stringify({ version }),
   });
 }`;
-  const promptText=`Connect this Granshi app ("${id}") to Granshi Central (https://gopalkoirala.com.np):
-1. Never hardcode any secret. Read env.GRANSHI_HUB_KEY from Cloudflare Secrets.
-2. Fetch remote config (latest_version, min_version, apk_url, public_download_url, notice_en/ne, maintenance_mode) from GET https://gopalkoirala.com.np/api/public/app-config/${id}.
-3. Send feedback, messages, and critical errors to POST https://gopalkoirala.com.np/api/hub/events with headers x-app-id: "${id}", x-hub-key: env.GRANSHI_HUB_KEY, x-hub-timestamp: String(Date.now()).
-4. Send periodic heartbeats to POST https://gopalkoirala.com.np/api/hub/heartbeat with the same 3 headers.
-5. Keep its existing D1, R2, and public pages intact. Once verified in Granshi Central, its old standalone admin UI can be removed.`;
 
   body.innerHTML=`<div class="box" style="margin-top:0">
     <h3 style="margin-top:0">App Details</h3>
@@ -2839,16 +2935,15 @@ export async function sendHubHeartbeat(env, version = "") {
       <button type="button" class="btn btn-ghost" id="hcPing">Check Health</button>
       <button type="button" class="btn btn-ghost" id="hcBridgeTest">Test Bridge</button>
       <button type="button" class="btn btn-ghost" id="hcRotate">Rotate Key</button>
+      <button type="button" class="btn gold" id="hcGoMasterPrompt">Master Prompt (App Admin)</button>
       <span id="hcKeyStatus" class="muted"></span>
     </div>
 
     <details style="margin-top:16px">
-      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:#1e2d45;padding:4px 0">Integration Code &amp; Setup Prompt</summary>
-      <p class="muted" style="margin:8px 0">Add your one-time key as Cloudflare Secret <code>GRANSHI_HUB_KEY</code> inside the <code>${esc(id)}</code> repo, then paste this helper. Once verified here, you can remove the old standalone admin UI.</p>
+      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:#1e2d45;padding:4px 0">Worker Helper (Events, Heartbeat &amp; Config)</summary>
+      <p class="muted" style="margin:8px 0">Add <code>GRANSHI_HUB_KEY</code> as a Cloudflare Secret inside the <code>${esc(id)}</code> Worker (never in HTML/APK), then use this helper. For the single Master Setup Prompt (including Full Admin Bridge &amp; removing old Admin UI), open the <b>App Admin</b> tab.</p>
       <div class="row" style="justify-content:space-between;align-items:center"><b>Worker Helper</b><button type="button" class="btn btn-ghost" id="hgCopyCode" style="padding:4px 10px;font-size:12px">Copy</button></div>
       <pre class="hub-code">${esc(snippet)}</pre>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px"><b>Prompt for that repo</b><button type="button" class="btn btn-ghost" id="hgCopyPrompt" style="padding:4px 10px;font-size:12px">Copy</button></div>
-      <pre class="hub-code">${esc(promptText)}</pre>
     </details>
   </div>`;
 
@@ -2892,8 +2987,8 @@ export async function sendHubHeartbeat(env, version = "") {
     }catch(e){st.textContent=e.message;showToast(e.message,'err');}
     finally{btn.disabled=false;}
   };
+  $('#hcGoMasterPrompt',body).onclick=()=>{_hubPropTab='appadmin';refresh();};
   $('#hgCopyCode',body).onclick=()=>navigator.clipboard?.writeText(snippet).then(()=>showToast('Copied','ok')).catch(()=>showToast('Select text to copy',''));
-  $('#hgCopyPrompt',body).onclick=()=>navigator.clipboard?.writeText(promptText).then(()=>showToast('Copied','ok')).catch(()=>showToast('Select text to copy',''));
 }
 
 async function renderUnifiedInbox(v){
