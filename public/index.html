@@ -692,6 +692,16 @@ footer{
     </div>
   </section>
 
+  <section class="section hidden" id="homeAppsSection">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="homeAppsHead">Granshi Apps</h2>
+        <a class="meta-count" id="homeAppsAll" href="/apps" style="text-decoration:none;font-weight:700">View all →</a>
+      </div>
+      <div class="tile-grid" id="homeAppsGrid"></div>
+    </div>
+  </section>
+
   <section class="section hidden" id="featuredSec">
     <div class="wrap">
       <div class="section-head">
@@ -770,6 +780,7 @@ footer{
 
 <script>
 var lang="en",settings={},menus=[],departments=[],popular=[],allPages=[],serverSearchResults=null;
+var publicApps=[];
 var totalPublished=0,serverTotalPublished=0,hasMoreServer=false,activeDept="all",filterQuery="",shownCount=36,loadingMore=false,searchTimer=0;
 var extGamesMeta={apk_url:"",hub_url:"/games/"},extGamesRaw=[],mergedExtGamesCount=0;
 var PAGE_STEP=36;
@@ -1126,6 +1137,53 @@ function renderNav(){
     a.addEventListener("click",function(){closeMobileNav();});
     nav.appendChild(a);
   });
+  if(publicApps.length&&!seen["/apps"]&&!seen["/apps/"]){
+    var appsLink=el("a","",t("Apps","एप्स"));
+    appsLink.href=withLang("/apps");
+    appsLink.addEventListener("click",function(){closeMobileNav();});
+    nav.appendChild(appsLink);
+  }
+}
+
+function renderPublicAppsShelf(){
+  var sec=$("homeAppsSection"),grid=$("homeAppsGrid");
+  if(!sec||!grid)return;
+  if(!publicApps.length){sec.classList.add("hidden");return;}
+  $("homeAppsHead").textContent=t("Granshi Apps","ग्रान्शी एप्स");
+  var allA=$("homeAppsAll");
+  allA.textContent=t("View all →","सबै हेर्नुहोस् →");
+  allA.href=withLang("/apps");
+  clear(grid);
+  publicApps.slice(0,6).forEach(function(app){
+    var card=el("a","tile");
+    var dest=app.public_download_url?safeUrl(app.public_download_url):(app.page_url?withLang(app.page_url):(app.open_url?safeUrl(app.open_url):withLang("/apps")));
+    card.href=app.page_url?withLang(app.page_url):withLang("/apps");
+    var media=el("div","tile-media");
+    var name=String(app.name||app.app_id||"App");
+    var fb=el("div","tile-fb",name.charAt(0).toUpperCase()||"G");
+    fb.setAttribute("aria-hidden","true");
+    if(app.icon_url){
+      var img=document.createElement("img");
+      img.src=safeUrl(app.icon_url);
+      img.alt=name;
+      img.loading="lazy";
+      img.addEventListener("error",function(){img.remove();});
+      media.appendChild(img);
+    }
+    media.appendChild(fb);
+    var body=el("div","tile-body");
+    var ttl=el("div","tile-title",name);
+    var meta=el("div","tile-meta");
+    var typeTxt=app.app_type==="apk"?t("Android APK","एन्ड्रोइड APK"):app.app_type==="hybrid"?t("Web + APK","वेब + APK"):t("Web App","वेब एप");
+    meta.textContent=typeTxt+(app.latest_version?" · v"+app.latest_version:"");
+    body.appendChild(ttl);
+    body.appendChild(meta);
+    card.appendChild(media);
+    card.appendChild(body);
+    if(dest&&dest!==card.href){card.title=name;}
+    grid.appendChild(card);
+  });
+  sec.classList.remove("hidden");
 }
 
 function makeTile(p){
@@ -1584,7 +1642,19 @@ fetch("/api/public")
     applyTexts();
   })
   .catch(function(){applyTexts();});
+function loadPublicApps(){
+  fetch("/api/public/apps")
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(d){
+      if(!d||!Array.isArray(d.apps))return;
+      publicApps=d.apps;
+      renderNav();
+      renderPublicAppsShelf();
+    })
+    .catch(function(){});
+}
 loadExternalGames();
+loadPublicApps();
 applyTexts();
 </script>
 </body>

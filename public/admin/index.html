@@ -204,6 +204,57 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .br-form h4{margin:0 0 8px;font-size:14px;color:#101a2c}
 .br-form label{display:block;font-size:12px;font-weight:700;color:#334155;margin:6px 0 2px}
 .br-form input,.br-form textarea,.br-form select{margin:0 0 8px;background:#fff}
+/* Android-native compact controls, long-press action sheet & modal drawer */
+.arow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #edf0f5;background:#fff;-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer;transition:background .12s;min-width:0}
+.arow:last-child{border-bottom:0}
+.arow:active,.arow.pressing{background:#eef2f7}
+.arow.is-flagship{background:#fdfbf5}
+.arow-main{min-width:0;flex:1}
+.arow-title{font-size:14.5px;font-weight:700;color:#101a2c;display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+.arow-sub{font-size:12.5px;color:#64748b;margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sdot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto;background:#94a3b8}
+.sdot.live{background:#16a34a}.sdot.maintenance,.sdot.degraded{background:#d97706}.sdot.down{background:#dc2626}
+.icon-dots{background:transparent;border:0;color:#475569;width:38px;height:38px;border-radius:99px;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+.icon-dots:hover,.icon-dots:active{background:#e8edf4;color:#101a2c}
+.kv-group{background:#fff;border:1px solid #e2e7ef;border-radius:12px;overflow:hidden;margin-bottom:12px}
+.kv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#f8fafc;border-bottom:1px solid #edf0f5}
+.kv-head h4{margin:0;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;color:#475569;font-weight:700}
+.kv-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid #edf0f5;-webkit-user-select:none;user-select:none;touch-action:manipulation;min-width:0}
+.kv-row:last-child{border-bottom:0}
+.kv-row:active,.kv-row.pressing{background:#f1f5f9}
+.kv-lbl{font-size:12.5px;color:#64748b;font-weight:600;flex:0 0 36%;max-width:160px;min-width:0;overflow-wrap:anywhere}
+.kv-val{font-size:13.5px;color:#101a2c;font-weight:500;flex:1;min-width:0;text-align:right;overflow-wrap:anywhere;word-break:break-word}
+.kv-val code{font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.sw{position:relative;display:inline-block;width:44px;height:26px;flex:0 0 auto}
+.sw input{opacity:0;width:0;height:0;margin:0;position:absolute}
+.sw i{position:absolute;inset:0;background:#cbd5e1;border-radius:99px;transition:background .18s;cursor:pointer}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s}
+.sw input:checked+i{background:#d97706}
+.sw input:checked+i::after{transform:translateX(18px)}
+.chip-bar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:center}
+.chip-bar::-webkit-scrollbar{display:none}
+.chip{background:#e8edf4;color:#334155;border:0;border-radius:99px;padding:6px 13px;font:600 12.5px system-ui,sans-serif;white-space:nowrap;flex:0 0 auto;cursor:pointer;min-height:34px}
+.chip.on{background:#172640;color:#fff}
+.quick-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:10px 0 2px}
+.quick-strip::-webkit-scrollbar{display:none}
+.qbtn{background:#f1f5f9;color:#172640;border:1px solid #e2e7ef;border-radius:10px;padding:8px 13px;font:600 12.5px system-ui,sans-serif;white-space:nowrap;flex:0 0 auto;cursor:pointer;min-height:38px;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.qbtn.gold{background:#d8b46a;border-color:#cfa754;color:#182338}
+.qbtn:active{opacity:.82}
+.sheet-bg{position:fixed;inset:0;z-index:1800;background:rgba(15,23,42,.52);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.sheet{width:100%;max-width:560px;max-height:88dvh;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(15,23,42,.24);display:flex;flex-direction:column;overflow:hidden;animation:sheetUp .16s ease-out}
+@media(min-width:640px){.sheet-bg{align-items:center;padding:18px}.sheet{border-radius:16px;max-height:86dvh}}
+@keyframes sheetUp{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-grab{width:38px;height:4px;border-radius:99px;background:#cbd5e1;margin:9px auto 2px;flex:0 0 auto}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid #edf0f5}
+.sheet-head h3{margin:0;font-size:16px;color:#101a2c;overflow-wrap:anywhere}
+.sheet-head small{display:block;font-size:12px;color:#64748b;margin-top:2px;overflow-wrap:anywhere}
+.sheet-body{padding:12px 16px 18px;overflow:auto;flex:1}
+.sheet-act{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;border-bottom:1px solid #f1f5f9;padding:13px 4px;font:600 14.5px system-ui,sans-serif;color:#101a2c;text-align:left;cursor:pointer;min-height:48px}
+.sheet-act:last-child{border-bottom:0}
+.sheet-act:active{background:#f8fafc}
+.sheet-act.danger{color:#b91c1c}
+.sheet-act.cancel{justify-content:center;color:#475569;background:#f8fafc;border-radius:10px;margin-top:8px;border-bottom:0}
+.hint-micro{font-size:11.5px;color:#64748b;margin:0 0 8px}
 .hub-event-row{border-bottom:1px solid #edf0f5;padding:13px 2px}
 .hub-event-row:last-child{border-bottom:0}
 .hub-event-row.is-unread .hub-ev-title{color:#174ea6}
@@ -224,8 +275,11 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
   .seg-bar::-webkit-scrollbar{display:none}
   .seg-bar button{flex:0 0 auto;min-height:40px}
   .btn,.prop-crumb-back{min-height:40px}
+  .kv-row{flex-direction:column;gap:2px}
+  .kv-lbl{max-width:none;flex:none}
+  .kv-val{text-align:left}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -260,6 +314,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
     </div>
     <nav class="admin-tabs" id="adminNavTabs" aria-label="Admin sections">
       <button type="button" data-tab="apps">Apps</button>
+      <button type="button" data-tab="notices">Notices</button>
       <button type="button" data-tab="inbox">Inbox</button>
       <button type="button" data-tab="settings">Settings</button>
     </nav>
@@ -587,16 +642,16 @@ function showApp(email){
   const initialTab=h==='#alerts'?'alerts':h==='#messages'?'messages':h==='#email'?'email':h==='#comments'?'comments':h==='#menus'?'menus':h==='#links'?'usefulLinks':h==='#security'?'security':h==='#settings'?'settings':h==='#departments'?'departments':h==='#apps'?'apps':(saved.tab||'apps');
   tab(initialTab);
 }
-const titles={apps:'',inbox:'Inbox',settings:'Settings'};
+const titles={apps:'',notices:'Notices',inbox:'Inbox',settings:'Settings'};
 
 async function tab(name,subOpt){
-  // Map all legacy route names cleanly into the 3 shared Central tabs (Apps · Inbox · Settings)
+  // Map all legacy route names cleanly into the 4 shared Central tabs (Apps · Notices · Inbox · Settings)
   if(name==='overview'||!name)name='apps';
   if(name==='departments'){_hubFocusAppId='granshi';_hubPropTab='content';name='apps';}
   else if(name==='menus'||name==='usefulLinks'){_hubFocusAppId='granshi';_hubPropTab='site';name='apps';}
   else if(name==='messages'){_inboxTab='all';_inboxFilter={app_id:'granshi',source:'contact',status:''};name='inbox';}
   else if(name==='alerts'){_inboxTab='all';_inboxFilter={app_id:'',source:'alert',status:''};name='inbox';}
-  else if(name==='comments'){_inboxTab='all';_inboxFilter={app_id:'granshi',source:'feedback',status:''};name='inbox';}
+  else if(name==='comments'){_inboxTab='all';_inboxFilter={app_id:'',source:'feedback',status:''};name='inbox';}
   else if(name==='email'){_inboxTab='email';name='inbox';}
   else if(name==='security'){_settingsTab='security';name='settings';}
   else if(name==='settings'&&subOpt){_settingsTab=subOpt==='site'?'vault':subOpt;}
@@ -610,6 +665,7 @@ async function tab(name,subOpt){
   const v=$('#view');v.innerHTML='<div class="box"><p class="muted">Loading…</p></div>';
   try{
     if(name==='apps') await renderAppsWorkspace(v);
+    if(name==='notices') await renderCentralNotices(v);
     if(name==='inbox') await renderUnifiedInbox(v);
     if(name==='settings') await renderUnifiedSettings(v);
   }catch(e){v.innerHTML=`<div class="box">Error: ${esc(e.message)}</div>`}
@@ -2024,11 +2080,17 @@ async function renderSettings(v){
   document.getElementById('saveAds').onclick=async()=>{const id=document.getElementById('adsPublisher').value.trim();if(id&&!/^ca-pub-\d+$/.test(id)){document.getElementById('adsStatus').textContent=' Invalid publisher ID.';return;}try{await api('/admin/settings',{method:'POST',body:JSON.stringify({adsense_publisher_id:id,ads_enabled:'0'})});document.getElementById('adsStatus').textContent=' Saved. Ads remain off.';}catch(e){document.getElementById('adsStatus').textContent=' '+e.message;}};
 }
 
-/* ---- Granshi Central: Shared Apps, Unified Inbox & Central Settings ---- */
-let _hubFocusAppId='', _hubPropTab='controls', _hubSecretOnce=null, _hubShowAddForm=false;
+/* ---- Granshi Central: Android-Style Shared Apps, Notices, Inbox & Settings ---- */
+let _hubFocusAppId='', _hubPropTab='overview', _hubSecretOnce=null, _hubShowAllSections=false;
 let _inboxTab='all', _settingsTab='security';
 let _hubAlertFilter={app_id:'',status:'',severity:''};
 let _inboxFilter={app_id:'',source:'',status:''};
+
+const SHARED_REMOTE_SECTIONS=new Set(['overview','notice','notices','error','errors','feedback','feedbacks','alert','alerts','maintenance','maint','announcement','announcements']);
+function isSharedRemoteSection(key){
+  const k=String(key||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+  return SHARED_REMOTE_SECTIONS.has(k);
+}
 
 function safeHubUrl(raw){
   const s=String(raw||'').trim();
@@ -2041,7 +2103,7 @@ function safeHubUrl(raw){
   return '';
 }
 function hubRelTime(iso){
-  if(!iso)return 'not checked yet';
+  if(!iso)return 'not checked';
   const t=new Date(iso).getTime();
   if(!Number.isFinite(t))return String(iso).slice(0,16);
   const diff=Math.max(0,Math.floor((Date.now()-t)/1000));
@@ -2051,16 +2113,301 @@ function hubRelTime(iso){
   return new Date(t).toLocaleDateString();
 }
 function hubStatusLabel(a){
-  if(a.maintenance_mode)return {text:'Maintenance',cls:'st-maintenance'};
+  if(a.maintenance_mode)return {text:'Maintenance',cls:'st-maintenance',dot:'maintenance'};
   const st=String(a.status||'pending').toLowerCase();
-  if(st==='live')return {text:'Live',cls:'st-live'};
-  if(st==='degraded')return {text:'Degraded',cls:'st-degraded'};
-  if(st==='down')return {text:'Offline',cls:'st-down'};
-  return {text:'Pending setup',cls:''};
+  if(st==='live')return {text:'Live',cls:'st-live',dot:'live'};
+  if(st==='degraded')return {text:'Degraded',cls:'st-degraded',dot:'degraded'};
+  if(st==='down')return {text:'Offline',cls:'st-down',dot:'down'};
+  return {text:'Pending',cls:'',dot:''};
 }
 function hubTypeLabel(t){
-  return t==='website'?'Main website':t==='apk'?'Android APK':t==='hybrid'?'Web + APK':'Web app';
+  return t==='website'?'Main site':t==='apk'?'Android APK':t==='hybrid'?'Web + APK':'Web app';
 }
+function copyHubText(text,okMsg='Copied'){
+  const val=String(text||'');
+  if(!val){showToast('Nothing to copy','');return;}
+  if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(val).then(()=>showToast(okMsg,'ok')).catch(()=>fallbackCopy(val,okMsg));
+  }else fallbackCopy(val,okMsg);
+}
+function fallbackCopy(val,okMsg){
+  const ta=document.createElement('textarea');
+  ta.value=val;ta.style.cssText='position:fixed;opacity:0;left:-9999px';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');showToast(okMsg,'ok');}catch{showToast('Copy manually','');}
+  ta.remove();
+}
+
+function closeSheets(){
+  document.querySelectorAll('.sheet-bg').forEach(el=>el.remove());
+  document.body.style.overflow='';
+}
+function attachLongPress(el,onHold){
+  if(!el||typeof onHold!=='function')return;
+  let timer=null,sx=0,sy=0,held=false;
+  const clear=()=>{if(timer){clearTimeout(timer);timer=null;}el.classList.remove('pressing');};
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(e.target.closest('button,a,input,select,textarea,label.sw'))return;
+    held=false;sx=e.clientX;sy=e.clientY;
+    el.classList.add('pressing');
+    timer=setTimeout(()=>{
+      timer=null;held=true;
+      el.classList.remove('pressing');
+      el.dataset.lpHeld='1';
+      try{navigator.vibrate?.(15);}catch{}
+      onHold(e);
+      setTimeout(()=>{delete el.dataset.lpHeld;},450);
+    },500);
+  },{passive:true});
+  el.addEventListener('pointermove',e=>{
+    if(!timer)return;
+    if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)clear();
+  },{passive:true});
+  el.addEventListener('pointerup',clear,{passive:true});
+  el.addEventListener('pointercancel',clear,{passive:true});
+  el.addEventListener('pointerleave',clear,{passive:true});
+  el.addEventListener('contextmenu',e=>{
+    if(e.target.closest('button,a,input,select,textarea,label.sw'))return;
+    e.preventDefault();
+    if(!held)onHold(e);
+  });
+}
+function openSheetBase(title,subtitle){
+  closeSheets();
+  const bg=document.createElement('div');
+  bg.className='sheet-bg';
+  bg.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div style="min-width:0;flex:1"><h3>${esc(title||'Options')}</h3>${subtitle?`<small>${esc(subtitle)}</small>`:''}</div>
+      <button type="button" class="icon-dots" data-sheet-close aria-label="Close" style="font-size:18px">✕</button>
+    </div>
+    <div class="sheet-body"></div>
+  </div>`;
+  document.body.appendChild(bg);
+  document.body.style.overflow='hidden';
+  const onEsc=e=>{if(e.key==='Escape'){closeSheets();document.removeEventListener('keydown',onEsc);}};
+  document.addEventListener('keydown',onEsc);
+  bg.addEventListener('click',e=>{if(e.target===bg){closeSheets();document.removeEventListener('keydown',onEsc);}});
+  bg.querySelector('[data-sheet-close]').onclick=()=>{closeSheets();document.removeEventListener('keydown',onEsc);};
+  return {bg,body:bg.querySelector('.sheet-body'),close:()=>{closeSheets();document.removeEventListener('keydown',onEsc);}};
+}
+function openActionSheet({title,subtitle='',actions=[]}){
+  const list=actions.filter(Boolean);
+  const {body,close}=openSheetBase(title,subtitle);
+  body.innerHTML=list.map((act,i)=>{
+    const cls=act.danger?'danger':'';
+    if(act.href){
+      return `<a class="sheet-act ${cls}" href="${esc(act.href)}" target="${act.newTab===false?'_self':'_blank'}" rel="noopener" data-sa="${i}" style="text-decoration:none">${esc(act.label)}</a>`;
+    }
+    return `<button type="button" class="sheet-act ${cls}" data-sa="${i}">${esc(act.label)}</button>`;
+  }).join('')+'<button type="button" class="sheet-act cancel" data-sa-cancel>Cancel</button>';
+  body.querySelector('[data-sa-cancel]').onclick=close;
+  body.querySelectorAll('[data-sa]').forEach(el=>{
+    el.onclick=()=>{
+      const act=list[Number(el.dataset.sa)];
+      if(act?.href){setTimeout(close,50);return;}
+      close();
+      if(act?.onClick)act.onClick();
+    };
+  });
+}
+function openConfirmSheet({title,message,confirmLabel='Confirm',danger=false,onConfirm}){
+  const {body,close}=openSheetBase(title||'Please confirm','');
+  body.innerHTML=`<p style="margin:2px 0 14px;color:#334155;font-size:14px;line-height:1.5">${esc(message||'')}</p>
+    <div class="row" style="justify-content:flex-end;gap:8px">
+      <button type="button" class="btn btn-ghost" data-cf-no>Cancel</button>
+      <button type="button" class="btn ${danger?'danger':'gold'}" data-cf-yes>${esc(confirmLabel)}</button>
+    </div>`;
+  body.querySelector('[data-cf-no]').onclick=close;
+  body.querySelector('[data-cf-yes]').onclick=async()=>{
+    const btn=body.querySelector('[data-cf-yes]');
+    btn.disabled=true;
+    try{await onConfirm?.();close();}
+    catch(e){showToast(e.message||'Error','err');btn.disabled=false;}
+  };
+}
+function renderSheetFieldHtml(f,idx){
+  const id=`shf_${idx}_${String(f.name||'').replace(/[^a-zA-Z0-9_-]/g,'')}`;
+  const label=esc(String(f.label||f.name||'Field'));
+  const type=String(f.type||'text').toLowerCase();
+  const req=f.required?'required':'';
+  const ph=esc(String(f.placeholder||''));
+  const defVal=f.default!==undefined&&f.default!==null?String(f.default):(f.value!==undefined&&f.value!==null?String(f.value):'');
+  if(type==='textarea'||type==='code'){
+    const mono=type==='code'?'font-family:ui-monospace,monospace;font-size:12px;':'';
+    return `<label for="${id}">${label}</label><textarea id="${id}" rows="${f.rows||3}" placeholder="${ph}" style="${mono}" ${req}>${esc(defVal)}</textarea>`;
+  }
+  if(type==='select'){
+    const opts=Array.isArray(f.options)?f.options:[];
+    return `<label for="${id}">${label}</label><select id="${id}" ${req}>${opts.map(o=>{
+      const val=typeof o==='object'?String(o.value??''):String(o);
+      const txt=typeof o==='object'?String(o.label??o.value??''):String(o);
+      return `<option value="${esc(val)}" ${val===defVal?'selected':''}>${esc(txt)}</option>`;
+    }).join('')}</select>`;
+  }
+  if(type==='checkbox'){
+    const checked=(f.default===true||f.default===1||f.default==='true'||f.value===true||f.value===1||f.value==='true')?'checked':'';
+    return `<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:10px 12px;border:1px solid #e2e7ef;border-radius:10px;background:#f8fafc"><span>${label}</span><input id="${id}" type="checkbox" ${checked} style="width:20px;height:20px;margin:0;flex:0 0 auto"></label>`;
+  }
+  const inputType=['number','url','email','date'].includes(type)?type:'text';
+  return `<label for="${id}">${label}</label><input id="${id}" type="${inputType}" value="${esc(defVal)}" placeholder="${ph}" ${req}>`;
+}
+function openFormSheet({title,subtitle='',fields=[],submitLabel='Save',onSubmit,onMount}){
+  const {body,close}=openSheetBase(title,subtitle);
+  body.innerHTML=`<form id="shForm">
+    ${fields.map((f,i)=>renderSheetFieldHtml(f,i)).join('')}
+    <p id="shFormErr" class="muted" style="color:#b91c1c;margin:4px 0 8px;min-height:16px"></p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:6px">
+      <button type="button" class="btn btn-ghost" data-sh-cancel>Cancel</button>
+      <button type="submit" class="btn gold" id="shFormSubmit">${esc(submitLabel)}</button>
+    </div>
+  </form>`;
+  body.querySelector('[data-sh-cancel]').onclick=close;
+  const form=body.querySelector('#shForm');
+  const getEl=name=>{
+    const idx=fields.findIndex(f=>f.name===name);
+    if(idx<0)return null;
+    return form.querySelector(`#shf_${idx}_${String(name).replace(/[^a-zA-Z0-9_-]/g,'')}`);
+  };
+  if(typeof onMount==='function')onMount({form,getEl});
+  form.onsubmit=async ev=>{
+    ev.preventDefault();
+    const errEl=body.querySelector('#shFormErr');
+    const btn=body.querySelector('#shFormSubmit');
+    const payload={};
+    fields.forEach((f,i)=>{
+      const el=form.querySelector(`#shf_${i}_${String(f.name||'').replace(/[^a-zA-Z0-9_-]/g,'')}`);
+      if(!el)return;
+      const t=String(f.type||'text').toLowerCase();
+      payload[f.name]=t==='checkbox'?Boolean(el.checked):t==='number'?Number(el.value||0):String(el.value||'').trim();
+    });
+    errEl.textContent='';btn.disabled=true;
+    try{await onSubmit?.(payload);close();}
+    catch(e){errEl.textContent=e.message||'Failed';btn.disabled=false;}
+  };
+}
+function openCodeSheet({title,subtitle='',blocks=[]}){
+  const {body}=openSheetBase(title,subtitle);
+  body.innerHTML=blocks.map((b,i)=>`<div style="margin-bottom:14px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
+      <b style="font-size:13.5px;color:#101a2c">${esc(b.title||'')}</b>
+      <button type="button" class="btn ${i===0?'gold':'btn-ghost'}" style="padding:5px 10px;font-size:12px" data-cs-copy="${i}">Copy</button>
+    </div>
+    ${b.desc?`<p class="muted" style="margin:0 0 6px;font-size:12px">${esc(b.desc)}</p>`:''}
+    <pre class="hub-code" style="max-height:220px">${esc(b.code||'')}</pre>
+  </div>`).join('');
+  body.querySelectorAll('[data-cs-copy]').forEach(btn=>{
+    btn.onclick=()=>{const b=blocks[Number(btn.dataset.csCopy)];copyHubText(b?.code||'',(b?.title||'Code')+' copied');};
+  });
+}
+
+function buildBridgeConnectorSnippet(a){
+  return `// Drop-in connector for "${a.app_id}" Cloudflare Worker
+// Add secret: wrangler secret put GRANSHI_BRIDGE_SECRET
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+async function verifyGranshiBridge(req, env, subPath, rawBody = "") {
+  if (!env.GRANSHI_BRIDGE_SECRET) return false;
+  const appId = req.headers.get("x-granshi-app-id") || "";
+  const ts = req.headers.get("x-granshi-timestamp") || "";
+  const sig = req.headers.get("x-granshi-signature") || "";
+  if (appId !== "${a.app_id}" || !ts || !sig) return false;
+  if (!Number.isFinite(Number(ts)) || Math.abs(Date.now() - Number(ts)) > 5 * 60 * 1000) return false;
+  const bodyHash = await sha256Hex(rawBody);
+  const expected = await hmacHex(env.GRANSHI_BRIDGE_SECRET, \`\${ts}.\${req.method}.\${subPath}.\${bodyHash}.${a.app_id}\`);
+  return safeEqual(sig.toLowerCase(), expected.toLowerCase());
+}
+
+// Call at top of fetch(req, env):
+// const bridgeRes = await handleGranshiBridge(req, env, new URL(req.url));
+// if (bridgeRes) return bridgeRes;
+export async function handleGranshiBridge(req, env, url) {
+  const p = url.pathname.replace(/\\/+$/, "");
+  if (!p.startsWith("/api/hub/admin")) return null;
+  const j = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  if (p === "/api/hub/admin" && req.method === "GET") {
+    return j({ ok: true, app_id: "${a.app_id}", endpoints: ["/summary", "/items", "/action"], auth: "HMAC-SHA256" });
+  }
+  const subPath = p.slice("/api/hub/admin".length);
+  const rawBody = req.method === "POST" ? await req.text() : "";
+  if (!(await verifyGranshiBridge(req, env, subPath, rawBody))) return j({ error: "Unauthorized" }, 401);
+
+  if (subPath === "/summary" && req.method === "GET") {
+    return j({
+      metrics: [{ label: "Status", value: "Connected" }],
+      breakdowns: [],
+      sections: [{ key: "overview", label: "Overview" }, { key: "items", label: "Items" }],
+      forms: [],
+      note: "Replace with real D1/R2 counts, sections, breakdowns and forms."
+    });
+  }
+  if (subPath === "/items" && req.method === "GET") {
+    const section = url.searchParams.get("section") || "";
+    const q = url.searchParams.get("q") || "";
+    return j({ section, q, items: [] });
+  }
+  if (subPath === "/action" && req.method === "POST") {
+    const body = rawBody ? JSON.parse(rawBody) : {};
+    return j({ ok: true, message: "Action received: " + (body.action || "") });
+  }
+  return j({ error: "Not found" }, 404);
+}`;
+}
+function buildHubHelperSnippet(a){
+  const id=a.app_id;
+  return `const HUB_ORIGIN = "https://gopalkoirala.com.np";
+const HUB_APP_ID = "${id}";
+
+export async function fetchHubConfig() {
+  const res = await fetch(\`\${HUB_ORIGIN}/api/public/app-config/\${HUB_APP_ID}\`);
+  return res.ok ? res.json() : null;
+}
+
+export async function sendHubEvent(env, { event_type = "feedback", severity = "info", title, body = "", sender_name = "", sender_email = "" }) {
+  if (!env.GRANSHI_HUB_KEY) return;
+  await fetch(\`\${HUB_ORIGIN}/api/hub/events\`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-app-id": HUB_APP_ID, "x-hub-key": env.GRANSHI_HUB_KEY, "x-hub-timestamp": String(Date.now()) },
+    body: JSON.stringify({ event_type, severity, title, body, sender_name, sender_email }),
+  });
+}
+
+export async function sendHubHeartbeat(env, version = "") {
+  if (!env.GRANSHI_HUB_KEY) return;
+  await fetch(\`\${HUB_ORIGIN}/api/hub/heartbeat\`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-app-id": HUB_APP_ID, "x-hub-key": env.GRANSHI_HUB_KEY, "x-hub-timestamp": String(Date.now()) },
+    body: JSON.stringify({ version }),
+  });
+}`;
+}
+function openDeveloperSetupSheet(a){
+  openCodeSheet({
+    title:`Developer Setup · ${a.name}`,
+    subtitle:'Copy once to connect this app to Granshi Central',
+    blocks:[
+      {title:`1. Master Prompt (${a.app_id})`,desc:'Covers Remote Config, Alerts, Full Admin Bridge v2, and removing standalone Admin UI.',code:buildMasterAppPrompt(a)},
+      {title:'2. Worker Connector (handleGranshiBridge)',desc:'Paste into the app Worker and set secret GRANSHI_BRIDGE_SECRET.',code:buildBridgeConnectorSnippet(a)},
+      {title:'3. Hub Events & Heartbeat Helper',desc:'Uses GRANSHI_HUB_KEY (Worker secret only) for app → Granshi.',code:buildHubHelperSnippet(a)}
+    ]
+  });
+}
+
 function hubSecretBannerHtml(){
   if(!_hubSecretOnce)return '';
   return `<div class="hub-secret-box">
@@ -2068,7 +2415,7 @@ function hubSecretBannerHtml(){
       <b>Connection key for <code>${esc(_hubSecretOnce.app_id)}</code> (shown once)</b>
       <button type="button" class="btn btn-ghost" id="hubSecretDismiss" style="padding:5px 10px;font-size:12px">Dismiss</button>
     </div>
-    <p class="muted" style="margin:6px 0">Save this as Cloudflare secret <code>GRANSHI_HUB_KEY</code> inside that app's repository. Only a SHA-256 hash is kept in Granshi D1.</p>
+    <p class="muted" style="margin:6px 0">Save as Cloudflare secret <code>GRANSHI_HUB_KEY</code> inside that app's Worker. Only a SHA-256 hash is kept here.</p>
     <div class="row" style="gap:8px;align-items:center">
       <input id="hubSecretVal" readonly value="${esc(_hubSecretOnce.secret)}" style="flex:1;margin:0;font-family:ui-monospace,monospace;font-size:12.5px;background:#fff">
       <button type="button" class="btn gold" id="hubSecretCopy">Copy Key</button>
@@ -2077,8 +2424,85 @@ function hubSecretBannerHtml(){
 }
 function bindHubSecretBanner(v,onDone){
   const c=$('#hubSecretCopy',v),d=$('#hubSecretDismiss',v);
-  if(c)c.onclick=()=>navigator.clipboard?.writeText($('#hubSecretVal',v).value).then(()=>{c.textContent='Copied ✓';showToast('Key copied','ok')}).catch(()=>showToast('Select and copy manually',''));
+  if(c)c.onclick=()=>copyHubText($('#hubSecretVal',v).value,'Key copied');
   if(d)d.onclick=()=>{_hubSecretOnce=null;onDone();};
+}
+
+function openAddAppSheet(availPages,onAdded){
+  openFormSheet({
+    title:'Add Granshi App or APK',
+    subtitle:'Automatically added to /apps (when public) with permanent /download/<id>',
+    submitLabel:'Add App',
+    fields:[
+      {name:'name',label:'App Name *',type:'text',required:true,placeholder:'e.g. G Chautari'},
+      {name:'app_id',label:'App ID *',type:'text',required:true,placeholder:'e.g. g-chautari'},
+      {name:'app_type',label:'Type',type:'select',default:'hybrid',options:[{value:'web',label:'Web App'},{value:'apk',label:'Android APK'},{value:'hybrid',label:'Web + APK'}]},
+      {name:'page_slug',label:'Linked Granshi Page (optional)',type:'select',default:'',options:[{value:'',label:'— None —'},...availPages.map(p=>({value:p.slug,label:'/'+p.slug+' — '+(p.title_en||p.title_ne||p.slug)}))]},
+      {name:'base_url',label:'App URL (https://)',type:'url',placeholder:'https://example.workers.dev'},
+      {name:'health_url',label:'Health Check URL (optional)',type:'url',placeholder:'https://example.workers.dev/api/health'},
+      {name:'apk_url',label:'Real Source .apk URL (optional)',type:'url',placeholder:'https://.../latest.apk'},
+      {name:'latest_version',label:'Latest Version (optional)',type:'text',placeholder:'1.0.0'},
+      {name:'description_en',label:'Description (EN)',type:'text',placeholder:'Shown on public /apps'},
+      {name:'description_ne',label:'Description (NE)',type:'text',placeholder:'सार्वजनिक /apps मा देखिने विवरण'},
+      {name:'show_in_public',label:'Show on public /apps page',type:'checkbox',default:true}
+    ],
+    onMount:({getEl})=>{
+      let touched=false;
+      const nm=getEl('name'),idEl=getEl('app_id');
+      if(nm&&idEl){
+        nm.addEventListener('input',()=>{if(!touched)idEl.value=slugifyClient(nm.value);});
+        idEl.addEventListener('input',()=>{touched=true;});
+      }
+    },
+    onSubmit:async(payload)=>{
+      const app_id=slugifyClient(payload.app_id||payload.name);
+      if(!payload.name||!app_id)throw new Error('Name and App ID are required.');
+      const r=await api('/admin/apps',{method:'POST',body:JSON.stringify({...payload,app_id})});
+      if(r.secret_once)_hubSecretOnce={app_id:r.app.app_id,secret:r.secret_once};
+      showToast('App added','ok');
+      onAdded?.(r.app.app_id);
+    }
+  });
+}
+
+async function toggleMaintenanceConfirm(a,refresh){
+  const next=!a.maintenance_mode;
+  openConfirmSheet({
+    title:next?'Turn ON Maintenance?':'Turn OFF Maintenance?',
+    message:next?`Visitors of "${a.name}" will receive the maintenance notice until you turn it back off.`:`"${a.name}" will return to normal operation.`,
+    confirmLabel:next?'Turn ON':'Turn OFF',
+    danger:next,
+    onConfirm:async()=>{
+      await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify({maintenance_mode:next})});
+      showToast(next?'Maintenance ON':'Maintenance OFF','ok');
+      refresh();
+    }
+  });
+}
+function openAppActionMenu(a,refresh,onDeleted){
+  const openUrl=a.is_builtin?'/':safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
+  const dlUrl=a.public_download_url?location.origin+'/download/'+encodeURIComponent(a.app_id):'';
+  openActionSheet({
+    title:a.name,
+    subtitle:hubTypeLabel(a.app_type)+' · '+hubStatusLabel(a).text+(a.latest_version?' · v'+a.latest_version:''),
+    actions:[
+      {label:'Overview',onClick:()=>{_hubFocusAppId=a.app_id;_hubPropTab='overview';refresh();}},
+      openUrl?{label:'Open App ↗',href:openUrl}:null,
+      dlUrl?{label:'Copy Permanent Download Link',onClick:()=>copyHubText(dlUrl,'Download link copied')}:null,
+      !a.is_builtin?{label:'Check Health Now',onClick:async()=>{
+        try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});showToast(r.ok?`Live · ${r.ms}ms`:(r.error||'Health issue'),r.ok?'ok':'err');refresh();}
+        catch(e){showToast(e.message,'err');}
+      }}:null,
+      {label:a.maintenance_mode?'Turn OFF Maintenance':'Turn ON Maintenance',onClick:()=>toggleMaintenanceConfirm(a,refresh)},
+      !a.is_builtin?{label:'Developer Setup (Prompt & Code)',onClick:()=>openDeveloperSetupSheet(a)}:null,
+      !a.is_builtin?{label:'Remove App',danger:true,onClick:()=>openConfirmSheet({
+        title:'Remove App?',
+        message:`Remove "${a.name}" from Granshi Central? Its own repo, D1, and R2 remain untouched.`,
+        confirmLabel:'Remove',danger:true,
+        onConfirm:async()=>{await api('/admin/apps/'+encodeURIComponent(a.app_id),{method:'DELETE'});showToast('Removed','ok');onDeleted?.();}
+      })}:null
+    ]
+  });
 }
 
 async function renderAppsWorkspace(v){
@@ -2099,70 +2523,42 @@ async function renderAppsWorkspace(v){
     _hubFocusAppId='';
   }
 
-  const addFormHtml=_hubShowAddForm?`<div class="box" style="margin:0 0 14px;border-color:#d8b46a">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <h3 style="margin:0">Add a Granshi App or APK</h3>
-      <button type="button" class="btn btn-ghost" id="hubCloseAdd">Cancel</button>
-    </div>
-    <p class="muted" style="margin:4px 0 10px">Add it once here — it automatically appears on the public <code>/apps</code> page (when enabled) and gets a permanent <code>/download/&lt;app-id&gt;</code> APK link.</p>
-    <div class="grid2">
-      <div><label>App Name *</label><input id="ha_name" placeholder="e.g. G Chautari"></div>
-      <div><label>App ID *</label><input id="ha_id" placeholder="e.g. g-chautari"></div>
-      <div><label>Type</label><select id="ha_type"><option value="web">Web App</option><option value="apk">Android APK</option><option value="hybrid">Web + APK</option></select></div>
-      <div><label>Granshi Page (optional)</label><select id="ha_slug"><option value="">— None —</option>${availPages.map(p=>`<option value="${esc(p.slug)}">/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('')}</select></div>
-      <div><label>App URL (https://)</label><input id="ha_base" placeholder="https://example.workers.dev"></div>
-      <div><label>Health Check URL (https://)</label><input id="ha_health" placeholder="https://example.workers.dev/api/health"></div>
-      <div><label>Latest APK / Download URL (optional)</label><input id="ha_apk" placeholder="https://.../app-latest.apk"></div>
-      <div><label>Latest Version (optional)</label><input id="ha_lver" placeholder="e.g. 1.0.0"></div>
-      <div><label>Description (EN)</label><input id="ha_den" placeholder="Shown on public /apps page"></div>
-      <div><label>Description (NE)</label><input id="ha_dne" placeholder="सार्वजनिक /apps पेजमा देखिने विवरण"></div>
-    </div>
-    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 10px"><input type="checkbox" id="ha_pub" checked style="width:auto;margin:0"> Show on public <code>/apps</code> page</label>
-    <div class="row"><button type="button" class="btn gold" id="hubCreateAppBtn">Add App &amp; Generate Key</button><span id="hubCreateStatus" class="muted"></span></div>
-  </div>`:'';
-
-  const rowsHtml=apps.map(a=>{
+  const rowsHtml=apps.map((a,idx)=>{
     const st=hubStatusLabel(a);
-    const openUrl=a.is_builtin?'':safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
-    const metaParts=[hubTypeLabel(a.app_type),`<span class="${st.cls}">${esc(st.text)}</span>`];
-    if(a.is_builtin)metaParts.push(`${pages.length} pages`, `${depts.length} departments`);
+    const metaParts=[`<span class="${st.cls}">${esc(st.text)}</span>`,hubTypeLabel(a.app_type)];
+    if(a.is_builtin)metaParts.push(`${pages.length} pages`);
     else{
       if(a.latest_version)metaParts.push('v'+esc(a.latest_version));
-      if(a.public_download_url)metaParts.push('/download/'+esc(a.app_id));
-      if(!a.show_in_public)metaParts.push('Hidden on /apps');
+      if(!a.show_in_public)metaParts.push('Hidden');
       metaParts.push(esc(hubRelTime(a.last_seen_at)));
     }
-    if(Number(a.unread_events||0)>0)metaParts.push(`<span class="st-alert">${Number(a.unread_events)} unread alert${Number(a.unread_events)===1?'':'s'}</span>`);
-    return `<div class="prop-row ${a.is_builtin?'is-flagship':''}">
-      <div class="prop-main">
-        <div class="prop-name"><b>${esc(a.name)}</b>${a.is_builtin?'<span class="prop-kicker">Primary</span>':''}</div>
-        <div class="prop-meta">${metaParts.join('<span aria-hidden="true">·</span>')}</div>
+    if(Number(a.unread_events||0)>0)metaParts.push(`<span class="st-alert">${Number(a.unread_events)} alert${Number(a.unread_events)===1?'':'s'}</span>`);
+    return `<div class="arow ${a.is_builtin?'is-flagship':''}" data-app-idx="${idx}" role="button" tabindex="0">
+      <div class="arow-main">
+        <div class="arow-title"><span class="sdot ${st.dot}"></span><span>${esc(a.name)}</span>${a.is_builtin?'<span class="prop-kicker">Primary</span>':''}</div>
+        <div class="arow-sub">${metaParts.join('<span aria-hidden="true">·</span>')}</div>
       </div>
-      <div class="prop-actions">
-        ${openUrl?`<a class="link-quiet" href="${esc(openUrl)}" target="_blank" rel="noopener">Open ↗</a>`:''}
-        <button type="button" class="btn ${a.is_builtin?'gold':'btn-ghost'}" data-manage="${esc(a.app_id)}">Manage</button>
-      </div>
+      <button type="button" class="icon-dots" data-app-menu="${idx}" aria-label="Options for ${esc(a.name)}">⋮</button>
     </div>`;
   }).join('');
 
   v.innerHTML=`
     <div class="ov-stats ov-stats-4">
-      <div class="ov-stat" style="cursor:default"><small>Granshi Apps</small><strong>${apps.length}</strong></div>
-      <button type="button" class="ov-stat" data-go-website="content"><small>Live Pages</small><strong>${pages.length}</strong></button>
-      <button type="button" class="ov-stat" data-inbox="unread"><small>Unread Inbox</small><strong>${unreadMsgs}</strong></button>
-      <button type="button" class="ov-stat" data-inbox="alert"><small>App Alerts</small><strong>${unreadHub}</strong></button>
+      <div class="ov-stat" style="cursor:default"><small>Apps</small><strong>${apps.length}</strong></div>
+      <button type="button" class="ov-stat" data-go-website="content"><small>Pages</small><strong>${pages.length}</strong></button>
+      <button type="button" class="ov-stat" data-inbox="unread"><small>Inbox</small><strong>${unreadMsgs}</strong></button>
+      <button type="button" class="ov-stat" data-inbox="alert"><small>Alerts</small><strong>${unreadHub}</strong></button>
     </div>
     ${hubSecretBannerHtml()}
-    ${addFormHtml}
     <div class="prop-list">
       <div class="prop-head">
         <div>
-          <h2>Granshi Properties</h2>
-          <p>Single source of truth for Granshi Website, web apps, and APK downloads.</p>
+          <h2>Apps</h2>
+          <p class="hint-micro" style="margin:2px 0 0">Tap to open Overview · Hold or ⋮ for options</p>
         </div>
-        <div class="row" style="gap:10px;align-items:center">
-          <a class="link-quiet" href="/apps" target="_blank" rel="noopener">Public /apps ↗</a>
-          ${_hubShowAddForm?'':'<button type="button" class="btn gold" id="hubShowAddBtn">＋ Add App</button>'}
+        <div class="row" style="gap:8px;align-items:center">
+          <a class="link-quiet" href="/apps" target="_blank" rel="noopener">/apps ↗</a>
+          <button type="button" class="btn gold" id="hubShowAddBtn" style="padding:7px 12px;font-size:12.5px">＋ Add</button>
         </div>
       </div>
       ${rowsHtml}
@@ -2173,74 +2569,61 @@ async function renderAppsWorkspace(v){
   if(gw)gw.onclick=()=>{_hubFocusAppId='granshi';_hubPropTab='content';renderAppsWorkspace(v);};
   $$('[data-inbox]',v).forEach(b=>b.onclick=()=>{
     _inboxTab='all';
-    if(b.dataset.inbox==='unread')_inboxFilter={app_id:'',source:'',status:'unread'};
-    else _inboxFilter={app_id:'',source:'alert',status:''};
+    _inboxFilter=b.dataset.inbox==='unread'?{app_id:'',source:'',status:'unread'}:{app_id:'',source:'alert',status:''};
     tab('inbox');
   });
-  $$('[data-manage]',v).forEach(b=>b.onclick=()=>{
-    _hubFocusAppId=b.dataset.manage;
-    _hubPropTab=_hubFocusAppId==='granshi'?'content':'controls';
-    renderAppsWorkspace(v);
-  });
   const addBtn=$('#hubShowAddBtn',v);
-  if(addBtn)addBtn.onclick=()=>{_hubShowAddForm=true;renderAppsWorkspace(v);};
-  if(_hubShowAddForm){
-    let idTouched=false;
-    $('#ha_name',v).addEventListener('input',()=>{if(!idTouched)$('#ha_id',v).value=slugifyClient($('#ha_name',v).value);});
-    $('#ha_id',v).addEventListener('input',()=>{idTouched=true;});
-    $('#hubCloseAdd',v).onclick=()=>{_hubShowAddForm=false;renderAppsWorkspace(v);};
-    $('#hubCreateAppBtn',v).onclick=async()=>{
-      const st=$('#hubCreateStatus',v),btn=$('#hubCreateAppBtn',v);
-      const name=$('#ha_name',v).value.trim(),app_id=slugifyClient($('#ha_id',v).value.trim()||name);
-      if(!name||!app_id){st.textContent='Name and App ID are required.';return;}
-      btn.disabled=true;st.textContent='Adding…';
-      try{
-        const r=await api('/admin/apps',{method:'POST',body:JSON.stringify({
-          app_id,name,app_type:$('#ha_type',v).value,page_slug:$('#ha_slug',v).value,
-          base_url:$('#ha_base',v).value.trim(),health_url:$('#ha_health',v).value.trim(),
-          apk_url:$('#ha_apk',v).value.trim(),latest_version:$('#ha_lver',v).value.trim(),
-          description_en:$('#ha_den',v).value.trim(),description_ne:$('#ha_dne',v).value.trim(),
-          show_in_public:$('#ha_pub',v).checked
-        })});
-        if(r.secret_once)_hubSecretOnce={app_id:r.app.app_id,secret:r.secret_once};
-        _hubShowAddForm=false;
-        _hubFocusAppId=r.app.app_id;
-        _hubPropTab='controls';
-        showToast('App added','ok');
-        renderAppsWorkspace(v);
-      }catch(e){st.textContent=e.message;btn.disabled=false;}
+  if(addBtn)addBtn.onclick=()=>openAddAppSheet(availPages,newId=>{_hubFocusAppId=newId;_hubPropTab='overview';renderAppsWorkspace(v);});
+
+  $$('[data-app-idx]',v).forEach(row=>{
+    const a=apps[Number(row.dataset.appIdx)];
+    if(!a)return;
+    const openMenu=()=>openAppActionMenu(a,()=>renderAppsWorkspace(v),()=>{_hubFocusAppId='';renderAppsWorkspace(v);});
+    attachLongPress(row,openMenu);
+    row.onclick=e=>{
+      if(e.target.closest('button,a')||row.dataset.lpHeld)return;
+      _hubFocusAppId=a.app_id;
+      _hubPropTab='overview';
+      renderAppsWorkspace(v);
     };
-  }
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();_hubFocusAppId=a.app_id;_hubPropTab='overview';renderAppsWorkspace(v);}};
+  });
+  $$('[data-app-menu]',v).forEach(btn=>{
+    btn.onclick=e=>{
+      e.stopPropagation();
+      const a=apps[Number(btn.dataset.appMenu)];
+      if(a)openAppActionMenu(a,()=>renderAppsWorkspace(v),()=>{_hubFocusAppId='';renderAppsWorkspace(v);});
+    };
+  });
 }
 
 async function renderSingleAppWorkspace(v,a,availPages,pages,depts,bridgeSecretReady,refresh){
   const st=hubStatusLabel(a);
-  const openUrl=a.is_builtin?'':safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
-  const validTabs=a.is_builtin?['content','site','controls','health']:['controls','alerts','appadmin','setup'];
-  if(!validTabs.includes(_hubPropTab))_hubPropTab=a.is_builtin?'content':'controls';
+  const validTabs=a.is_builtin?['overview','content','site','health']:['overview','tools','info'];
+  if(!validTabs.includes(_hubPropTab))_hubPropTab='overview';
 
   const segHtml=a.is_builtin
     ?`<div class="seg-bar">
+        <button type="button" class="${_hubPropTab==='overview'?'on':''}" data-pt="overview">Overview</button>
         <button type="button" class="${_hubPropTab==='content'?'on':''}" data-pt="content">Content</button>
         <button type="button" class="${_hubPropTab==='site'?'on':''}" data-pt="site">Site &amp; Menu</button>
-        <button type="button" class="${_hubPropTab==='controls'?'on':''}" data-pt="controls">Notice &amp; Config</button>
-        <button type="button" class="${_hubPropTab==='health'?'on':''}" data-pt="health">Health &amp; Storage</button>
+        <button type="button" class="${_hubPropTab==='health'?'on':''}" data-pt="health">Health</button>
       </div>`
     :`<div class="seg-bar">
-        <button type="button" class="${_hubPropTab==='controls'?'on':''}" data-pt="controls">Controls</button>
-        <button type="button" class="${_hubPropTab==='alerts'?'on':''}" data-pt="alerts">Alerts${a.unread_events>0?`<span class="seg-cnt">${a.unread_events}</span>`:''}</button>
-        <button type="button" class="${_hubPropTab==='appadmin'?'on':''}" data-pt="appadmin">App Admin</button>
-        <button type="button" class="${_hubPropTab==='setup'?'on':''}" data-pt="setup">Setup &amp; Key</button>
+        <button type="button" class="${_hubPropTab==='overview'?'on':''}" data-pt="overview">Overview</button>
+        <button type="button" class="${_hubPropTab==='tools'?'on':''}" data-pt="tools">Tools</button>
+        <button type="button" class="${_hubPropTab==='info'?'on':''}" data-pt="info">Info</button>
       </div>`;
 
   v.innerHTML=`
     <div class="prop-crumb">
       <div class="prop-crumb-l">
-        <button type="button" class="prop-crumb-back" id="propBack">← All Apps</button>
+        <button type="button" class="prop-crumb-back" id="propBack">← Apps</button>
+        <span class="sdot ${st.dot}"></span>
         <h2>${esc(a.name)}</h2>
-        <span class="muted" style="font-size:12.5px">· <span class="${st.cls}">${esc(st.text)}</span>${a.latest_version?' · v'+esc(a.latest_version):''}</span>
+        ${a.latest_version?`<span class="muted" style="font-size:12px">v${esc(a.latest_version)}</span>`:''}
       </div>
-      ${openUrl?`<a class="link-quiet" href="${esc(openUrl)}" target="_blank" rel="noopener">Open App ↗</a>`:''}
+      <button type="button" class="icon-dots" id="propTopMenu" aria-label="App options">⋮</button>
     </div>
     ${hubSecretBannerHtml()}
     ${segHtml}
@@ -2248,27 +2631,220 @@ async function renderSingleAppWorkspace(v,a,availPages,pages,depts,bridgeSecretR
 
   bindHubSecretBanner(v,refresh);
   $('#propBack',v).onclick=()=>{_hubFocusAppId='';setRoute({deptId:null,deptSub:null,editorSlug:null,editorNew:false});refresh();};
+  $('#propTopMenu',v).onclick=()=>openAppActionMenu(a,refresh,()=>{_hubFocusAppId='';refresh();});
   $$('[data-pt]',v).forEach(b=>b.onclick=()=>{_hubPropTab=b.dataset.pt;refresh();});
 
   const body=$('#propBody',v);
-  if(a.is_builtin&&_hubPropTab==='content'){
+  if(_hubPropTab==='overview'){
+    await drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refresh);
+  }else if(a.is_builtin&&_hubPropTab==='content'){
     await renderDepartments(body);
     const rt=getRoute();if(rt.deptId)await openDeptHub(Number(rt.deptId),rt.deptSub||'pages',rt.editorSlug||null,!!rt.editorNew);
   }else if(a.is_builtin&&_hubPropTab==='site'){
     body.innerHTML='<div id="wsSiteSlot"></div><div id="wsMenuSlot" style="margin-top:12px"></div><div id="wsLinksSlot" style="margin-top:12px"></div>';
     await renderSettings($('#wsSiteSlot',body));
     await Promise.all([renderMenus($('#wsMenuSlot',body)),renderUsefulLinks($('#wsLinksSlot',body))]);
-  }else if(_hubPropTab==='controls'){
-    drawPropControls(body,a,refresh);
-  }else if(_hubPropTab==='health'&&a.is_builtin){
+  }else if(a.is_builtin&&_hubPropTab==='health'){
     drawGranshiHealthPanel(body,pages,depts);
-  }else if(_hubPropTab==='alerts'){
-    await drawAlertsList(body,{fixedAppId:a.app_id,apps:[a],onChange:refresh});
-  }else if(_hubPropTab==='appadmin'&&!a.is_builtin){
-    await drawPropAppAdminPanel(body,a,bridgeSecretReady,refresh);
-  }else if(_hubPropTab==='setup'){
-    drawPropSetupPanel(body,a,availPages,refresh);
+  }else if(!a.is_builtin&&_hubPropTab==='tools'){
+    await drawPropToolsPanel(body,a,bridgeSecretReady,refresh);
+  }else if(!a.is_builtin&&_hubPropTab==='info'){
+    drawPropInfoPanel(body,a,availPages,refresh);
   }
+}
+
+async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refresh){
+  const st=hubStatusLabel(a);
+  if(a.is_builtin){
+    body.innerHTML=`
+      <div class="ov-stats ov-stats-4">
+        <div class="ov-stat" style="cursor:default"><small>Status</small><strong class="${st.cls}">${esc(st.text)}</strong></div>
+        <button type="button" class="ov-stat" data-go-pt="content"><small>Pages</small><strong>${pages.length}</strong></button>
+        <button type="button" class="ov-stat" data-go-pt="content"><small>Sections</small><strong>${depts.length}</strong></button>
+        <button type="button" class="ov-stat" data-go-notices="1"><small>Notice</small><strong>${(a.notice_en||a.notice_ne)?'Active':'None'}</strong></button>
+      </div>
+      <div class="quick-strip">
+        <a class="qbtn gold" href="/" target="_blank" rel="noopener">Open Website ↗</a>
+        <button type="button" class="qbtn" data-go-pt="content">Content</button>
+        <button type="button" class="qbtn" data-go-pt="site">Site &amp; Menu</button>
+        <button type="button" class="qbtn" data-go-pt="health">Health</button>
+        <button type="button" class="qbtn" data-go-notices="1">Notices &amp; Maintenance</button>
+        <a class="qbtn" href="/apps" target="_blank" rel="noopener">/apps ↗</a>
+      </div>
+      <div class="kv-group" style="margin-top:10px">
+        <div class="kv-head"><h4>Site Summary</h4><button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-go-notices="1">Manage</button></div>
+        <div class="kv-row"><span class="kv-lbl">Maintenance</span><span class="kv-val">${a.maintenance_mode?'<b class="st-maintenance">ON</b>':'OFF'}</span></div>
+        <div class="kv-row"><span class="kv-lbl">Active Notice</span><span class="kv-val">${esc(a.notice_ne||a.notice_en||'None')}</span></div>
+        <div class="kv-row"><span class="kv-lbl">SEO</span><span class="kv-val"><a href="/sitemap.xml" target="_blank" rel="noopener">Sitemap</a> · <a href="/robots.txt" target="_blank" rel="noopener">Robots</a></span></div>
+      </div>`;
+    $$('[data-go-pt]',body).forEach(b=>b.onclick=()=>{_hubPropTab=b.dataset.goPt;refresh();});
+    $$('[data-go-notices]',body).forEach(b=>b.onclick=()=>tab('notices'));
+    return;
+  }
+
+  const openUrl=safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
+  const dlUrl=a.public_download_url?location.origin+'/download/'+encodeURIComponent(a.app_id):'';
+  const safeBridge=safeHubUrl(a.admin_api_url||'');
+  const bridgeReady=Boolean(safeBridge&&bridgeSecretReady);
+  const unread=Number(a.unread_events||0);
+
+  body.innerHTML=`
+    <div class="ov-stats ov-stats-4">
+      <div class="ov-stat" style="cursor:default"><small>Status</small><strong class="${st.cls}">${esc(st.text)}</strong></div>
+      <div class="ov-stat" style="cursor:default"><small>Downloads</small><strong>${Number(a.download_count||0)}</strong></div>
+      <button type="button" class="ov-stat" id="ovGoAlerts"><small>Alerts</small><strong>${unread}</strong></button>
+      <div class="ov-stat" style="cursor:default"><small>Version</small><strong>${a.latest_version?'v'+esc(a.latest_version):'—'}</strong></div>
+    </div>
+    <div class="quick-strip">
+      ${openUrl?`<a class="qbtn gold" href="${esc(openUrl)}" target="_blank" rel="noopener">Open ↗</a>`:''}
+      <button type="button" class="qbtn" id="ovPing">Health Check</button>
+      <button type="button" class="qbtn" id="ovMaint">${a.maintenance_mode?'Maint: ON':'Maint: OFF'}</button>
+      <button type="button" class="qbtn" id="ovGoTools">Tools</button>
+      <button type="button" class="qbtn" id="ovGoNotices">Notices</button>
+      <button type="button" class="qbtn" id="ovDevSetup">Developer Setup</button>
+    </div>
+    <div id="ovLiveBridge" style="margin-top:10px"></div>
+    <div class="kv-group" style="margin-top:10px">
+      <div class="kv-head"><h4>At a Glance</h4><button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" id="ovGoInfo">Info &amp; Edit</button></div>
+      <div class="kv-row" id="ovDlRow" style="cursor:${dlUrl?'pointer':'default'}"><span class="kv-lbl">Download Link</span><span class="kv-val">${dlUrl?`<code>/download/${esc(a.app_id)}</code> <span class="muted">(tap to copy)</span>`:'<span class="muted">Not set</span>'}</span></div>
+      <div class="kv-row"><span class="kv-lbl">Active Notice</span><span class="kv-val">${esc(a.notice_ne||a.notice_en||'None')}</span></div>
+      <div class="kv-row"><span class="kv-lbl">Public /apps</span><span class="kv-val">${a.show_in_public===false?'Hidden':'Visible'}</span></div>
+      <div class="kv-row"><span class="kv-lbl">Last Check</span><span class="kv-val">${esc(hubRelTime(a.last_seen_at))}${a.last_health_ms!=null?' · '+Number(a.last_health_ms)+'ms':''}</span></div>
+    </div>`;
+
+  $('#ovGoAlerts',body).onclick=()=>{_inboxTab='all';_inboxFilter={app_id:a.app_id,source:'alert',status:''};tab('inbox');};
+  $('#ovGoTools',body).onclick=()=>{_hubPropTab='tools';refresh();};
+  $('#ovGoNotices',body).onclick=()=>tab('notices');
+  $('#ovGoInfo',body).onclick=()=>{_hubPropTab='info';refresh();};
+  $('#ovDevSetup',body).onclick=()=>openDeveloperSetupSheet(a);
+  $('#ovMaint',body).onclick=()=>toggleMaintenanceConfirm(a,refresh);
+  $('#ovPing',body).onclick=async()=>{
+    const btn=$('#ovPing',body);btn.disabled=true;
+    try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});showToast(r.ok?`Live · ${r.ms}ms`:(r.error||'Health issue'),r.ok?'ok':'err');refresh();}
+    catch(e){showToast(e.message,'err');btn.disabled=false;}
+  };
+  const dlRow=$('#ovDlRow',body);
+  if(dlRow&&dlUrl){
+    dlRow.onclick=()=>{if(!dlRow.dataset.lpHeld)copyHubText(dlUrl,'Download link copied');};
+    attachLongPress(dlRow,()=>openActionSheet({title:'Permanent Download Link',subtitle:dlUrl,actions:[{label:'Copy Link',onClick:()=>copyHubText(dlUrl,'Download link copied')},{label:'Open Link ↗',href:dlUrl}]}));
+  }
+
+  const slot=$('#ovLiveBridge',body);
+  if(!bridgeReady){
+    slot.innerHTML=`<div class="kv-group" style="margin-bottom:0">
+      <div class="kv-row"><span class="kv-lbl">Admin Bridge</span><span class="kv-val"><span class="muted">${!safeBridge?'Bridge URL not set':'Server secret not set'}</span></span></div>
+    </div>`;
+    return;
+  }
+  slot.innerHTML='<p class="hint-micro" style="margin:4px 0">Loading live app metrics…</p>';
+  try{
+    const sr=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/summary');
+    const sum=sr?.summary||{};
+    const metricArr=Array.isArray(sum.metrics)?sum.metrics:[];
+    const metricsHtml=metricArr.length
+      ?`<div class="ov-stats ov-stats-4" style="margin:0 0 10px">${metricArr.slice(0,8).map(m=>`<div class="ov-stat" style="cursor:default"><small>${esc(String(m.label||''))}</small><strong>${esc(String(m.value??'—'))}</strong></div>`).join('')}</div>`:'';
+    const bds=Array.isArray(sum.breakdowns)?sum.breakdowns:[];
+    const bdHtml=bds.map(bd=>{
+      const rows=Array.isArray(bd.rows)?bd.rows:[];
+      if(!rows.length)return '';
+      const maxVal=Math.max(1,...rows.map(r=>Number(r.value||0)));
+      return `<div class="br-card" style="margin-bottom:8px"><h4>${esc(String(bd.title||'Breakdown'))}</h4>${rows.slice(0,10).map(r=>{
+        const num=Number(r.value||0);
+        const pct=Math.max(2,Math.min(100,Math.round((num/maxVal)*100)));
+        return `<div class="br-bar-row"><span class="br-lbl">${esc(String(r.label||''))}</span><div class="br-bar-track"><div class="br-bar-fill" style="width:${pct}%"></div></div><span class="br-bar-val">${esc(String(r.display??num))}</span></div>`;
+      }).join('')}</div>`;
+    }).join('');
+    const noteHtml=sum.note?`<p class="hint-micro" style="margin:0 0 8px">${esc(String(sum.note))}</p>`:'';
+    slot.innerHTML=`${noteHtml}${metricsHtml}${bdHtml}`;
+  }catch(e){
+    slot.innerHTML=`<div class="kv-group" style="margin-bottom:0"><div class="kv-row"><span class="kv-lbl">Admin Bridge</span><span class="kv-val" style="color:#b91c1c">${esc(e.message)}</span></div></div>`;
+  }
+}
+
+async function renderCentralNotices(v){
+  const data=await api('/admin/apps');
+  const apps=Array.isArray(data.apps)?data.apps:[];
+  const openEditNotice=a=>openFormSheet({
+    title:`Notice & Maintenance · ${a.name}`,
+    subtitle:'Published to /api/public/app-config/'+a.app_id,
+    submitLabel:'Save',
+    fields:[
+      {name:'maintenance_mode',label:'Maintenance Mode (pause service)',type:'checkbox',default:Boolean(a.maintenance_mode)},
+      {name:'maintenance_msg_ne',label:'Maintenance Message (NE)',type:'text',default:a.maintenance_msg_ne||'',placeholder:'केही समयमा पुनः खुल्नेछ।'},
+      {name:'maintenance_msg_en',label:'Maintenance Message (EN)',type:'text',default:a.maintenance_msg_en||'',placeholder:'Back shortly for updates.'},
+      {name:'notice_level',label:'Notice Level',type:'select',default:a.notice_level||'info',options:[{value:'info',label:'Info'},{value:'warn',label:'Warning'},{value:'critical',label:'Critical'}]},
+      {name:'notice_ne',label:'Notice (NE)',type:'textarea',rows:2,default:a.notice_ne||'',placeholder:'एपभित्र देखिने सूचना'},
+      {name:'notice_en',label:'Notice (EN)',type:'textarea',rows:2,default:a.notice_en||'',placeholder:'Optional notice banner'}
+    ],
+    onSubmit:async(payload)=>{
+      await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify(payload)});
+      showToast('Saved','ok');
+      renderCentralNotices(v);
+    }
+  });
+  const openRowMenu=a=>openActionSheet({
+    title:a.name,
+    subtitle:a.maintenance_mode?'Maintenance ON':'Normal',
+    actions:[
+      {label:'Edit Notice & Maintenance',onClick:()=>openEditNotice(a)},
+      {label:a.maintenance_mode?'Turn OFF Maintenance':'Turn ON Maintenance',onClick:()=>toggleMaintenanceConfirm(a,()=>renderCentralNotices(v))},
+      {label:'Open App Overview',onClick:()=>{_hubFocusAppId=a.app_id;_hubPropTab='overview';tab('apps');}},
+      {label:'Copy Remote Config URL',onClick:()=>copyHubText(location.origin+'/api/public/app-config/'+encodeURIComponent(a.app_id),'Config URL copied')}
+    ]
+  });
+
+  const maintCount=apps.filter(a=>a.maintenance_mode).length;
+  const activeNoticeCount=apps.filter(a=>a.notice_en||a.notice_ne).length;
+  const cards=apps.map((a,i)=>{
+    const preview=a.notice_ne||a.notice_en||'No active notice';
+    const lvl=a.notice_level||'info';
+    const lvlBadge=(a.notice_en||a.notice_ne)?`<span class="${lvl==='critical'?'sev-critical':lvl==='warn'?'sev-warn':'muted'}" style="font-size:11.5px;text-transform:uppercase">${esc(lvl)}</span>`:'';
+    return `<div class="arow ${a.maintenance_mode?'is-flagship':''}" data-nc-row="${i}">
+      <div class="arow-main">
+        <div class="arow-title"><span class="sdot ${a.maintenance_mode?'maintenance':'live'}"></span><span>${esc(a.name)}</span>${lvlBadge}</div>
+        <div class="arow-sub">${a.maintenance_mode?'<b class="st-maintenance">Maintenance ON</b> · ':''}<span>${esc(preview)}</span></div>
+      </div>
+      <div class="row" style="gap:4px;align-items:center;flex-wrap:nowrap">
+        <label class="sw" title="Maintenance Mode"><input type="checkbox" data-nc-sw="${i}" ${a.maintenance_mode?'checked':''}><i></i></label>
+        <button type="button" class="icon-dots" data-nc-menu="${i}" aria-label="Options">⋮</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  v.innerHTML=`
+    <div class="ov-stats ov-stats-4">
+      <div class="ov-stat" style="cursor:default"><small>All Apps</small><strong>${apps.length}</strong></div>
+      <div class="ov-stat" style="cursor:default"><small>Maintenance</small><strong class="${maintCount?'st-maintenance':''}">${maintCount}</strong></div>
+      <div class="ov-stat" style="cursor:default"><small>Active Notices</small><strong>${activeNoticeCount}</strong></div>
+      <button type="button" class="ov-stat" id="ncGoInbox"><small>Inbox</small><strong>Errors / FB</strong></button>
+    </div>
+    <div class="prop-list">
+      <div class="prop-head">
+        <div>
+          <h2>Notices &amp; Maintenance</h2>
+          <p class="hint-micro" style="margin:2px 0 0">One place for all apps · Toggle switch for Maintenance · Tap row to edit notice</p>
+        </div>
+      </div>
+      ${cards||'<p class="muted" style="padding:14px">No apps found.</p>'}
+    </div>`;
+
+  $('#ncGoInbox',v).onclick=()=>{_inboxTab='all';_inboxFilter={app_id:'',source:'error',status:''};tab('inbox');};
+  $$('[data-nc-sw]',v).forEach(inp=>{
+    inp.onclick=e=>{
+      e.preventDefault();
+      const a=apps[Number(inp.dataset.ncSw)];
+      if(a)toggleMaintenanceConfirm(a,()=>renderCentralNotices(v));
+    };
+  });
+  $$('[data-nc-menu]',v).forEach(btn=>{
+    btn.onclick=e=>{e.stopPropagation();const a=apps[Number(btn.dataset.ncMenu)];if(a)openRowMenu(a);};
+  });
+  $$('[data-nc-row]',v).forEach(row=>{
+    const a=apps[Number(row.dataset.ncRow)];
+    if(!a)return;
+    attachLongPress(row,()=>openRowMenu(a));
+    row.onclick=e=>{if(e.target.closest('button,label.sw,input')||row.dataset.lpHeld)return;openEditNotice(a);};
+  });
 }
 
 function buildMasterAppPrompt(a){
@@ -2334,511 +2910,213 @@ Verify every request under /api/hub/admin/* using HMAC-SHA256:
 PART 3 — Clean Removal of Standalone Admin UI (after verifying in Granshi Central):
 - Keep public pages, D1, R2, and the /api/hub/admin/* Worker endpoints intact.
 - Remove the old standalone Admin screen, navigation button/entry, admin login UI, and unused admin assets from the app/APK so it is lighter and managed ONLY from Granshi Central.
-- Save https://YOUR-WORKER-DOMAIN/api/hub/admin under Granshi Central -> ${a.name} -> Setup & Key -> Admin Bridge URL.`;
+- Save https://YOUR-WORKER-DOMAIN/api/hub/admin under Granshi Central -> ${a.name} -> Info -> Connection & Details -> Edit -> Admin Bridge URL.
+- Shared sections ("overview", "notices", "errors", "feedback", "alerts", "maintenance") are automatically unified in Granshi Central (Notices & Inbox tabs); only app-unique modules appear inside Tools.`;
 }
 
-async function drawPropAppAdminPanel(body,a,bridgeSecretReady,refresh){
+async function drawPropToolsPanel(body,a,bridgeSecretReady,refresh){
   const safeBridge=safeHubUrl(a.admin_api_url||'');
   const isReady=Boolean(safeBridge&&bridgeSecretReady);
-  const bridgePrompt=buildMasterAppPrompt(a);
 
-  const bridgeSnippet=`// Drop-in connector for "${a.app_id}" Cloudflare Worker
-// Add secret: wrangler secret put GRANSHI_BRIDGE_SECRET
-async function sha256Hex(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-async function hmacHex(secret, msg) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-function safeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
-}
-async function verifyGranshiBridge(req, env, subPath, rawBody = "") {
-  if (!env.GRANSHI_BRIDGE_SECRET) return false;
-  const appId = req.headers.get("x-granshi-app-id") || "";
-  const ts = req.headers.get("x-granshi-timestamp") || "";
-  const sig = req.headers.get("x-granshi-signature") || "";
-  if (appId !== "${a.app_id}" || !ts || !sig) return false;
-  if (!Number.isFinite(Number(ts)) || Math.abs(Date.now() - Number(ts)) > 5 * 60 * 1000) return false;
-  const bodyHash = await sha256Hex(rawBody);
-  const expected = await hmacHex(env.GRANSHI_BRIDGE_SECRET, \`\${ts}.\${req.method}.\${subPath}.\${bodyHash}.${a.app_id}\`);
-  return safeEqual(sig.toLowerCase(), expected.toLowerCase());
-}
-
-// Call at top of fetch(req, env):
-// const bridgeRes = await handleGranshiBridge(req, env, new URL(req.url));
-// if (bridgeRes) return bridgeRes;
-export async function handleGranshiBridge(req, env, url) {
-  const p = url.pathname.replace(/\\/+$/, "");
-  if (!p.startsWith("/api/hub/admin")) return null;
-  const j = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-  if (p === "/api/hub/admin" && req.method === "GET") {
-    return j({ ok: true, app_id: "${a.app_id}", endpoints: ["/summary", "/items", "/action"], auth: "HMAC-SHA256" });
-  }
-  const subPath = p.slice("/api/hub/admin".length);
-  const rawBody = req.method === "POST" ? await req.text() : "";
-  if (!(await verifyGranshiBridge(req, env, subPath, rawBody))) return j({ error: "Unauthorized" }, 401);
-
-  if (subPath === "/summary" && req.method === "GET") {
-    return j({
-      metrics: [{ label: "Status", value: "Connected" }],
-      breakdowns: [],
-      sections: [
-        { key: "overview", label: "Overview" },
-        { key: "items", label: "Items" }
-      ],
-      forms: [],
-      note: "Replace with real D1/R2 counts, sections, breakdowns and forms."
-    });
-  }
-  if (subPath === "/items" && req.method === "GET") {
-    const section = url.searchParams.get("section") || "";
-    const q = url.searchParams.get("q") || "";
-    return j({ section, q, items: [] });
-  }
-  if (subPath === "/action" && req.method === "POST") {
-    const body = rawBody ? JSON.parse(rawBody) : {};
-    return j({ ok: true, message: "Action received: " + (body.action || "") });
-  }
-  return j({ error: "Not found" }, 404);
-}`;
-
-  const statusChips=`<div class="bridge-checks">
-    <span class="bridge-chip ${safeBridge?'ok':'warn'}">${safeBridge?'✓ Bridge URL set':'• Bridge URL missing'}</span>
-    <span class="bridge-chip ${bridgeSecretReady?'ok':'warn'}">${bridgeSecretReady?'✓ Server secret ready':'• GRANSHI_BRIDGE_SECRET not set'}</span>
-  </div>`;
-
-  body.innerHTML=`<div class="box" style="margin-top:0">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div style="min-width:0;flex:1">
-        <h3 style="margin:0">${esc(a.name)} — Remote App Admin</h3>
-        <p class="muted" style="margin:3px 0 0">${safeBridge?`Bridge: <code>${esc(safeBridge)}</code>`:'Manage this app’s own D1/R2 records inside Granshi Central via signed Admin Bridge.'}</p>
+  if(!isReady){
+    body.innerHTML=`<div class="box" style="margin-top:0">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <h3 style="margin:0">App Tools</h3>
+          <p class="hint-micro" style="margin:3px 0 0">App-unique admin modules (shared Notices, Errors, Feedback &amp; Alerts live in Central).</p>
+        </div>
       </div>
-      ${safeBridge?'<div class="row" style="gap:6px"><button type="button" class="btn btn-ghost" id="aaTestBtn">Test Bridge</button>'+(isReady?'<button type="button" class="btn btn-ghost" id="aaRefresh">Refresh</button>':'')+'</div>':''}
+      <div class="bridge-checks">
+        <span class="bridge-chip ${safeBridge?'ok':'warn'}">${safeBridge?'✓ Bridge URL set':'• Bridge URL missing'}</span>
+        <span class="bridge-chip ${bridgeSecretReady?'ok':'warn'}">${bridgeSecretReady?'✓ Server secret ready':'• GRANSHI_BRIDGE_SECRET missing'}</span>
+      </div>
+      <div class="row" style="gap:8px;margin-top:6px">
+        <button type="button" class="btn gold" id="tlDevSetup">Developer Setup</button>
+        <button type="button" class="btn btn-ghost" id="tlGoInfo">Open Info</button>
+      </div>
+    </div>`;
+    $('#tlDevSetup',body).onclick=()=>openDeveloperSetupSheet(a);
+    $('#tlGoInfo',body).onclick=()=>{_hubPropTab='info';refresh();};
+    return;
+  }
+
+  body.innerHTML=`<div class="box" style="margin-top:0;padding:12px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div style="min-width:0;flex:1">
+        <h3 style="margin:0;font-size:15px">App-Specific Tools</h3>
+        <p class="hint-micro" style="margin:2px 0 0">Hold or ⋮ on any item for Edit / Delete</p>
+      </div>
+      <div class="row" style="gap:2px;flex-wrap:nowrap">
+        <button type="button" class="btn btn-ghost" id="tlRefresh" style="padding:6px 10px;font-size:12px">Refresh</button>
+        <button type="button" class="icon-dots" id="tlMenu" aria-label="Tools options">⋮</button>
+      </div>
     </div>
-    ${statusChips}
-    <div id="aaTestResult" class="hidden" style="margin:0 0 10px"></div>
-    ${isReady
-      ?`<div id="aaLiveArea"><p class="muted" style="margin:8px 0">Loading live data from ${esc(a.name)}…</p></div>`
-      :`<p class="muted" style="margin:0 0 10px">${!safeBridge
-          ?`<b>${esc(a.name)}</b> shows <b>Live</b> only because its URL responded (HTTP 200). Its own D1/R2 data lives in its separate repo. Paste the drop-in connector below into that app's repo, then save <code>https://YOUR-DOMAIN/api/hub/admin</code> under <b>Setup &amp; Key → Admin Bridge URL</b>.`
-          :`Add the same secret <code>GRANSHI_BRIDGE_SECRET</code> on both Granshi Central Worker (<code>wrangler secret put GRANSHI_BRIDGE_SECRET</code>) and the <b>${esc(a.name)}</b> Worker so requests are HMAC-signed and safe.`}</p>
-        <p class="muted" style="margin:0 0 12px">Note: offline-first phone data (like notes stored only on a user’s device) stays on-device and cannot be read remotely.</p>
-        <div class="row">
-          <button type="button" class="btn gold" id="aaCopyPrompt">Copy Setup Prompt</button>
-          <button type="button" class="btn btn-ghost" id="aaCopySnippetTop">Copy Worker Connector</button>
-          ${!safeBridge?'<button type="button" class="btn btn-ghost" id="aaGoSetup">Go to Setup &amp; Key</button>':''}
-        </div>`}
-    <details style="margin-top:14px">
-      <summary class="muted" style="cursor:pointer;font-weight:700;padding:4px 0">Master Setup Prompt &amp; Worker Connector Code</summary>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><b>Single Master Prompt for ${esc(a.app_id)} (Config + Alerts + Full Admin + Remove Old Admin UI)</b><button type="button" class="btn btn-ghost" id="aaCopyPrompt2" style="padding:4px 10px;font-size:12px">Copy Prompt</button></div>
-      <pre class="hub-code">${esc(bridgePrompt)}</pre>
-      <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px"><b>Complete Worker connector (<code>handleGranshiBridge</code>)</b><button type="button" class="btn btn-ghost" id="aaCopySnippet" style="padding:4px 10px;font-size:12px">Copy Code</button></div>
-      <pre class="hub-code">${esc(bridgeSnippet)}</pre>
-    </details>
+    <div id="tlLiveArea"><p class="muted" style="margin:8px 0">Loading tools…</p></div>
   </div>`;
 
-  const copyPromptFn=()=>navigator.clipboard?.writeText(bridgePrompt).then(()=>showToast('Master prompt copied','ok')).catch(()=>showToast('Open details to copy',''));
-  const copyCodeFn=()=>navigator.clipboard?.writeText(bridgeSnippet).then(()=>showToast('Connector code copied','ok')).catch(()=>showToast('Open details to copy',''));
-  const cp1=$('#aaCopyPrompt',body);if(cp1)cp1.onclick=copyPromptFn;
-  const cp2=$('#aaCopyPrompt2',body);if(cp2)cp2.onclick=copyPromptFn;
-  const csTop=$('#aaCopySnippetTop',body);if(csTop)csTop.onclick=copyCodeFn;
-  const cs=$('#aaCopySnippet',body);if(cs)cs.onclick=copyCodeFn;
-  const gs=$('#aaGoSetup',body);if(gs)gs.onclick=()=>{_hubPropTab='setup';refresh();};
+  let activeSection='',searchQ='',statusFilter='',cachedSummary=null;
 
-  const tb=$('#aaTestBtn',body);
-  if(tb)tb.onclick=async()=>{
-    const out=$('#aaTestResult',body);
-    tb.disabled=true;
-    out.classList.remove('hidden');
-    out.className='notice';
-    out.textContent='Testing signed Admin Bridge…';
-    try{
-      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/test',{method:'POST',body:'{}'});
-      if(r.ok){
-        out.style.cssText='margin:0 0 10px;border-color:#86efac;background:#f0fdf4;color:#166534';
-        out.textContent=r.message||'Connected ✓';
-      }else{
-        out.style.cssText='margin:0 0 10px;border-color:#fca5a5;background:#fef2f2;color:#991b1b';
-        out.textContent=r.error||'Bridge test failed.';
+  const runBridgeAction=async(action,id,payload)=>{
+    const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
+      method:'POST',body:JSON.stringify({action,id:id??null,payload:payload||{}})
+    });
+    showToast(r.result?.message||'Done','ok');
+    loadLive(true);
+  };
+
+  const openSectionForm=f=>openFormSheet({
+    title:f.title||f.action,
+    subtitle:a.name,
+    submitLabel:f.submit_label||'Save',
+    fields:(f.fields||[]).map(fld=>({...fld})),
+    onSubmit:async(payload)=>runBridgeAction(f.action,null,payload)
+  });
+
+  const openItemMenu=(item)=>{
+    const actions=Array.isArray(item.actions)?item.actions:[];
+    const sheetActs=actions.map(act=>({
+      label:act.label||act.action||'Action',
+      danger:act.style==='danger',
+      onClick:()=>{
+        if(Array.isArray(act.fields)&&act.fields.length){
+          openFormSheet({
+            title:act.title||act.label||'Edit',
+            subtitle:item.title||String(item.id||''),
+            submitLabel:act.submit_label||'Save',
+            fields:act.fields.map(fld=>({...fld})),
+            onSubmit:async(payload)=>runBridgeAction(act.action,item.id,{...(act.payload||{}),...payload})
+          });
+          return;
+        }
+        if(act.confirm!==false&&(act.confirm===true||act.style==='danger')){
+          openConfirmSheet({
+            title:act.label||'Confirm',
+            message:`Run "${act.label||act.action}" on "${item.title||item.id}"?`,
+            confirmLabel:act.label||'Confirm',
+            danger:act.style==='danger',
+            onConfirm:()=>runBridgeAction(act.action,item.id,act.payload||{})
+          });
+          return;
+        }
+        runBridgeAction(act.action,item.id,act.payload||{}).catch(e=>showToast(e.message,'err'));
       }
-    }catch(e){
-      out.style.cssText='margin:0 0 10px;border-color:#fca5a5;background:#fef2f2;color:#991b1b';
-      out.textContent=e.message;
-    }finally{tb.disabled=false;}
+    }));
+    sheetActs.push({label:'Copy Title',onClick:()=>copyHubText(item.title||item.name||item.id,'Copied')});
+    openActionSheet({title:String(item.title||item.name||item.id||'Item'),subtitle:String(item.meta||item.status||''),actions:sheetActs});
   };
 
-  if(!isReady)return;
-
-  let activeSection='';
-  let searchQ='';
-  let statusFilter='';
-  let openEditKey='';
-  let cachedSummary=null;
-
-  const renderFieldHtml=(f,fPrefix)=>{
-    const id=`${fPrefix}_${esc(String(f.name||'').replace(/[^a-zA-Z0-9_-]/g,''))}`;
-    const label=esc(String(f.label||f.name||'Field'));
-    const type=String(f.type||'text').toLowerCase();
-    const req=f.required?'required':'';
-    const ph=esc(String(f.placeholder||''));
-    const defVal=f.default!==undefined?String(f.default):'';
-    if(type==='textarea'){
-      return `<label for="${id}">${label}</label><textarea id="${id}" rows="2" placeholder="${ph}" ${req}>${esc(defVal)}</textarea>`;
-    }
-    if(type==='select'){
-      const opts=Array.isArray(f.options)?f.options:[];
-      return `<label for="${id}">${label}</label><select id="${id}" ${req}>${opts.map(o=>{
-        const val=typeof o==='object'?String(o.value??''):String(o);
-        const txt=typeof o==='object'?String(o.label??o.value??''):String(o);
-        return `<option value="${esc(val)}" ${val===defVal?'selected':''}>${esc(txt)}</option>`;
-      }).join('')}</select>`;
-    }
-    if(type==='checkbox'){
-      const checked=f.default===true||f.default===1||f.default==='true'?'checked':'';
-      return `<label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input id="${id}" type="checkbox" ${checked} style="width:auto;margin:0"> ${label}</label>`;
-    }
-    const inputType=['number','url','email','date'].includes(type)?type:'text';
-    return `<label for="${id}">${label}</label><input id="${id}" type="${inputType}" value="${esc(defVal)}" placeholder="${ph}" ${req}>`;
-  };
-
-  const renderBreakdownsHtml=(breakdowns)=>{
-    if(!Array.isArray(breakdowns)||!breakdowns.length)return '';
-    return breakdowns.map(bd=>{
-      const rows=Array.isArray(bd.rows)?bd.rows:[];
-      if(!rows.length)return `<div class="br-card"><h4>${esc(String(bd.title||'Breakdown'))}</h4><p class="muted" style="margin:0">No data yet.</p></div>`;
-      const maxVal=Math.max(1,...rows.map(r=>Number(r.value||0)));
-      return `<div class="br-card"><h4>${esc(String(bd.title||'Breakdown'))}</h4>${rows.slice(0,12).map(r=>{
-        const num=Number(r.value||0);
-        const pct=Math.max(2,Math.min(100,Math.round((num/maxVal)*100)));
-        return `<div class="br-bar-row"><span class="br-lbl">${esc(String(r.label||''))}</span><div class="br-bar-track"><div class="br-bar-fill" style="width:${pct}%"></div></div><span class="br-bar-val">${esc(String(r.display??num))}</span></div>`;
-      }).join('')}</div>`;
-    }).join('');
-  };
+  $('#tlMenu',body).onclick=()=>openActionSheet({
+    title:'Tools Options',
+    subtitle:a.name,
+    actions:[
+      {label:_hubShowAllSections?'Hide shared sections (recommended)':'Show all remote sections',onClick:()=>{_hubShowAllSections=!_hubShowAllSections;activeSection='';loadLive(false);}},
+      {label:'Test Bridge Connection',onClick:async()=>{
+        try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/test',{method:'POST',body:'{}'});showToast(r.ok?(r.message||'Connected ✓'):(r.error||'Failed'),r.ok?'ok':'err');}
+        catch(e){showToast(e.message,'err');}
+      }},
+      {label:'Developer Setup (Prompt & Code)',onClick:()=>openDeveloperSetupSheet(a)},
+      {label:'Open Notices & Maintenance',onClick:()=>tab('notices')},
+      {label:'Open Shared Inbox',onClick:()=>tab('inbox')}
+    ]
+  });
 
   const loadLive=async(reloadSummary=false)=>{
-    const area=$('#aaLiveArea',body);
-    if(!area)return;
-    area.innerHTML='<p class="muted" style="margin:8px 0">Connecting to Admin Bridge…</p>';
+    const area=$('#tlLiveArea',body);if(!area)return;
     let sumErr='',itemErr='',itemRes=null;
     if(!cachedSummary||reloadSummary){
-      try{
-        const sr=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/summary');
-        cachedSummary=sr?.summary||{};
-      }catch(e){sumErr=e.message;}
+      try{const sr=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/summary');cachedSummary=sr?.summary||{};}
+      catch(e){sumErr=e.message;}
+    }
+    if(sumErr&&!cachedSummary){
+      area.innerHTML=`<p class="muted" style="color:#b91c1c;margin:8px 0">${esc(sumErr)}</p>`;
+      return;
     }
     const rawSum=cachedSummary||{};
-    const sections=Array.isArray(rawSum.sections)&&rawSum.sections.length
-      ?rawSum.sections.filter(s=>s&&s.key).map(s=>({key:String(s.key),label:String(s.label||s.key),filters:Array.isArray(s.filters)?s.filters:[]}))
-      :[];
-    if(sections.length&&!sections.some(s=>s.key===activeSection)){
-      activeSection=sections[0].key;
-    }
-    const activeSecObj=sections.find(s=>s.key===activeSection)||null;
-    const isOverview=sections.length?activeSection==='overview':true;
-    const shouldFetchItems=!isOverview||!sections.length||Boolean(rawSum.show_items_on_overview);
-    if(shouldFetchItems&&!sumErr){
-      try{
-        const qp=new URLSearchParams();
-        if(sections.length&&!isOverview)qp.set('section',activeSection);
-        if(searchQ)qp.set('q',searchQ);
-        if(statusFilter)qp.set('status',statusFilter);
-        itemRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/items'+(qp.toString()?'?'+qp.toString():''));
-      }catch(e){itemErr=e.message;}
-    }
+    const allSections=Array.isArray(rawSum.sections)?rawSum.sections.filter(s=>s&&s.key).map(s=>({key:String(s.key),label:String(s.label||s.key),filters:Array.isArray(s.filters)?s.filters:[]})):[];
+    const sections=_hubShowAllSections?allSections:allSections.filter(s=>!isSharedRemoteSection(s.key));
+    const hiddenCount=allSections.length-sections.length;
 
-    if(sumErr&&!cachedSummary){
-      area.innerHTML=`<div class="notice" style="margin:6px 0 0;border-color:#fca5a5;background:#fef2f2;color:#991b1b"><b>Bridge connection error:</b> ${esc(sumErr)}</div>`;
+    if(allSections.length&&!sections.length){
+      area.innerHTML=`<div class="kv-group" style="margin:6px 0 0">
+        <div class="kv-row" style="flex-direction:column;gap:8px">
+          <div style="font-size:13.5px;color:#334155">All ${hiddenCount} section${hiddenCount===1?'':'s'} from this app are shared (Notices, Errors, Feedback, Overview) and already managed centrally.</div>
+          <div class="quick-strip" style="margin:0">
+            <button type="button" class="qbtn gold" id="tlGoNot">Notices</button>
+            <button type="button" class="qbtn" id="tlGoInb">Errors &amp; Feedback</button>
+            <button type="button" class="qbtn" id="tlShowRaw">Show all</button>
+          </div>
+        </div>
+      </div>`;
+      $('#tlGoNot',area).onclick=()=>tab('notices');
+      $('#tlGoInb',area).onclick=()=>{_inboxTab='all';_inboxFilter={app_id:a.app_id,source:'',status:''};tab('inbox');};
+      $('#tlShowRaw',area).onclick=()=>{_hubShowAllSections=true;activeSection='';loadLive(false);};
       return;
     }
 
-    const secBarHtml=sections.length>1
-      ?`<div class="seg-bar" style="margin:4px 0 12px">${sections.map(s=>`<button type="button" class="${s.key===activeSection?'on':''}" data-br-sec="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>`
-      :'';
+    if(sections.length&&!sections.some(s=>s.key===activeSection))activeSection=sections[0].key;
+    const activeSecObj=sections.find(s=>s.key===activeSection)||null;
 
-    let mainHtml='';
-    if(isOverview){
-      const metricArr=Array.isArray(rawSum.metrics)
-        ?rawSum.metrics
-        :Object.entries(rawSum).filter(([k,v])=>['string','number','boolean'].includes(typeof v)&&k!=='ok'&&k!=='note').slice(0,8).map(([k,v])=>({label:k.replace(/_/g,' '),value:v}));
-      const metricsHtml=metricArr.length
-        ?`<div class="ov-stats ov-stats-4" style="margin:4px 0 12px">${metricArr.slice(0,8).map(m=>`<div class="ov-stat" style="cursor:default"><small>${esc(String(m.label||''))}</small><strong>${esc(String(m.value??'—'))}</strong></div>`).join('')}</div>`
-        :'';
-      const noteHtml=rawSum.note?`<div class="notice" style="margin:0 0 10px">${esc(String(rawSum.note))}</div>`:'';
-      const breakdownsHtml=renderBreakdownsHtml(rawSum.breakdowns);
-      mainHtml=`${noteHtml}${metricsHtml}${breakdownsHtml}`;
-    }
-
-    const forms=(Array.isArray(rawSum.forms)?rawSum.forms:[]).filter(f=>{
-      if(!f||!f.action||!Array.isArray(f.fields)||!f.fields.length)return false;
-      if(!sections.length)return true;
-      return String(f.section||'')===activeSection;
-    });
-    const formsHtml=forms.map((f,fIdx)=>`
-      <form class="br-form" data-br-form="${fIdx}">
-        <h4>${esc(String(f.title||f.action))}</h4>
-        ${f.fields.map(fld=>renderFieldHtml(fld,`brf_${fIdx}`)).join('')}
-        <div class="row"><button type="submit" class="btn gold">${esc(String(f.submit_label||'Save'))}</button><span class="muted" id="brfSt_${fIdx}"></span></div>
-      </form>`).join('');
-
-    let listHtml='';
-    if(shouldFetchItems){
-      const items=Array.isArray(itemRes?.items)?itemRes.items:[];
-      const filterOpts=Array.isArray(itemRes?.filters)&&itemRes.filters.length?itemRes.filters:(activeSecObj?.filters||[]);
-      const filterHtml=filterOpts.length
-        ?`<select id="aaStatus" style="margin:0;width:auto;min-width:120px"><option value="">All Status</option>${filterOpts.map(fo=>{
-            const fv=typeof fo==='object'?String(fo.value??''):String(fo);
-            const fl=typeof fo==='object'?String(fo.label??fo.value??''):String(fo);
-            return `<option value="${esc(fv)}" ${statusFilter===fv?'selected':''}>${esc(fl)}</option>`;
-          }).join('')}</select>`
-        :'';
-      const itemsRows=itemErr
-        ?`<p class="muted" style="color:#991b1b">Items error: ${esc(itemErr)}</p>`
-        :items.length
-          ?items.map((it,idx)=>{
-            const actions=Array.isArray(it.actions)?it.actions:[];
-            const actBtns=actions.map((act,aIdx)=>{
-              const cls=act.style==='danger'?'danger':act.style==='gold'?'gold':'btn-ghost';
-              return `<button type="button" class="btn ${cls}" style="padding:5px 10px;font-size:12px" data-br-act="${idx}:${aIdx}">${esc(act.label||act.action||'Action')}</button>`;
-            }).join('');
-            const editFormsHtml=actions.map((act,aIdx)=>{
-              if(!Array.isArray(act.fields)||!act.fields.length)return '';
-              const eKey=`${idx}:${aIdx}`;
-              if(openEditKey!==eKey)return '';
-              return `<form class="br-form" style="width:100%;margin-top:8px" data-br-edit="${eKey}">
-                <h4>${esc(String(act.title||act.label||'Edit'))}</h4>
-                ${act.fields.map(fld=>renderFieldHtml(fld,`bre_${idx}_${aIdx}`)).join('')}
-                <div class="row"><button type="submit" class="btn gold">${esc(String(act.submit_label||'Save'))}</button><button type="button" class="btn btn-ghost" data-br-edit-cancel="1">Cancel</button><span class="muted" id="breSt_${idx}_${aIdx}"></span></div>
-              </form>`;
-            }).join('');
-            const metaParts=[it.status,it.meta].filter(Boolean).map(x=>esc(String(x)));
-            return `<div class="bridge-item">
-              <div class="bridge-item-main">
-                <div style="font-weight:700;font-size:14px;color:#101a2c">${esc(String(it.title||it.name||it.id||'Item'))}</div>
-                ${it.subtitle?`<div class="muted" style="font-size:12.5px;margin-top:2px">${esc(String(it.subtitle))}</div>`:''}
-                ${metaParts.length?`<div class="muted" style="font-size:12px;margin-top:3px">${metaParts.join(' · ')}</div>`:''}
-              </div>
-              ${actBtns?`<div class="row" style="gap:6px">${actBtns}</div>`:''}
-              ${editFormsHtml}
-            </div>`;
-          }).join('')
-          :'<p class="muted" style="margin:10px 0">No items found for this section.</p>';
-      listHtml=`<div class="sec-divider" style="margin:12px 0"></div>
-        <div class="row" style="gap:8px;margin-bottom:8px;align-items:center">
-          <input id="aaSearch" value="${esc(searchQ)}" placeholder="Search…" style="flex:1;min-width:160px;margin:0">
-          ${filterHtml}
-          <button type="button" class="btn btn-ghost" id="aaSearchBtn">Search</button>
-        </div>
-        <div>${itemsRows}</div>`;
-    }
-
-    area.innerHTML=`${secBarHtml}${mainHtml}${formsHtml}${listHtml}`;
-
-    $$('[data-br-sec]',area).forEach(b=>b.onclick=()=>{
-      activeSection=b.dataset.brSec;
-      searchQ='';
-      statusFilter='';
-      openEditKey='';
-      loadLive(false);
-    });
-
-    const sfEl=$('#aaStatus',area);
-    if(sfEl)sfEl.onchange=e=>{statusFilter=e.target.value;openEditKey='';loadLive(false);};
-
-    $$('[data-br-form]',area).forEach(formEl=>{
-      formEl.onsubmit=async(ev)=>{
-        ev.preventDefault();
-        const fIdx=Number(formEl.dataset.brForm);
-        const f=forms[fIdx];
-        if(!f)return;
-        const stEl=$(`#brfSt_${fIdx}`,area);
-        const submitBtn=$('button[type="submit"]',formEl);
-        const payload={};
-        for(const fld of f.fields){
-          const el=$(`#brf_${fIdx}_${String(fld.name||'').replace(/[^a-zA-Z0-9_-]/g,'')}`,formEl);
-          if(!el)continue;
-          const type=String(fld.type||'text').toLowerCase();
-          payload[fld.name]=type==='checkbox'?Boolean(el.checked):type==='number'?Number(el.value||0):String(el.value||'').trim();
-        }
-        submitBtn.disabled=true;
-        if(stEl)stEl.textContent='Saving…';
-        try{
-          const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
-            method:'POST',
-            body:JSON.stringify({action:f.action,id:null,payload})
-          });
-          showToast(r.result?.message||'Saved','ok');
-          loadLive(true);
-        }catch(e){
-          if(stEl)stEl.textContent=e.message;
-          showToast(e.message,'err');
-          submitBtn.disabled=false;
-        }
-      };
-    });
-
-    const doSearch=()=>{searchQ=($('#aaSearch',area)?.value||'').trim();openEditKey='';loadLive(false);};
-    const sb=$('#aaSearchBtn',area);if(sb)sb.onclick=doSearch;
-    const si=$('#aaSearch',area);if(si)si.onkeydown=e=>{if(e.key==='Enter')doSearch();};
-
-    const items=Array.isArray(itemRes?.items)?itemRes.items:[];
-    $$('[data-br-edit-cancel]',area).forEach(cb=>cb.onclick=()=>{openEditKey='';loadLive(false);});
-    $$('[data-br-edit]',area).forEach(formEl=>{
-      formEl.onsubmit=async(ev)=>{
-        ev.preventDefault();
-        const [iIdx,aIdx]=formEl.dataset.brEdit.split(':').map(Number);
-        const item=items[iIdx];
-        const act=item?.actions?.[aIdx];
-        if(!item||!act||!Array.isArray(act.fields))return;
-        const stEl=$(`#breSt_${iIdx}_${aIdx}`,formEl);
-        const submitBtn=$('button[type="submit"]',formEl);
-        const payload={...(act.payload||{})};
-        for(const fld of act.fields){
-          const el=$(`#bre_${iIdx}_${aIdx}_${String(fld.name||'').replace(/[^a-zA-Z0-9_-]/g,'')}`,formEl);
-          if(!el)continue;
-          const type=String(fld.type||'text').toLowerCase();
-          payload[fld.name]=type==='checkbox'?Boolean(el.checked):type==='number'?Number(el.value||0):String(el.value||'').trim();
-        }
-        submitBtn.disabled=true;
-        if(stEl)stEl.textContent='Saving…';
-        try{
-          const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
-            method:'POST',
-            body:JSON.stringify({action:act.action,id:item.id??null,payload})
-          });
-          showToast(r.result?.message||'Updated','ok');
-          openEditKey='';
-          loadLive(true);
-        }catch(e){
-          if(stEl)stEl.textContent=e.message;
-          showToast(e.message,'err');
-          submitBtn.disabled=false;
-        }
-      };
-    });
-
-    $$('[data-br-act]',area).forEach(btn=>{
-      btn.onclick=async()=>{
-        const eKey=btn.dataset.brAct;
-        const [iIdx,aIdx]=eKey.split(':').map(Number);
-        const item=items[iIdx];
-        const act=item?.actions?.[aIdx];
-        if(!item||!act)return;
-        if(Array.isArray(act.fields)&&act.fields.length){
-          openEditKey=openEditKey===eKey?'':eKey;
-          loadLive(false);
-          return;
-        }
-        if(act.confirm!==false&&(act.confirm===true||act.style==='danger')&&!confirm(`Run "${act.label||act.action}" on "${item.title||item.id}"?`))return;
-        btn.disabled=true;
-        try{
-          const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
-            method:'POST',
-            body:JSON.stringify({action:act.action,id:item.id??null,payload:act.payload||{}})
-          });
-          showToast(r.result?.message||'Action completed','ok');
-          loadLive(true);
-        }catch(e){showToast(e.message,'err');btn.disabled=false;}
-      };
-    });
-  };
-  const rf=$('#aaRefresh',body);if(rf)rf.onclick=()=>loadLive(true);
-  await loadLive(true);
-}
-
-function drawPropControls(body,a,refresh){
-  const pubCfgPath='/api/public/app-config/'+encodeURIComponent(a.app_id);
-  const stableDlPath='/download/'+encodeURIComponent(a.app_id);
-  const stableDlFull=location.origin+stableDlPath;
-  let prettyJson='{}';
-  try{prettyJson=JSON.stringify(JSON.parse(a.config_json||'{}'),null,2);}catch{prettyJson=a.config_json||'{}';}
-  const apkBannerHtml=a.is_builtin?'':`
-    <div style="margin:0 0 12px;padding:11px 12px;border:1px solid ${a.public_download_url?'#d8b46a88':'#dbe3ed'};border-radius:10px;background:${a.public_download_url?'#fdfbf5':'#f8fafc'};display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
-      <div style="min-width:0;flex:1">
-        <small class="muted" style="display:block;font-weight:600">${a.public_download_url?`Permanent APK Download Link · Active (${Number(a.download_count||0)} downloads)`:'Permanent APK Download Link (fill Latest APK URL below &amp; Save to activate)'}</small>
-        <code style="font-size:12.5px;overflow-wrap:anywhere">${esc(stableDlFull)}</code>
-      </div>
-      ${a.public_download_url?'<button type="button" class="btn btn-ghost" id="hcCopyDl" style="padding:6px 11px;font-size:12px">Copy Link</button>':''}
-    </div>`;
-  const publicCatalogHtml=a.is_builtin?'':`
-    <div class="sec-divider"></div>
-    <h4 style="margin:0 0 8px;font-size:14px;color:#101a2c">Public Listing (/apps)</h4>
-    <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 10px"><input type="checkbox" id="hc_pub" ${a.show_in_public===false?'':'checked'} style="width:auto;margin:0"> Show on public <code>/apps</code> page</label>
-    <div class="grid2">
-      <div><label>Description (EN)</label><textarea id="hc_den" rows="2" placeholder="Short summary shown to visitors">${esc(a.description_en||'')}</textarea></div>
-      <div><label>Description (NE)</label><textarea id="hc_dne" rows="2" placeholder="आगन्तुकलाई देखिने छोटो विवरण">${esc(a.description_ne||'')}</textarea></div>
-      <div><label>Icon URL (optional)</label><input id="hc_icon" value="${esc(a.icon_url||'')}" placeholder="https://.../icon.png or /media/..."></div>
-      <div><label>Sort Order</label><input id="hc_sort" type="number" value="${Number(a.sort_order||0)}"></div>
-    </div>`;
-
-  body.innerHTML=`<div class="box" style="margin-top:0">
-    <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:10px">
-      <div style="flex:1;min-width:0">
-        <h3 style="margin:0">${a.is_builtin?'Website Announcement &amp; Config':'Version, Download Link &amp; Notice'}</h3>
-        <p class="muted" style="margin:3px 0 0">Remote config API: <code>${esc(pubCfgPath)}</code></p>
-      </div>
-      <a class="link-quiet" href="${esc(pubCfgPath)}" target="_blank" rel="noopener">Preview JSON ↗</a>
-    </div>
-    ${apkBannerHtml}
-    <div class="grid2">
-      <div><label>Latest APK / Download URL (source .apk link)</label><input id="hc_apk" value="${esc(a.apk_url||'')}" placeholder="https://.../app-latest.apk"></div>
-      <div><label>Latest Version</label><input id="hc_lver" value="${esc(a.latest_version||'')}" placeholder="e.g. 1.4.0"></div>
-      <div><label>Minimum Supported Version</label><input id="hc_mver" value="${esc(a.min_version||'')}" placeholder="e.g. 1.2.0"></div>
-      <div><label>Notice Level</label><select id="hc_nlevel">
-        <option value="info" ${a.notice_level==='info'?'selected':''}>Info</option>
-        <option value="warn" ${a.notice_level==='warn'?'selected':''}>Warning</option>
-        <option value="critical" ${a.notice_level==='critical'?'selected':''}>Critical</option>
-      </select></div>
-      <div><label>Notice Message (EN)</label><textarea id="hc_nen" rows="2" placeholder="Optional banner shown in app">${esc(a.notice_en||'')}</textarea></div>
-      <div><label>Notice Message (NE)</label><textarea id="hc_nne" rows="2" placeholder="एपभित्र देखाउने सूचना">${esc(a.notice_ne||'')}</textarea></div>
-    </div>
-    <div class="sec-divider"></div>
-    <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 10px"><input type="checkbox" id="hc_maint" ${a.maintenance_mode?'checked':''} style="width:auto;margin:0"> Maintenance Mode (pause service notice)</label>
-    <div class="grid2">
-      <div><label>Maintenance Message (EN)</label><input id="hc_mmen" value="${esc(a.maintenance_msg_en||'')}" placeholder="Back shortly for updates."></div>
-      <div><label>Maintenance Message (NE)</label><input id="hc_mmne" value="${esc(a.maintenance_msg_ne||'')}" placeholder="केही समयमा पुनः खुल्नेछ।"></div>
-    </div>
-    ${publicCatalogHtml}
-    <details style="margin:6px 0 12px">
-      <summary class="muted" style="cursor:pointer;font-weight:600;padding:4px 0">Advanced JSON flags</summary>
-      <textarea id="hc_json" rows="4" style="font-family:ui-monospace,monospace;font-size:12px;margin-top:6px">${esc(prettyJson)}</textarea>
-    </details>
-    <div class="row"><button type="button" class="btn gold" id="hcSaveCfg">Save Changes</button><span id="hcCfgStatus" class="muted"></span></div>
-  </div>`;
-  const cp=$('#hcCopyDl',body);if(cp)cp.onclick=()=>navigator.clipboard?.writeText(stableDlFull).then(()=>{cp.textContent='Copied ✓';showToast('Download link copied','ok')}).catch(()=>showToast(stableDlFull,''));
-  $('#hcSaveCfg',body).onclick=async()=>{
-    const st=$('#hcCfgStatus',body),btn=$('#hcSaveCfg',body);
-    btn.disabled=true;st.textContent='Saving…';
-    const payload={
-      latest_version:$('#hc_lver',body).value.trim(),
-      min_version:$('#hc_mver',body).value.trim(),
-      apk_url:$('#hc_apk',body).value.trim(),
-      notice_level:$('#hc_nlevel',body).value,
-      notice_en:$('#hc_nen',body).value.trim(),
-      notice_ne:$('#hc_nne',body).value.trim(),
-      maintenance_mode:$('#hc_maint',body).checked,
-      maintenance_msg_en:$('#hc_mmen',body).value.trim(),
-      maintenance_msg_ne:$('#hc_mmne',body).value.trim(),
-      config_json:$('#hc_json',body).value
-    };
-    if(!a.is_builtin){
-      payload.show_in_public=$('#hc_pub',body).checked;
-      payload.description_en=$('#hc_den',body).value.trim();
-      payload.description_ne=$('#hc_dne',body).value.trim();
-      payload.icon_url=$('#hc_icon',body).value.trim();
-      payload.sort_order=Number($('#hc_sort',body).value||0);
-    }
     try{
-      await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify(payload)});
-      showToast('Saved','ok');refresh();
-    }catch(e){st.textContent=e.message;btn.disabled=false;}
+      const qp=new URLSearchParams();
+      if(sections.length)qp.set('section',activeSection);
+      if(searchQ)qp.set('q',searchQ);
+      if(statusFilter)qp.set('status',statusFilter);
+      itemRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/items'+(qp.toString()?'?'+qp.toString():''));
+    }catch(e){itemErr=e.message;}
+
+    const secChips=sections.length>1?`<div class="chip-bar">${sections.map(s=>`<button type="button" class="chip ${s.key===activeSection?'on':''}" data-tl-sec="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>`:'';
+    const forms=(Array.isArray(rawSum.forms)?rawSum.forms:[]).filter(f=>f&&f.action&&Array.isArray(f.fields)&&f.fields.length&&(!sections.length||String(f.section||'')===activeSection));
+    const items=Array.isArray(itemRes?.items)?itemRes.items:[];
+    const filterOpts=Array.isArray(itemRes?.filters)&&itemRes.filters.length?itemRes.filters:(activeSecObj?.filters||[]);
+    const filterHtml=filterOpts.length?`<select id="tlStatus" style="margin:0;width:auto;min-width:105px;padding:8px"><option value="">All</option>${filterOpts.map(fo=>{
+      const fv=typeof fo==='object'?String(fo.value??''):String(fo);
+      const fl=typeof fo==='object'?String(fo.label??fo.value??''):String(fo);
+      return `<option value="${esc(fv)}" ${statusFilter===fv?'selected':''}>${esc(fl)}</option>`;
+    }).join('')}</select>`:'';
+
+    const listRows=itemErr
+      ?`<p class="muted" style="color:#b91c1c;padding:10px">${esc(itemErr)}</p>`
+      :items.length
+        ?items.map((it,idx)=>{
+          const sub=[it.subtitle,it.status,it.meta].filter(Boolean).map(x=>String(x)).join(' · ');
+          return `<div class="arow" data-tl-item="${idx}">
+            <div class="arow-main">
+              <div class="arow-title">${esc(String(it.title||it.name||it.id||'Item'))}</div>
+              ${sub?`<div class="arow-sub">${esc(sub)}</div>`:''}
+            </div>
+            <button type="button" class="icon-dots" data-tl-imenu="${idx}" aria-label="Item options">⋮</button>
+          </div>`;
+        }).join('')
+        :`<p class="muted" style="padding:12px 14px;margin:0">No records in this section.</p>`;
+
+    area.innerHTML=`
+      ${secChips}
+      <div class="row" style="gap:6px;margin-bottom:8px;align-items:center">
+        <input id="tlSearch" value="${esc(searchQ)}" placeholder="Search…" style="flex:1;min-width:120px;margin:0;padding:8px 10px">
+        ${filterHtml}
+        <button type="button" class="btn btn-ghost" id="tlSearchBtn" style="padding:8px 11px;font-size:12.5px">Go</button>
+        ${forms.map((f,fi)=>`<button type="button" class="btn gold" data-tl-add="${fi}" style="padding:8px 11px;font-size:12.5px">＋ ${esc(f.submit_label==='Publish'?'New':'Add')}</button>`).join('')}
+      </div>
+      <div class="kv-group" style="margin-bottom:4px">${listRows}</div>
+      ${hiddenCount>0?`<p class="hint-micro" style="margin:6px 2px 0">${hiddenCount} shared section${hiddenCount===1?'':'s'} hidden (managed in Notices &amp; Inbox)</p>`:''}`;
+
+    $$('[data-tl-sec]',area).forEach(b=>b.onclick=()=>{activeSection=b.dataset.tlSec;searchQ='';statusFilter='';loadLive(false);});
+    const sf=$('#tlStatus',area);if(sf)sf.onchange=e=>{statusFilter=e.target.value;loadLive(false);};
+    const doSearch=()=>{searchQ=($('#tlSearch',area)?.value||'').trim();loadLive(false);};
+    $('#tlSearchBtn',area).onclick=doSearch;
+    $('#tlSearch',area).onkeydown=e=>{if(e.key==='Enter')doSearch();};
+    $$('[data-tl-add]',area).forEach(b=>b.onclick=()=>openSectionForm(forms[Number(b.dataset.tlAdd)]));
+    $$('[data-tl-item]',area).forEach(row=>{
+      const item=items[Number(row.dataset.tlItem)];if(!item)return;
+      attachLongPress(row,()=>openItemMenu(item));
+      row.onclick=e=>{if(e.target.closest('button')||row.dataset.lpHeld)return;openItemMenu(item);};
+    });
+    $$('[data-tl-imenu]',area).forEach(btn=>{
+      btn.onclick=e=>{e.stopPropagation();const item=items[Number(btn.dataset.tlImenu)];if(item)openItemMenu(item);};
+    });
   };
+  $('#tlRefresh',body).onclick=()=>loadLive(true);
+  await loadLive(true);
 }
 
 function drawGranshiHealthPanel(body,pages,depts){
@@ -2881,127 +3159,185 @@ function drawGranshiHealthPanel(body,pages,depts){
   Promise.all([loadPendingWork(body),loadDiagnosisState(body)]);
 }
 
-function drawPropSetupPanel(body,a,availPages,refresh){
+function drawPropInfoPanel(body,a,availPages,refresh){
   const id=a.app_id;
-  const pageOptions=availPages.map(p=>`<option value="${esc(p.slug)}" ${a.page_slug===p.slug?'selected':''}>/${esc(p.slug)} — ${esc(p.title_en||p.title_ne||p.slug)}</option>`).join('');
-  const snippet=`const HUB_ORIGIN = "https://gopalkoirala.com.np";
-const HUB_APP_ID = "${id}";
+  const stableDlFull=a.public_download_url?location.origin+'/download/'+encodeURIComponent(id):'';
+  const pubCfgUrl=location.origin+'/api/public/app-config/'+encodeURIComponent(id);
 
-export async function fetchHubConfig() {
-  const res = await fetch(\`\${HUB_ORIGIN}/api/public/app-config/\${HUB_APP_ID}\`);
-  return res.ok ? res.json() : null;
-}
-
-export async function sendHubEvent(env, { event_type = "feedback", severity = "info", title, body = "", sender_name = "", sender_email = "" }) {
-  if (!env.GRANSHI_HUB_KEY) return;
-  await fetch(\`\${HUB_ORIGIN}/api/hub/events\`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-app-id": HUB_APP_ID, "x-hub-key": env.GRANSHI_HUB_KEY, "x-hub-timestamp": String(Date.now()) },
-    body: JSON.stringify({ event_type, severity, title, body, sender_name, sender_email }),
+  const openEditPublic=()=>openFormSheet({
+    title:'Edit Public & APK',
+    subtitle:a.name,
+    submitLabel:'Save',
+    fields:[
+      {name:'latest_version',label:'Latest Version',type:'text',default:a.latest_version||'',placeholder:'1.0.0'},
+      {name:'min_version',label:'Minimum Supported Version',type:'text',default:a.min_version||'',placeholder:'1.0.0'},
+      {name:'apk_url',label:'Real Source .apk URL (NOT /download/'+id+')',type:'url',default:a.apk_url||'',placeholder:'https://.../latest.apk'},
+      {name:'show_in_public',label:'Show on public /apps page',type:'checkbox',default:a.show_in_public!==false},
+      {name:'description_ne',label:'Description (NE)',type:'textarea',rows:2,default:a.description_ne||''},
+      {name:'description_en',label:'Description (EN)',type:'textarea',rows:2,default:a.description_en||''},
+      {name:'icon_url',label:'Icon URL (optional)',type:'url',default:a.icon_url||''},
+      {name:'sort_order',label:'Sort Order',type:'number',default:Number(a.sort_order||0)}
+    ],
+    onSubmit:async(payload)=>{
+      await api('/admin/apps/'+encodeURIComponent(id)+'/config',{method:'POST',body:JSON.stringify(payload)});
+      showToast('Saved','ok');refresh();
+    }
   });
-}
 
-export async function sendHubHeartbeat(env, version = "") {
-  if (!env.GRANSHI_HUB_KEY) return;
-  await fetch(\`\${HUB_ORIGIN}/api/hub/heartbeat\`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-app-id": HUB_APP_ID, "x-hub-key": env.GRANSHI_HUB_KEY, "x-hub-timestamp": String(Date.now()) },
-    body: JSON.stringify({ version }),
+  const openEditConnection=()=>openFormSheet({
+    title:'Edit App Connection',
+    subtitle:id,
+    submitLabel:'Save',
+    fields:[
+      {name:'name',label:'App Name *',type:'text',required:true,default:a.name||''},
+      {name:'app_type',label:'Type',type:'select',default:a.app_type||'web',options:[{value:'web',label:'Web App'},{value:'apk',label:'Android APK'},{value:'hybrid',label:'Web + APK'}]},
+      {name:'page_slug',label:'Linked Granshi Page',type:'select',default:a.page_slug||'',options:[{value:'',label:'— None —'},...availPages.map(p=>({value:p.slug,label:'/'+p.slug+' — '+(p.title_en||p.title_ne||p.slug)}))]},
+      {name:'base_url',label:'App URL (https://)',type:'url',default:a.base_url||''},
+      {name:'health_url',label:'Health URL (https://)',type:'url',default:a.health_url||''},
+      {name:'admin_api_url',label:'Admin Bridge URL',type:'url',default:a.admin_api_url||'',placeholder:'https://your-worker.workers.dev/api/hub/admin'},
+      {name:'notes',label:'Internal Notes',type:'textarea',rows:2,default:a.notes||''},
+      {name:'enabled',label:'Active in Granshi Central',type:'checkbox',default:Boolean(a.enabled)}
+    ],
+    onSubmit:async(payload)=>{
+      await api('/admin/apps',{method:'POST',body:JSON.stringify({...payload,app_id:id})});
+      showToast('Connection saved','ok');refresh();
+    }
   });
-}`;
 
-  body.innerHTML=`<div class="box" style="margin-top:0">
-    <h3 style="margin-top:0">App Details</h3>
-    <div class="grid2">
-      <div><label>Name</label><input id="hp_name" value="${esc(a.name)}"></div>
-      <div><label>Type</label><select id="hp_type"><option value="web" ${a.app_type==='web'?'selected':''}>Web App</option><option value="apk" ${a.app_type==='apk'?'selected':''}>Android APK</option><option value="hybrid" ${a.app_type==='hybrid'?'selected':''}>Web + APK</option></select></div>
-      <div><label>Linked Granshi Page (optional)</label><select id="hp_slug"><option value="">— None —</option>${pageOptions}</select></div>
-      <div><label>App URL (https://)</label><input id="hp_base" value="${esc(a.base_url||'')}"></div>
-      <div><label>Health URL (https://)</label><input id="hp_health" value="${esc(a.health_url||'')}"></div>
-      <div><label>Admin Bridge URL (base endpoint)</label><input id="hp_admin" value="${esc(a.admin_api_url||'')}" placeholder="https://your-app.workers.dev/api/hub/admin"></div>
-    </div>
-    <label>Notes</label><textarea id="hp_notes" rows="2">${esc(a.notes||'')}</textarea>
-    <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><input type="checkbox" id="hp_en" ${a.enabled?'checked':''} style="width:auto;margin:0"> Active in Granshi Central</label>
-    <div class="row" style="justify-content:space-between">
-      <div class="row"><button type="button" class="btn gold" id="hpSave">Save Details</button><span id="hpStatus" class="muted"></span></div>
-      <button type="button" class="btn danger" id="hpDelete">Remove App</button>
-    </div>
-
-    <div class="sec-divider"></div>
-    <h3 style="margin:0 0 6px">Shared API URLs &amp; Connection</h3>
-    <p class="muted" style="margin:0 0 8px">Every Granshi app uses the exact same 3 shared endpoints with its own <code>GRANSHI_HUB_KEY</code>:</p>
-    <p class="muted" style="margin:0 0 10px;font-size:12.5px">Config: <code>GET ${esc(location.origin)}/api/public/app-config/${esc(id)}</code><br>Events: <code>POST ${esc(location.origin)}/api/hub/events</code> · Heartbeat: <code>POST ${esc(location.origin)}/api/hub/heartbeat</code><br>Key prefix: <code>${esc(a.secret_prefix||'none')}</code> · Last check: ${esc(hubRelTime(a.last_seen_at))}${a.last_health_ms!=null?' · '+Number(a.last_health_ms)+'ms':''}${a.last_health_error?' · '+esc(a.last_health_error):''}</p>
-    <div class="row">
-      <button type="button" class="btn btn-ghost" id="hcPing">Check Health</button>
-      <button type="button" class="btn btn-ghost" id="hcBridgeTest">Test Bridge</button>
-      <button type="button" class="btn btn-ghost" id="hcRotate">Rotate Key</button>
-      <button type="button" class="btn gold" id="hcGoMasterPrompt">Master Prompt (App Admin)</button>
-      <span id="hcKeyStatus" class="muted"></span>
-    </div>
-
-    <details style="margin-top:16px">
-      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:#1e2d45;padding:4px 0">Worker Helper (Events, Heartbeat &amp; Config)</summary>
-      <p class="muted" style="margin:8px 0">Add <code>GRANSHI_HUB_KEY</code> as a Cloudflare Secret inside the <code>${esc(id)}</code> Worker (never in HTML/APK), then use this helper. For the single Master Setup Prompt (including Full Admin Bridge &amp; removing old Admin UI), open the <b>App Admin</b> tab.</p>
-      <div class="row" style="justify-content:space-between;align-items:center"><b>Worker Helper</b><button type="button" class="btn btn-ghost" id="hgCopyCode" style="padding:4px 10px;font-size:12px">Copy</button></div>
-      <pre class="hub-code">${esc(snippet)}</pre>
-    </details>
-  </div>`;
-
-  $('#hpSave',body).onclick=async()=>{
-    const st=$('#hpStatus',body),btn=$('#hpSave',body);btn.disabled=true;st.textContent='Saving…';
-    try{
-      await api('/admin/apps',{method:'POST',body:JSON.stringify({
-        app_id:a.app_id,name:$('#hp_name',body).value.trim(),app_type:$('#hp_type',body).value,
-        page_slug:$('#hp_slug',body).value,base_url:$('#hp_base',body).value.trim(),
-        health_url:$('#hp_health',body).value.trim(),admin_api_url:$('#hp_admin',body).value.trim(),
-        notes:$('#hp_notes',body).value.trim(),enabled:$('#hp_en',body).checked
-      })});
-      showToast('Details saved','ok');refresh();
-    }catch(e){st.textContent=e.message;btn.disabled=false;}
+  const openEditJson=()=>{
+    let pretty='{}';
+    try{pretty=JSON.stringify(JSON.parse(a.config_json||'{}'),null,2);}catch{pretty=a.config_json||'{}';}
+    openFormSheet({
+      title:'Advanced JSON Flags',
+      subtitle:a.name,
+      submitLabel:'Save JSON',
+      fields:[{name:'config_json',label:'config_json',type:'code',rows:7,default:pretty}],
+      onSubmit:async(payload)=>{
+        JSON.parse(payload.config_json||'{}');
+        await api('/admin/apps/'+encodeURIComponent(id)+'/config',{method:'POST',body:JSON.stringify({config_json:payload.config_json})});
+        showToast('JSON saved','ok');refresh();
+      }
+    });
   };
-  $('#hpDelete',body).onclick=async()=>{
-    if(!confirm(`Remove "${a.name}" from Granshi Central? Its own repo, D1, and R2 are untouched.`))return;
-    try{await api('/admin/apps/'+encodeURIComponent(a.app_id),{method:'DELETE'});_hubFocusAppId='';showToast('Removed','ok');refresh();}
+
+  const openInfoRowSheet=(label,val,editFn)=>{
+    openActionSheet({
+      title:label,
+      subtitle:val||'—',
+      actions:[
+        val?{label:'Copy Value',onClick:()=>copyHubText(val,label+' copied')}:null,
+        {label:'Edit Section',onClick:editFn}
+      ]
+    });
+  };
+
+  const pubRows=[
+    ['Version',a.latest_version?'v'+a.latest_version:'—',a.latest_version||''],
+    ['Min Version',a.min_version?'v'+a.min_version:'—',a.min_version||''],
+    ['Source .apk URL',a.apk_url||'—',a.apk_url||''],
+    ['Permanent Link',stableDlFull?'/download/'+id:'Not active',stableDlFull],
+    ['Public /apps',a.show_in_public===false?'Hidden':'Visible',''],
+    ['Description (NE)',a.description_ne||'—',a.description_ne||''],
+    ['Description (EN)',a.description_en||'—',a.description_en||''],
+    ['Icon URL',a.icon_url||'—',a.icon_url||''],
+    ['Sort Order',String(Number(a.sort_order||0)),'']
+  ];
+  const connRows=[
+    ['App ID',id,id],
+    ['Type',hubTypeLabel(a.app_type),''],
+    ['Linked Page',a.page_slug?'/'+a.page_slug:'—',a.page_slug?'/'+a.page_slug:''],
+    ['App URL',a.base_url||'—',a.base_url||''],
+    ['Health URL',a.health_url||'—',a.health_url||''],
+    ['Admin Bridge URL',a.admin_api_url||'—',a.admin_api_url||''],
+    ['Remote Config API','/api/public/app-config/'+id,pubCfgUrl],
+    ['Key Prefix',a.secret_prefix||'none',a.secret_prefix||''],
+    ['Last Check',hubRelTime(a.last_seen_at)+(a.last_health_ms!=null?' · '+Number(a.last_health_ms)+'ms':''),''],
+    ['Active',a.enabled?'Yes':'No','']
+  ];
+
+  const kvHtml=(arr,grp)=>arr.map((r,i)=>`<div class="kv-row" data-kv="${grp}:${i}" style="cursor:pointer"><span class="kv-lbl">${esc(r[0])}</span><span class="kv-val">${esc(r[1])}</span></div>`).join('');
+
+  body.innerHTML=`
+    <p class="hint-micro">Read-only view prevents accidental edits · Hold any row to Copy/Edit</p>
+    <div class="kv-group">
+      <div class="kv-head"><h4>Public &amp; APK</h4><button type="button" class="btn btn-ghost" id="inEditPub" style="padding:4px 10px;font-size:12px">Edit</button></div>
+      ${kvHtml(pubRows,'pub')}
+    </div>
+    <div class="kv-group">
+      <div class="kv-head"><h4>Connection &amp; Details</h4><button type="button" class="btn btn-ghost" id="inEditConn" style="padding:4px 10px;font-size:12px">Edit</button></div>
+      ${kvHtml(connRows,'conn')}
+    </div>
+    <div class="quick-strip">
+      <button type="button" class="qbtn gold" id="inDevSetup">Developer Setup</button>
+      <button type="button" class="qbtn" id="inPing">Check Health</button>
+      <button type="button" class="qbtn" id="inBridgeTest">Test Bridge</button>
+      <button type="button" class="qbtn" id="inMore">⋮ More</button>
+    </div>`;
+
+  $('#inEditPub',body).onclick=openEditPublic;
+  $('#inEditConn',body).onclick=openEditConnection;
+  $('#inDevSetup',body).onclick=()=>openDeveloperSetupSheet(a);
+  $('#inPing',body).onclick=async()=>{
+    const btn=$('#inPing',body);btn.disabled=true;
+    try{const r=await api('/admin/apps/'+encodeURIComponent(id)+'/ping',{method:'POST',body:'{}'});showToast(r.ok?`Live · ${r.ms}ms`:(r.error||'Health issue'),r.ok?'ok':'err');refresh();}
+    catch(e){showToast(e.message,'err');btn.disabled=false;}
+  };
+  $('#inBridgeTest',body).onclick=async()=>{
+    const btn=$('#inBridgeTest',body);btn.disabled=true;
+    try{const r=await api('/admin/apps/'+encodeURIComponent(id)+'/bridge/test',{method:'POST',body:'{}'});showToast(r.ok?(r.message||'Bridge connected ✓'):(r.error||'Bridge error'),r.ok?'ok':'err');}
     catch(e){showToast(e.message,'err');}
-  };
-  $('#hcRotate',body).onclick=async()=>{
-    if(!confirm(`Rotate key for "${a.name}"? The old GRANSHI_HUB_KEY stops working immediately.`))return;
-    try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/rotate-secret',{method:'POST',body:'{}'});_hubSecretOnce={app_id:a.app_id,secret:r.secret_once};showToast('New key generated','ok');refresh();}
-    catch(e){showToast(e.message,'err');}
-  };
-  $('#hcPing',body).onclick=async()=>{
-    const st=$('#hcKeyStatus',body),btn=$('#hcPing',body);st.textContent='Checking…';btn.disabled=true;
-    try{
-      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});
-      st.textContent=r.ok?`Live · HTTP ${r.http_status} · ${r.ms}ms`:`${r.status} · ${r.error||'HTTP '+r.http_status}`;
-      showToast(r.ok?'App is live':'Health check issue',r.ok?'ok':'err');
-      btn.disabled=false;
-    }catch(e){st.textContent=e.message;btn.disabled=false;}
-  };
-  $('#hcBridgeTest',body).onclick=async()=>{
-    const st=$('#hcKeyStatus',body),btn=$('#hcBridgeTest',body);st.textContent='Testing bridge…';btn.disabled=true;
-    try{
-      const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/test',{method:'POST',body:'{}'});
-      st.textContent=r.ok?(r.message||'Bridge connected ✓'):(r.error||'Bridge error');
-      showToast(r.ok?'Bridge connected':'Bridge issue',r.ok?'ok':'err');
-    }catch(e){st.textContent=e.message;showToast(e.message,'err');}
     finally{btn.disabled=false;}
   };
-  $('#hcGoMasterPrompt',body).onclick=()=>{_hubPropTab='appadmin';refresh();};
-  $('#hgCopyCode',body).onclick=()=>navigator.clipboard?.writeText(snippet).then(()=>showToast('Copied','ok')).catch(()=>showToast('Select text to copy',''));
+  $('#inMore',body).onclick=()=>openActionSheet({
+    title:a.name,
+    subtitle:'Advanced & Danger Zone',
+    actions:[
+      {label:'Preview Remote Config JSON ↗',href:pubCfgUrl},
+      {label:'Edit Advanced JSON Flags',onClick:openEditJson},
+      {label:'Rotate Connection Key',onClick:()=>openConfirmSheet({
+        title:'Rotate Key?',
+        message:`Old GRANSHI_HUB_KEY for "${a.name}" will stop working immediately.`,
+        confirmLabel:'Rotate Key',danger:true,
+        onConfirm:async()=>{const r=await api('/admin/apps/'+encodeURIComponent(id)+'/rotate-secret',{method:'POST',body:'{}'});_hubSecretOnce={app_id:id,secret:r.secret_once};showToast('New key generated','ok');refresh();}
+      })},
+      {label:'Remove App from Granshi Central',danger:true,onClick:()=>openConfirmSheet({
+        title:'Remove App?',
+        message:`Remove "${a.name}"? Its own repo, D1, and R2 remain untouched.`,
+        confirmLabel:'Remove',danger:true,
+        onConfirm:async()=>{await api('/admin/apps/'+encodeURIComponent(id),{method:'DELETE'});_hubFocusAppId='';showToast('Removed','ok');refresh();}
+      })}
+    ]
+  });
+
+  $$('[data-kv]',body).forEach(el=>{
+    const [grp,idx]=el.dataset.kv.split(':');
+    const row=(grp==='pub'?pubRows:connRows)[Number(idx)];
+    const editFn=grp==='pub'?openEditPublic:openEditConnection;
+    attachLongPress(el,()=>openInfoRowSheet(row[0],row[2]||row[1],editFn));
+    el.onclick=()=>{if(!el.dataset.lpHeld&&row[2])copyHubText(row[2],row[0]+' copied');};
+  });
 }
 
 async function renderUnifiedInbox(v){
   let notif={unread_messages:0,unread_emails:0,unread_hub_events:0};
   try{notif=await api('/admin/notifications')}catch{}
-  const uAll=Number(notif.unread_messages||0)+Number(notif.unread_hub_events||0);
   const ue=Number(notif.unread_emails||0);
-  v.innerHTML=`<div class="seg-bar">
-    <button type="button" class="${_inboxTab==='all'?'on':''}" data-it="all">All Apps${uAll>0?`<span class="seg-cnt">${uAll}</span>`:''}</button>
-    <button type="button" class="${_inboxTab==='email'?'on':''}" data-it="email">Email (info@)${ue>0?`<span class="seg-cnt">${ue}</span>`:''}</button>
+  const srcChip=(val,lbl)=>`<button type="button" class="chip ${_inboxTab==='all'&&_inboxFilter.source===val?'on':''}" data-ichip="${val}">${lbl}</button>`;
+  v.innerHTML=`<div class="chip-bar">
+    ${srcChip('','All')}
+    ${srcChip('error','Errors')}
+    ${srcChip('feedback','Feedback')}
+    ${srcChip('contact','Contact')}
+    ${srcChip('alert','Alerts')}
+    <button type="button" class="chip ${_inboxTab==='email'?'on':''}" data-iemail="1">Email (info@)${ue>0?` (${ue})`:''}</button>
   </div>
   <div id="inboxBody"></div>`;
-  $$('[data-it]',v).forEach(b=>b.onclick=()=>{_inboxTab=b.dataset.it;renderUnifiedInbox(v);});
+  $$('[data-ichip]',v).forEach(b=>b.onclick=()=>{
+    _inboxTab='all';
+    _inboxFilter.source=b.dataset.ichip;
+    renderUnifiedInbox(v);
+  });
+  const eb=$('[data-iemail]',v);if(eb)eb.onclick=()=>{_inboxTab='email';renderUnifiedInbox(v);};
   const body=$('#inboxBody',v);
   if(_inboxTab==='email')await renderMessages(body,'email');
   else await drawUnifiedAllStream(body,()=>{pollAdminNotifications();renderUnifiedInbox(v);});
@@ -3015,85 +3351,96 @@ async function drawUnifiedAllStream(body,onChange){
   const data=await api('/admin/inbox/all'+(qs.toString()?'?'+qs.toString():''));
   const items=Array.isArray(data.items)?data.items:[];
   const apps=Array.isArray(data.apps)?data.apps:[];
-  const srcLabel=s=>s==='alert'?'App Alert':s==='contact'?'Contact Form':'Feedback';
+  const srcLabel=it=>{
+    const et=String(it.event_type||'').toLowerCase();
+    if(it.source==='alert'){
+      if(['error','crash','bug'].includes(et)||it.severity==='critical')return 'Error';
+      if(['feedback','suggestion','review'].includes(et))return 'Feedback';
+      return 'App Alert';
+    }
+    if(it.source==='contact')return 'Contact';
+    return 'Feedback';
+  };
 
-  const rows=items.map(it=>{
-    const sevCls=it.severity==='critical'?'sev-critical':it.severity==='warn'?'sev-warn':'';
-    const stCls=it.status==='unread'?'st-unread':'';
-    const meta=[`<b>${esc(it.app_name||it.app_id)}</b>`,esc(srcLabel(it.source))];
-    if(it.source==='alert'&&it.severity&&it.severity!=='info')meta.push(`<span class="${sevCls}">${esc(it.severity)}</span>`);
-    meta.push(`<span class="${stCls}">${esc(it.status)}</span>`,esc((it.created_at||'').replace('T',' ').slice(0,16)));
-    const canReply=Boolean(it.sender_email&&(it.source==='alert'||it.source==='contact'));
-    return `<div class="hub-event-row ${it.status==='unread'?'is-unread':''}">
-      <div class="hub-ev-meta">${meta.join('<span aria-hidden="true">·</span>')}</div>
-      <div class="hub-ev-title">${esc(it.title)}</div>
-      ${it.body?`<div class="hub-body">${esc(it.body)}</div>`:''}
-      ${(it.sender_name||it.sender_email)?`<div class="muted" style="font-size:12px">From: ${esc(it.sender_name||'Visitor')}${it.sender_email?' · '+esc(it.sender_email):''}</div>`:''}
-      <div class="row" style="gap:6px;margin-top:8px">
-        ${it.status==='unread'?`<button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px" data-u-read="${esc(it.uid)}">Mark Read</button>`:''}
-        ${it.source==='alert'&&it.status!=='resolved'?`<button type="button" class="btn gold" style="padding:5px 10px;font-size:12px" data-u-resolve="${it.id}">Resolve</button>`:''}
-        ${canReply?`<button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px" data-u-reply-open="${esc(it.uid)}">Reply</button>`:''}
-        <button type="button" class="btn danger" style="padding:5px 10px;font-size:12px" data-u-del="${esc(it.uid)}">Delete</button>
+  const openInboxActions=it=>{
+    const [src,id]=it.uid.split(':');
+    const canReply=Boolean(it.sender_email&&(src==='alert'||src==='contact'));
+    openActionSheet({
+      title:it.title||srcLabel(it),
+      subtitle:(it.app_name||it.app_id)+' · '+srcLabel(it)+' · '+it.status,
+      actions:[
+        it.status==='unread'?{label:'Mark Read',onClick:async()=>{
+          if(src==='alert')await api('/admin/hub/events/'+id+'/status',{method:'POST',body:JSON.stringify({status:'read'})});
+          else if(src==='contact')await api('/admin/read/'+id,{method:'POST'});
+          onChange();
+        }}:null,
+        src==='alert'&&it.status!=='resolved'?{label:'Mark Resolved',onClick:async()=>{
+          await api('/admin/hub/events/'+id+'/status',{method:'POST',body:JSON.stringify({status:'resolved'})});
+          onChange();
+        }}:null,
+        canReply?{label:'Reply via Email',onClick:()=>openFormSheet({
+          title:'Reply',
+          subtitle:it.sender_email,
+          submitLabel:'Send Reply',
+          fields:[
+            {name:'to',label:'To',type:'email',required:true,default:it.sender_email},
+            src==='alert'?{name:'subject',label:'Subject',type:'text',required:true,default:'Re: ['+(it.app_name||it.app_id)+'] '+it.title}:null,
+            {name:'body',label:'Message',type:'textarea',rows:4,required:true,placeholder:'Write your reply…'}
+          ].filter(Boolean),
+          onSubmit:async(payload)=>{
+            if(src==='alert')await api('/admin/hub/events/'+id+'/reply',{method:'POST',body:JSON.stringify(payload)});
+            else await api('/admin/messages/'+id+'/reply',{method:'POST',body:JSON.stringify({reply_text:payload.body,attachments:[]})});
+            showToast('Reply sent','ok');onChange();
+          }
+        })}:null,
+        {label:'Copy Text',onClick:()=>copyHubText((it.title||'')+(it.body?'\n'+it.body:''),'Copied')},
+        {label:'Delete',danger:true,onClick:()=>openConfirmSheet({
+          title:'Delete Item?',
+          message:`Delete "${it.title||'this item'}" permanently?`,
+          confirmLabel:'Delete',danger:true,
+          onConfirm:async()=>{
+            if(src==='alert')await api('/admin/hub/events/'+id,{method:'DELETE'});
+            else if(src==='contact')await api('/admin/messages/'+id,{method:'DELETE'});
+            else if(src==='feedback')await api('/admin/comments/'+id,{method:'DELETE'});
+            showToast('Deleted','ok');onChange();
+          }
+        })}
+      ]
+    });
+  };
+
+  const rows=items.map((it,idx)=>{
+    const lbl=srcLabel(it);
+    const dotCls=lbl==='Error'?'down':it.severity==='warn'?'maintenance':it.status==='unread'?'live':'';
+    const meta=[`<b>${esc(it.app_name||it.app_id)}</b>`,esc(lbl),esc((it.created_at||'').replace('T',' ').slice(0,16))];
+    if(it.status==='unread')meta.push('<span class="st-unread">unread</span>');
+    return `<div class="arow" data-ui-row="${idx}" style="align-items:flex-start">
+      <div class="arow-main">
+        <div class="arow-title" style="font-size:13.5px"><span class="sdot ${dotCls}"></span><span>${esc(it.title)}</span></div>
+        ${it.body?`<div class="arow-sub" style="margin-top:3px;color:#334155">${esc(String(it.body).slice(0,180))}</div>`:''}
+        <div class="arow-sub" style="margin-top:4px">${meta.join('<span aria-hidden="true">·</span>')}</div>
       </div>
-      ${canReply?`<div class="reply-box" id="uRepBox-${esc(it.uid.replace(':','-'))}">
-        <label>To</label><input id="uRepTo-${esc(it.uid.replace(':','-'))}" value="${esc(it.sender_email)}" ${it.source==='contact'?'readonly':''}>
-        ${it.source==='alert'?`<label>Subject</label><input id="uRepSub-${esc(it.uid.replace(':','-'))}" value="${esc('Re: ['+(it.app_name||it.app_id)+'] '+it.title)}">`:''}
-        <label>Reply${it.source==='contact'?' (sent via noreply@ with Reply-To info@)':''}</label><textarea id="uRepBody-${esc(it.uid.replace(':','-'))}" rows="3" placeholder="Write your reply…"></textarea>
-        <div class="row"><button type="button" class="btn gold" data-u-reply-send="${esc(it.uid)}">Send Reply</button><span id="uRepSt-${esc(it.uid.replace(':','-'))}" class="muted"></span></div>
-      </div>`:''}
+      <button type="button" class="icon-dots" data-ui-menu="${idx}" aria-label="Message options">⋮</button>
     </div>`;
-  }).join('')||'<p class="muted" style="margin:14px 0">Inbox is empty for this filter.</p>';
+  }).join('')||'<p class="muted" style="padding:14px;margin:0">Nothing here for this filter.</p>';
 
-  body.innerHTML=`<div class="box" style="margin-top:0">
-    <div class="row" style="gap:8px;margin-bottom:8px;align-items:center">
-      <select id="ui_app" style="margin:0;width:auto;min-width:150px"><option value="">All Apps</option>${apps.map(a=>`<option value="${esc(a.app_id)}" ${_inboxFilter.app_id===a.app_id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
-      <select id="ui_src" style="margin:0;width:auto;min-width:130px"><option value="">All Types</option><option value="alert" ${_inboxFilter.source==='alert'?'selected':''}>App Alerts</option><option value="contact" ${_inboxFilter.source==='contact'?'selected':''}>Contact Form</option><option value="feedback" ${_inboxFilter.source==='feedback'?'selected':''}>Feedback</option></select>
-      <select id="ui_st" style="margin:0;width:auto;min-width:120px"><option value="">All Status</option><option value="unread" ${_inboxFilter.status==='unread'?'selected':''}>Unread</option><option value="resolved" ${_inboxFilter.status==='resolved'?'selected':''}>Resolved</option></select>
+  body.innerHTML=`
+    <div class="row" style="gap:6px;margin-bottom:8px;align-items:center">
+      <select id="ui_app" style="margin:0;flex:1;min-width:130px;padding:8px"><option value="">All Apps</option>${apps.map(a=>`<option value="${esc(a.app_id)}" ${_inboxFilter.app_id===a.app_id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+      <select id="ui_st" style="margin:0;width:auto;min-width:110px;padding:8px"><option value="">All Status</option><option value="unread" ${_inboxFilter.status==='unread'?'selected':''}>Unread</option><option value="resolved" ${_inboxFilter.status==='resolved'?'selected':''}>Resolved</option></select>
     </div>
-    ${rows}
-  </div>`;
+    <p class="hint-micro">Tap or hold any item for Reply / Resolve / Delete</p>
+    <div class="kv-group">${rows}</div>`;
 
   $('#ui_app',body).onchange=e=>{_inboxFilter.app_id=e.target.value;onChange();};
-  $('#ui_src',body).onchange=e=>{_inboxFilter.source=e.target.value;onChange();};
   $('#ui_st',body).onchange=e=>{_inboxFilter.status=e.target.value;onChange();};
-  $$('[data-u-read]',body).forEach(b=>b.onclick=async()=>{
-    const [src,id]=b.dataset.uRead.split(':');
-    try{
-      if(src==='alert')await api('/admin/hub/events/'+id+'/status',{method:'POST',body:JSON.stringify({status:'read'})});
-      else if(src==='contact')await api('/admin/read/'+id,{method:'POST'});
-      onChange();
-    }catch(e){showToast(e.message,'err');}
+  $$('[data-ui-row]',body).forEach(el=>{
+    const it=items[Number(el.dataset.uiRow)];if(!it)return;
+    attachLongPress(el,()=>openInboxActions(it));
+    el.onclick=e=>{if(e.target.closest('button')||el.dataset.lpHeld)return;openInboxActions(it);};
   });
-  $$('[data-u-resolve]',body).forEach(b=>b.onclick=async()=>{
-    try{await api('/admin/hub/events/'+b.dataset.uResolve+'/status',{method:'POST',body:JSON.stringify({status:'resolved'})});onChange();}
-    catch(e){showToast(e.message,'err');}
-  });
-  $$('[data-u-del]',body).forEach(b=>b.onclick=async()=>{
-    if(!confirm('Delete this item permanently?'))return;
-    const [src,id]=b.dataset.uDel.split(':');
-    try{
-      if(src==='alert')await api('/admin/hub/events/'+id,{method:'DELETE'});
-      else if(src==='contact')await api('/admin/messages/'+id,{method:'DELETE'});
-      else if(src==='feedback')await api('/admin/comments/'+id,{method:'DELETE'});
-      showToast('Deleted','ok');onChange();
-    }catch(e){showToast(e.message,'err');}
-  });
-  $$('[data-u-reply-open]',body).forEach(b=>b.onclick=()=>$('#uRepBox-'+b.dataset.uReplyOpen.replace(':','-'),body)?.classList.toggle('open'));
-  $$('[data-u-reply-send]',body).forEach(b=>b.onclick=async()=>{
-    const uid=b.dataset.uReplySend,key=uid.replace(':','-'),[src,id]=uid.split(':');
-    const st=$('#uRepSt-'+key,body),text=$('#uRepBody-'+key,body).value.trim();
-    if(!text){st.textContent='Write a reply first.';return;}
-    b.disabled=true;st.textContent='Sending…';
-    try{
-      if(src==='alert'){
-        await api('/admin/hub/events/'+id+'/reply',{method:'POST',body:JSON.stringify({
-          to:$('#uRepTo-'+key,body).value.trim(),subject:$('#uRepSub-'+key,body).value.trim(),body:text
-        })});
-      }else if(src==='contact'){
-        await api('/admin/messages/'+id+'/reply',{method:'POST',body:JSON.stringify({reply_text:text,attachments:[]})});
-      }
-      showToast('Reply sent','ok');onChange();
-    }catch(e){st.textContent=e.message;b.disabled=false;}
+  $$('[data-ui-menu]',body).forEach(btn=>{
+    btn.onclick=e=>{e.stopPropagation();const it=items[Number(btn.dataset.uiMenu)];if(it)openInboxActions(it);};
   });
 }
 
@@ -3131,7 +3478,7 @@ async function drawAlertsList(body,opts={}){
         <div class="row"><button type="button" class="btn gold" data-ev-reply-send="${ev.id}">Send Email Reply</button><span id="evRepSt-${ev.id}" class="muted"></span></div>
       </div>`:''}
     </div>`;
-  }).join('')||'<p class="muted" style="margin:12px 0">No alerts yet. Events sent by this app will appear here.</p>';
+  }).join('')||'<p class="muted" style="margin:12px 0">No alerts yet.</p>';
 
   body.innerHTML=`<div class="box" style="margin-top:0">
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -3150,7 +3497,7 @@ async function drawAlertsList(body,opts={}){
   $('#hf_sev',body).onchange=e=>{_hubAlertFilter.severity=e.target.value;onChange();};
   const ma=$('#haMarkAll',body);if(ma)ma.onclick=async()=>{await api('/admin/hub/events/mark-all-read',{method:'POST',body:JSON.stringify({app_id:appId||''})});showToast('Marked read','ok');onChange();};
   $$('[data-ev-st]',body).forEach(b=>b.onclick=async()=>{await api('/admin/hub/events/'+b.dataset.evId+'/status',{method:'POST',body:JSON.stringify({status:b.dataset.evSt})});onChange();});
-  $$('[data-ev-del]',body).forEach(b=>b.onclick=async()=>{if(!confirm('Delete this alert?'))return;await api('/admin/hub/events/'+b.dataset.evDel,{method:'DELETE'});onChange();});
+  $$('[data-ev-del]',body).forEach(b=>b.onclick=()=>openConfirmSheet({title:'Delete Alert?',message:'Delete this alert permanently?',confirmLabel:'Delete',danger:true,onConfirm:async()=>{await api('/admin/hub/events/'+b.dataset.evDel,{method:'DELETE'});onChange();}}));
   $$('[data-ev-reply-open]',body).forEach(b=>b.onclick=()=>$('#evReplyBox-'+b.dataset.evReplyOpen,body)?.classList.toggle('open'));
   $$('[data-ev-reply-send]',body).forEach(b=>b.onclick=async()=>{
     const id=b.dataset.evReplySend,st=$('#evRepSt-'+id,body);b.disabled=true;st.textContent='Sending…';

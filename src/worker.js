@@ -240,6 +240,25 @@ function sanitizePublicAppConfigUrl(raw) {
   return "";
 }
 
+function isSelfDownloadRedirectUrl(raw, appId, originUrl = null) {
+  const s = sanitizePublicAppConfigUrl(raw);
+  if (!s || !appId) return false;
+  const targetPath = "/download/" + normalizeHubAppId(appId);
+  if (s.startsWith("/")) {
+    const clean = s.split("?")[0].split("#")[0].replace(/\/+$/, "").toLowerCase();
+    return clean === targetPath;
+  }
+  try {
+    const parsed = new URL(s);
+    const cleanPath = parsed.pathname.replace(/\/+$/, "").toLowerCase();
+    if (cleanPath !== targetPath) return false;
+    if (!originUrl) return parsed.hostname.toLowerCase() === "gopalkoirala.com.np";
+    return parsed.origin.toLowerCase() === String(originUrl).toLowerCase() || parsed.hostname.toLowerCase() === "gopalkoirala.com.np";
+  } catch {
+    return false;
+  }
+}
+
 function parseSafeJsonObject(raw) {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
   try {
@@ -2446,6 +2465,9 @@ async function api(req, env, ctx = null) {
     const apkUrl = String(x.apk_url ?? "").trim().slice(0, 400);
     const latestVersion = String(x.latest_version ?? "").trim().slice(0, 40);
     if (apkUrl && !sanitizePublicAppConfigUrl(apkUrl)) return json({ error: "APK / Download URL must be a valid https://, http://, or /path URL." }, 400);
+    if (apkUrl && isSelfDownloadRedirectUrl(apkUrl, appId, u.origin)) {
+      return json({ error: `Do not paste /download/${appId} here (it causes a redirect loop). Paste the real .apk source URL (e.g. GitHub Release or R2 .apk link).` }, 400);
+    }
     if (iconUrl && !sanitizePublicAppConfigUrl(iconUrl)) return json({ error: "Icon URL must be a valid https://, http://, or /path URL." }, 400);
     if (!isSafeExternalHttpsUrl(baseUrl, true)) return json({ error: "Base URL must be a valid public https:// URL." }, 400);
     if (!isSafeExternalHttpsUrl(healthUrl, true)) return json({ error: "Health URL must be a valid public https:// URL." }, 400);
@@ -2516,6 +2538,9 @@ async function api(req, env, ctx = null) {
     const apkUrl = String(x.apk_url ?? existing.apk_url).trim().slice(0, 400);
     if (apkUrl && !sanitizePublicAppConfigUrl(apkUrl)) {
       return json({ error: "APK / Download URL must be a valid https://, http://, or /path URL." }, 400);
+    }
+    if (apkUrl && isSelfDownloadRedirectUrl(apkUrl, appId, u.origin)) {
+      return json({ error: `Do not paste /download/${appId} here (it causes a redirect loop). Paste the real .apk source URL (e.g. GitHub Release or R2 .apk link).` }, 400);
     }
     const noticeEn = String(x.notice_en ?? existing.notice_en).trim().slice(0, 600);
     const noticeNe = String(x.notice_ne ?? existing.notice_ne).trim().slice(0, 600);
@@ -2787,12 +2812,18 @@ async function api(req, env, ctx = null) {
     const filterSource = String(u.searchParams.get("source") || "").trim().toLowerCase();
     const items = [];
 
-    if (!filterSource || filterSource === "alert") {
+    if (!filterSource || filterSource === "alert" || filterSource === "error" || filterSource === "feedback") {
       const evSql = filterApp
         ? "SELECT e.*, a.name AS app_name FROM hub_events e LEFT JOIN connected_apps a ON a.app_id=e.app_id WHERE e.app_id=? ORDER BY e.created_at DESC, e.id DESC LIMIT 100"
         : "SELECT e.*, a.name AS app_name FROM hub_events e LEFT JOIN connected_apps a ON a.app_id=e.app_id ORDER BY e.created_at DESC, e.id DESC LIMIT 100";
       const evRows = filterApp ? await safeAll(env, evSql, filterApp) : await safeAll(env, evSql);
       for (const e of evRows) {
+        const evType = String(e.event_type || "info").toLowerCase();
+        const evSev = String(e.severity || "info").toLowerCase();
+        const isErrEvent = evType === "error" || evType === "crash" || evType === "bug" || evSev === "critical";
+        const isFbEvent = evType === "feedback" || evType === "suggestion" || evType === "review";
+        if (filterSource === "error" && !isErrEvent) continue;
+        if (filterSource === "feedback" && !isFbEvent) continue;
         const isUnread = e.status === "unread";
         if (filterStatus === "unread" && !isUnread) continue;
         if (filterStatus === "resolved" && e.status !== "resolved") continue;
@@ -2806,8 +2837,8 @@ async function api(req, env, ctx = null) {
           body: e.body || "",
           sender_name: e.sender_name || "",
           sender_email: e.sender_email || "",
-          severity: e.severity || "info",
-          event_type: e.event_type || "info",
+          severity: evSev,
+          event_type: evType,
           status: e.status || "unread",
           is_read: !isUnread,
           reply_text: "",
@@ -3984,6 +4015,9 @@ export default {
       const targetUrl = sanitizePublicAppConfigUrl(appRow?.apk_url || "");
       if (!appRow || !targetUrl) {
         return new Response("Download not available for this app.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } });
+      }
+      if (isSelfDownloadRedirectUrl(targetUrl, dlAppId, u.origin)) {
+        return new Response(`Invalid download target: /download/${dlAppId} cannot point to itself. Open Granshi Central -> ${appRow.name} -> Controls and paste the real source .apk URL (GitHub Release or R2 link).`, { status: 409, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } });
       }
       const absTarget = targetUrl.startsWith("/") ? seoOrigin(u) + targetUrl : targetUrl;
       if (req.method === "GET") {
