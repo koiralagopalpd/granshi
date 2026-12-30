@@ -2677,6 +2677,37 @@ async function api(req, env, ctx = null) {
     return json({ ok: true, created: true, app: adminAppRow(created), secret_once: secret });
   }
 
+  if (p === "/api/admin/apps/broadcast-notice" && method === "POST") {
+    await ensureHubTables(env);
+    const x = await body(req);
+    const clear = x.clear === true || x.clear === 1 || x.clear === "1";
+    const noticeEn = clear ? "" : String(x.notice_en || "").trim().slice(0, 600);
+    const noticeNe = clear ? "" : String(x.notice_ne || "").trim().slice(0, 600);
+    const noticeLevel = HUB_NOTICE_LEVELS.has(String(x.notice_level || "")) ? String(x.notice_level) : "info";
+    if (!clear && !noticeEn && !noticeNe) {
+      return json({ error: "Enter a notice message (Nepali or English), or choose Clear." }, 400);
+    }
+    const targetAll = x.target === "all" || !Array.isArray(x.app_ids) || !x.app_ids.length;
+    const now = new Date().toISOString();
+    let updatedCount = 0;
+    if (targetAll) {
+      const r = await env.DB.prepare(
+        "UPDATE connected_apps SET notice_en=?, notice_ne=?, notice_level=?, updated_at=? WHERE enabled=1"
+      ).bind(noticeEn, noticeNe, noticeLevel, now).run();
+      updatedCount = Number(r?.meta?.changes || 0);
+    } else {
+      const ids = [...new Set(x.app_ids.map(normalizeHubAppId).filter(Boolean))].slice(0, 100);
+      for (const id of ids) {
+        const r = await env.DB.prepare(
+          "UPDATE connected_apps SET notice_en=?, notice_ne=?, notice_level=?, updated_at=? WHERE app_id=?"
+        ).bind(noticeEn, noticeNe, noticeLevel, now, id).run();
+        updatedCount += Number(r?.meta?.changes || 0);
+      }
+    }
+    await logHubAudit(env, who, "all", clear ? "clear_notice" : "broadcast_notice", `${clear ? "Cleared" : "Broadcasted"} ${noticeLevel} notice across ${updatedCount} app(s)`);
+    return json({ ok: true, updated: updatedCount, cleared: clear });
+  }
+
   const rotateMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/rotate-secret$/);
   if (rotateMatch && method === "POST") {
     await ensureHubTables(env);

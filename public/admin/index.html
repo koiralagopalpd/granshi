@@ -25,21 +25,26 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .side{position:sticky;top:0;z-index:80;background:#101a2c;border-bottom:1px solid #d8b46a44}
 .side-top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:8px}
 .brand-home{background:transparent;border:0;color:#f5e4ba;font-size:15px;font-weight:800;letter-spacing:.4px;padding:6px 4px;cursor:pointer;white-space:nowrap}
-.admin-tabs{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:0 12px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.admin-tabs{position:sticky;top:52px;z-index:75;background:#101a2c;border-bottom:1px solid #d8b46a33;display:flex;align-items:center;gap:4px;overflow-x:auto;padding:0 12px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .admin-tabs::-webkit-scrollbar{display:none}
-.admin-tabs button{position:relative;background:transparent;border:1px solid transparent;color:#cbd5e1;font:600 13px system-ui;padding:7px 12px;border-radius:8px;white-space:nowrap;flex-shrink:0;cursor:pointer;min-height:40px;transition:background .15s,color .15s;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.admin-tabs button{position:relative;background:transparent;border:1px solid transparent;color:#cbd5e1;font:600 13px system-ui,sans-serif;padding:7px 14px;border-radius:10px;white-space:nowrap;flex-shrink:0;cursor:pointer;min-height:40px;transition:background .15s,color .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.admin-tabs button svg{width:17px;height:17px;flex-shrink:0}
 .admin-tabs button:hover{color:#fff;background:#1b2c47}
 .admin-tabs button.active{background:#d8b46a;color:#101a2c;font-weight:700}
-.nav-dot-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#dc2626;color:#fff;font:700 10.5px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.main{padding:14px clamp(12px,2.4vw,28px) calc(36px + env(safe-area-inset-bottom,0px));min-width:0;width:100%;max-width:1180px;margin:0 auto;overflow-x:clip}
+.admin-tabs .bnav-lbl{line-height:1}
+.nav-dot-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;border-radius:99px;background:#dc2626;color:#fff;font:700 10px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.main{padding:14px clamp(12px,2.4vw,28px) calc(40px + env(safe-area-inset-bottom,0px));min-width:0;width:100%;max-width:1180px;margin:0 auto;overflow-x:clip}
 @media(max-width:768px){
-  .admin-tabs{position:fixed;left:0;right:0;bottom:0;z-index:120;background:#101a2c;border-top:1px solid #d8b46a44;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-  .admin-tabs button{min-height:48px;border-radius:10px;font-size:12.5px;padding:6px 4px}
-  .main{padding:12px 12px calc(86px + env(safe-area-inset-bottom,0px))}
-  .admin-toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))!important}
+  .admin-tabs{position:fixed;top:auto;left:0;right:0;bottom:0;z-index:120;background:#101a2c;border-bottom:0;border-top:1px solid rgba(216,180,106,.28);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;box-shadow:0 -4px 18px rgba(15,23,42,.22)}
+  .admin-tabs button{flex-direction:column;gap:3px;min-height:52px;border-radius:12px;font-size:11px;font-weight:600;padding:6px 4px;border:0}
+  .admin-tabs button.active{background:transparent;color:#f5e4ba}
+  .admin-tabs button.active::before{content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);width:48px;height:28px;border-radius:99px;background:rgba(216,180,106,.22);z-index:-1}
+  .admin-tabs .nav-dot-cnt{position:absolute;top:4px;right:calc(50% - 22px);min-width:16px;height:16px;font-size:9.5px;padding:0 4px}
+  .main,#app.focus-mode .main{padding:12px 12px calc(92px + env(safe-area-inset-bottom,0px))!important}
+  .admin-toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
   .sheet{padding-bottom:env(safe-area-inset-bottom,0px)}
-  .chip,.qbtn,.icon-dots,.prop-crumb-back,.btn{min-height:44px}
-  .icon-dots{min-width:44px}
+  .chip,.qbtn,.icon-dots,.prop-crumb-back,.btn{min-height:42px}
+  .icon-dots{min-width:42px}
 }
 #tabTitle{font-size:18px!important;color:#172640!important;margin:2px 0 10px!important}
 .ov-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
@@ -121,8 +126,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .media-card{border:1px solid #e5e9ef;border-radius:10px;padding:8px;background:#fff;display:flex;flex-direction:column;gap:6px}
 .media-card-thumb{width:100%;height:100px;object-fit:cover;border-radius:7px;background:#eef1f6;display:grid;place-items:center;font-size:12px;color:#525d70;overflow:hidden}
 @media(max-width:600px){#pageEd .editor-mode-tabs{grid-template-columns:1fr}}
-@media(max-width:900px){.side{min-height:54px;gap:4px;padding:6px 8px}.side h2{display:block;font-size:12px;padding-right:6px;margin-right:2px}.side button{padding:8px 9px;font-size:11px}.main{padding:12px}.builder{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
-@media(max-width:430px){.side h2{font-size:10px;letter-spacing:1px}.side button{padding:7px 8px;font-size:10px}.main{padding:10px}}
+@media(max-width:900px){.builder{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
 .admin-dept-list{display:flex;flex-direction:column;border:1px solid #e1e6ef;border-radius:12px;overflow:hidden;margin-top:10px;background:#fff}
 .admin-dept-row{display:flex;align-items:center;gap:11px;padding:12px 13px;border-bottom:1px solid #eef2f6;background:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .15s}
 .admin-dept-row:last-child{border-bottom:0}
@@ -323,13 +327,13 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
         <button id="logout" class="btn danger" style="padding:6px 10px;font-size:12px;white-space:nowrap">Logout</button>
       </div>
     </div>
-    <nav class="admin-tabs" id="adminNavTabs" aria-label="Admin sections">
-      <button type="button" data-tab="apps">Apps</button>
-      <button type="button" data-tab="notices">Notices</button>
-      <button type="button" data-tab="inbox">Inbox <span id="navInboxBadge" class="nav-dot-cnt hidden">0</span></button>
-      <button type="button" data-tab="settings">Settings</button>
-    </nav>
   </header>
+  <nav class="admin-tabs" id="adminNavTabs" aria-label="Admin sections">
+    <button type="button" data-tab="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="bnav-lbl">Apps</span></button>
+    <button type="button" data-tab="notices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="bnav-lbl">Notices</span></button>
+    <button type="button" data-tab="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><span class="bnav-lbl">Inbox</span><span id="navInboxBadge" class="nav-dot-cnt hidden">0</span></button>
+    <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="bnav-lbl">Settings</span></button>
+  </nav>
   <main class="main">
     <div id="adminOfflineNotice" class="notice hidden">Offline mode — reconnect to save changes or load Inbox.</div>
     <button class="btn" id="exitFocus" type="button">← Back</button>
@@ -2577,20 +2581,16 @@ function openAppActionMenu(a,refresh,onDeleted){
   const detailUrl=a.is_builtin?'/':('/apps/'+encodeURIComponent(a.app_id));
   const openUrl=(!a.is_builtin&&a.app_type!=='apk')?safeHubUrl(a.base_url||''):'';
   const dlUrl=a.public_download_url?location.origin+'/download/'+encodeURIComponent(a.app_id):'';
+  const needsSetup=!a.is_builtin&&!safeHubUrl(a.admin_api_url||'');
   openActionSheet({
     title:a.name,
     subtitle:hubTypeLabel(a.app_type)+' · '+hubStatusLabel(a).text+(a.latest_version?' · v'+a.latest_version:''),
     actions:[
-      {label:'Overview',onClick:()=>{_hubFocusAppId=a.app_id;_hubPropTab='overview';pushAppFocusState(a.app_id);refresh();}},
       {label:a.is_builtin?'Open Website ↗':'Open Official Page ↗',href:detailUrl},
       openUrl?{label:'Open Web App ↗',href:openUrl}:null,
       dlUrl?{label:'Copy Permanent Download Link',onClick:()=>copyHubText(dlUrl,'Download link copied')}:null,
-      !a.is_builtin?{label:'Check Health Now',onClick:async()=>{
-        try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});showToast(r.ok?`Live · ${r.ms}ms`:(r.error||'Health issue'),r.ok?'ok':'err');refresh();}
-        catch(e){showToast(e.message,'err');}
-      }}:null,
-      {label:a.maintenance_mode?'Turn OFF Maintenance':'Turn ON Maintenance',onClick:()=>toggleMaintenanceConfirm(a,refresh)},
-      !a.is_builtin?{label:'Developer Setup (Prompt & Code)',onClick:()=>openDeveloperSetupSheet(a)}:null,
+      {label:'Notices & Maintenance',onClick:()=>tab('notices')},
+      needsSetup?{label:'Connect App (Setup Guide)',onClick:()=>openDeveloperSetupSheet(a)}:null,
       !a.is_builtin?{label:'Remove App',danger:true,onClick:()=>openConfirmSheet({
         title:'Remove App?',
         message:`Remove "${a.name}" from Granshi Central? Its own repo, D1, and R2 remain untouched.`,
@@ -2599,6 +2599,61 @@ function openAppActionMenu(a,refresh,onDeleted){
       })}:null
     ]
   });
+}
+
+function openSharedHealthSheet(apps,onDone){
+  const {body}=openSheetBase('System Health','Check website & all connected apps in one place');
+  const drawRows=(list,busy=false)=>{
+    const rows=list.map((a,i)=>{
+      const st=hubStatusLabel(a);
+      const ms=a.last_health_ms!=null?`${Number(a.last_health_ms)}ms`:'';
+      const sub=[st.text,hubRelTime(a.last_seen_at),ms,a.last_health_error].filter(Boolean).join(' · ');
+      return `<div class="kv-row" style="align-items:center">
+        <div style="min-width:0;flex:1">
+          <div class="arow-title"><span class="sdot ${st.dot}"></span><span>${esc(a.name)}</span></div>
+          <div class="arow-sub">${esc(sub)}</div>
+        </div>
+        <button type="button" class="btn btn-ghost" data-sh-ping="${i}" ${busy?'disabled':''} style="padding:5px 10px;font-size:12px">Ping</button>
+      </div>`;
+    }).join('');
+    body.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span class="hint-micro" style="margin:0">${list.length} service${list.length===1?'':'s'}</span>
+      <button type="button" class="btn gold" id="shPingAll" ${busy?'disabled':''} style="padding:7px 12px;font-size:12.5px">${busy?'Checking…':'Check All Now'}</button>
+    </div>
+    <div class="kv-group" style="margin:0">${rows}</div>`;
+    const allBtn=$('#shPingAll',body);
+    if(allBtn)allBtn.onclick=async()=>{
+      drawRows(list,true);
+      let okN=0,failN=0;
+      const next=[...list];
+      for(let i=0;i<next.length;i++){
+        try{
+          const r=await api('/admin/apps/'+encodeURIComponent(next[i].app_id)+'/ping',{method:'POST',body:'{}'});
+          next[i]={...next[i],status:r.ok?'live':'down',last_health_ms:r.ms??null,last_health_error:r.ok?'':(r.error||'Issue'),last_seen_at:new Date().toISOString()};
+          if(r.ok)okN++;else failN++;
+        }catch(e){
+          next[i]={...next[i],status:'down',last_health_error:e.message||'Error'};
+          failN++;
+        }
+      }
+      showToast(`Health: ${okN} live${failN?`, ${failN} issue${failN===1?'':'s'}`:''}`,failN?'err':'ok');
+      drawRows(next,false);
+      onDone?.();
+    };
+    $$('[data-sh-ping]',body).forEach(btn=>btn.onclick=async()=>{
+      const idx=Number(btn.dataset.shPing),target=list[idx];if(!target)return;
+      btn.disabled=true;btn.textContent='…';
+      try{
+        const r=await api('/admin/apps/'+encodeURIComponent(target.app_id)+'/ping',{method:'POST',body:'{}'});
+        const next=[...list];
+        next[idx]={...target,status:r.ok?'live':'down',last_health_ms:r.ms??null,last_health_error:r.ok?'':(r.error||'Issue'),last_seen_at:new Date().toISOString()};
+        showToast(r.ok?`${target.name}: Live · ${r.ms}ms`:(r.error||'Health issue'),r.ok?'ok':'err');
+        drawRows(next,false);
+        onDone?.();
+      }catch(e){showToast(e.message,'err');btn.disabled=false;btn.textContent='Ping';}
+    });
+  };
+  drawRows(apps,false);
 }
 
 async function renderAppsWorkspace(v){
@@ -2665,8 +2720,7 @@ async function renderAppsWorkspace(v){
           <p class="hint-micro" style="margin:2px 0 0">Tap for Overview · Hold or ⋮ for options</p>
         </div>
         <div class="row" style="gap:6px;align-items:center">
-          <a class="link-quiet" href="/apps" target="_blank" rel="noopener">/apps ↗</a>
-          ${externalApps.length?`<button type="button" class="icon-dots" id="hubListMenu" aria-label="Apps actions">⋮</button>`:''}
+          <button type="button" class="btn btn-ghost" id="hubHealthBtn" style="padding:7px 11px;font-size:12.5px">Health</button>
           <button type="button" class="btn gold" id="hubShowAddBtn" style="padding:7px 12px;font-size:12.5px">＋ Add</button>
         </div>
       </div>
@@ -2682,25 +2736,10 @@ async function renderAppsWorkspace(v){
     _inboxFilter=b.dataset.inbox==='unread'?{app_id:'',source:'',status:'unread'}:{app_id:'',source:'alert',status:''};
     tab('inbox');
   });
+  const healthBtn=$('#hubHealthBtn',v);
+  if(healthBtn)healthBtn.onclick=()=>openSharedHealthSheet(apps,()=>renderAppsWorkspace(v));
   const addBtn=$('#hubShowAddBtn',v);
   if(addBtn)addBtn.onclick=()=>openAddAppSheet(availPages,newId=>{_hubFocusAppId=newId;_hubPropTab='overview';pushAppFocusState(newId);renderAppsWorkspace(v);});
-  const listMenu=$('#hubListMenu',v);
-  if(listMenu)listMenu.onclick=()=>openActionSheet({
-    title:'Apps Actions',
-    subtitle:`${externalApps.length} connected app${externalApps.length===1?'':'s'}`,
-    actions:[
-      {label:'Check All Health Now',onClick:async()=>{
-        let okCount=0,failCount=0;
-        for(const ex of externalApps){
-          try{const r=await api('/admin/apps/'+encodeURIComponent(ex.app_id)+'/ping',{method:'POST',body:'{}'});if(r.ok)okCount++;else failCount++;}
-          catch{failCount++;}
-        }
-        showToast(`Health check: ${okCount} live${failCount?`, ${failCount} issue${failCount===1?'':'s'}`:''}`,failCount?'err':'ok');
-        renderAppsWorkspace(v);
-      }},
-      {label:'Open Public /apps ↗',href:'/apps'}
-    ]
-  });
   const sEl=$('#hubAppSearch',v);
   if(sEl){
     sEl.oninput=()=>{
@@ -2802,15 +2841,11 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
         <button type="button" class="ov-stat" data-go-pt="content"><small>Sections</small><strong>${depts.length}</strong></button>
         <button type="button" class="ov-stat" data-go-notices="1"><small>Notice</small><strong>${(a.notice_en||a.notice_ne)?'Active':'None'}</strong></button>
       </div>
-      <div class="quick-strip">
+      <div class="row" style="gap:8px;margin-bottom:12px">
         <a class="qbtn gold" href="/" target="_blank" rel="noopener">Open Website ↗</a>
-        <button type="button" class="qbtn" data-go-pt="content">Content</button>
-        <button type="button" class="qbtn" data-go-pt="site">Site &amp; Menu</button>
-        <button type="button" class="qbtn" data-go-pt="health">Health</button>
-        <button type="button" class="qbtn" data-go-notices="1">Notices &amp; Maintenance</button>
-        <a class="qbtn" href="/apps" target="_blank" rel="noopener">/apps ↗</a>
+        <a class="qbtn" href="/apps" target="_blank" rel="noopener">Public /apps ↗</a>
       </div>
-      <div class="kv-group" style="margin-top:10px">
+      <div class="kv-group" style="margin-top:0">
         <div class="kv-head"><h4>Site Summary</h4><button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" data-go-notices="1">Manage</button></div>
         <div class="kv-row"><span class="kv-lbl">Maintenance</span><span class="kv-val">${a.maintenance_mode?'<b class="st-maintenance">ON</b>':'OFF'}</span></div>
         <div class="kv-row"><span class="kv-lbl">Active Notice</span><span class="kv-val">${esc(a.notice_ne||a.notice_en||'None')}</span></div>
@@ -2835,18 +2870,13 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
       <button type="button" class="ov-stat" id="ovGoAlerts"><small>Alerts</small><strong>${unread}</strong></button>
       <div class="ov-stat" style="cursor:default"><small>Version</small><strong>${a.latest_version?'v'+esc(a.latest_version):'—'}</strong></div>
     </div>
-    <div class="quick-strip">
+    <div class="row" style="gap:8px;margin-bottom:12px">
       <a class="qbtn gold" href="${esc(detailUrl)}" target="_blank" rel="noopener">Official Page ↗</a>
       ${openUrl?`<a class="qbtn" href="${esc(openUrl)}" target="_blank" rel="noopener">Open Web App ↗</a>`:''}
-      <button type="button" class="qbtn" id="ovPing">Health Check</button>
-      <button type="button" class="qbtn" id="ovMaint">${a.maintenance_mode?'Maint: ON':'Maint: OFF'}</button>
-      <button type="button" class="qbtn" id="ovGoTools">Tools</button>
-      <button type="button" class="qbtn" id="ovGoNotices">Notices</button>
-      <button type="button" class="qbtn" id="ovDevSetup">Developer Setup</button>
     </div>
-    <div id="ovLiveBridge" style="margin-top:10px"></div>
-    <div class="kv-group" style="margin-top:10px">
-      <div class="kv-head"><h4>At a Glance</h4><button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" id="ovGoInfo">Info &amp; Edit</button></div>
+    <div id="ovLiveBridge" style="margin-bottom:12px"></div>
+    <div class="kv-group" style="margin-top:0">
+      <div class="kv-head"><h4>At a Glance</h4><button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" id="ovGoInfo">Details</button></div>
       <div class="kv-row"><span class="kv-lbl">Official Page</span><span class="kv-val"><a href="${esc(detailUrl)}" target="_blank" rel="noopener"><code>${esc(detailUrl)}</code> ↗</a></span></div>
       <div class="kv-row" id="ovDlRow" style="cursor:${dlUrl?'pointer':'default'}"><span class="kv-lbl">Download Link</span><span class="kv-val">${dlUrl?`<code>/download/${esc(a.app_id)}</code> <span class="muted">(tap to copy)</span>`:'<span class="muted">Not set</span>'}</span></div>
       <div class="kv-row"><span class="kv-lbl">Active Notice</span><span class="kv-val">${esc(a.notice_ne||a.notice_en||'None')}</span></div>
@@ -2855,16 +2885,7 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
     </div>`;
 
   $('#ovGoAlerts',body).onclick=()=>{_inboxTab='all';_inboxFilter={app_id:a.app_id,source:'alert',status:''};tab('inbox');};
-  $('#ovGoTools',body).onclick=()=>{_hubPropTab='tools';refresh();};
-  $('#ovGoNotices',body).onclick=()=>tab('notices');
   $('#ovGoInfo',body).onclick=()=>{_hubPropTab='info';refresh();};
-  $('#ovDevSetup',body).onclick=()=>openDeveloperSetupSheet(a);
-  $('#ovMaint',body).onclick=()=>toggleMaintenanceConfirm(a,refresh);
-  $('#ovPing',body).onclick=async()=>{
-    const btn=$('#ovPing',body);btn.disabled=true;
-    try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});showToast(r.ok?`Live · ${r.ms}ms`:(r.error||'Health issue'),r.ok?'ok':'err');refresh();}
-    catch(e){showToast(e.message,'err');btn.disabled=false;}
-  };
   const dlRow=$('#ovDlRow',body);
   if(dlRow&&dlUrl){
     dlRow.onclick=()=>{if(!dlRow.dataset.lpHeld)copyHubText(dlUrl,'Download link copied');};
@@ -2874,7 +2895,7 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
   const slot=$('#ovLiveBridge',body);
   if(!bridgeReady){
     slot.innerHTML=`<div class="kv-group" style="margin-bottom:0">
-      <div class="kv-row"><span class="kv-lbl">Admin Bridge</span><span class="kv-val"><span class="muted">${!safeBridge?'Bridge URL not set':'Server secret not set'}</span></span></div>
+      <div class="kv-row"><span class="kv-lbl">Admin Bridge</span><span class="kv-val"><span class="muted">${!safeBridge?'Not connected yet (see README.md)':'Server secret not set'}</span></span></div>
     </div>`;
     return;
   }
@@ -2885,6 +2906,8 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
     const metricArr=Array.isArray(sum.metrics)?sum.metrics:[];
     const metricsHtml=metricArr.length
       ?`<div class="ov-stats ov-stats-4" style="margin:0 0 10px">${metricArr.slice(0,8).map(m=>`<div class="ov-stat" style="cursor:default"><small>${esc(String(m.label||''))}</small><strong>${esc(String(m.value??'—'))}</strong></div>`).join('')}</div>`:'';
+    const quickActs=(Array.isArray(sum.quick_actions)?sum.quick_actions:[]).filter(q=>q&&q.action&&q.label);
+    const quickHtml=quickActs.length?`<div class="row" style="gap:6px;margin:0 0 10px">${quickActs.map((q,qi)=>`<button type="button" class="qbtn ${q.style==='gold'?'gold':''}" data-ov-qa="${qi}">${esc(String(q.label))}</button>`).join('')}</div>`:'';
     const bds=Array.isArray(sum.breakdowns)?sum.breakdowns:[];
     const bdHtml=bds.map(bd=>{
       const rows=Array.isArray(bd.rows)?bd.rows:[];
@@ -2897,7 +2920,26 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
       }).join('')}</div>`;
     }).join('');
     const noteHtml=sum.note?`<p class="hint-micro" style="margin:0 0 8px">${esc(String(sum.note))}</p>`:'';
-    slot.innerHTML=`${noteHtml}${metricsHtml}${bdHtml}`;
+    slot.innerHTML=`${noteHtml}${metricsHtml}${quickHtml}${bdHtml}`;
+    $$('[data-ov-qa]',slot).forEach(btn=>{
+      const qa=quickActs[Number(btn.dataset.ovQa)];if(!qa)return;
+      btn.onclick=async()=>{
+        if(Array.isArray(qa.fields)&&qa.fields.length){
+          openFormSheet({title:qa.title||qa.label,subtitle:a.name,submitLabel:qa.submit_label||'Run',fields:qa.fields.map(f=>({...f})),onSubmit:async payload=>{
+            const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{method:'POST',body:JSON.stringify({action:qa.action,id:null,payload})});
+            showToast(r.result?.message||'Done','ok');refresh();
+          }});
+          return;
+        }
+        if(qa.confirm===true||qa.style==='danger'){
+          if(!await askConfirm(`Run "${qa.label}" on ${a.name}?`,qa.label,qa.label,qa.style==='danger'))return;
+        }
+        try{
+          const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{method:'POST',body:JSON.stringify({action:qa.action,id:null,payload:qa.payload||{}})});
+          showToast(r.result?.message||'Done','ok');refresh();
+        }catch(e){showToast(e.message,'err');}
+      };
+    });
   }catch(e){
     slot.innerHTML=`<div class="kv-group" style="margin-bottom:0"><div class="kv-row"><span class="kv-lbl">Admin Bridge</span><span class="kv-val" style="color:#b91c1c">${esc(e.message)}</span></div></div>`;
   }
@@ -2953,6 +2995,58 @@ async function renderCentralNotices(v){
     </div>`;
   }).join('');
 
+  const openBroadcastSheet=()=>{
+    const {body}=openSheetBase('Broadcast Notice','Send a general announcement to all or selected apps');
+    body.innerHTML=`<form id="bcForm">
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin:4px 0">Send to</label>
+      <div class="row" style="gap:10px;margin:4px 0 8px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;margin:0"><input type="radio" name="bcTarget" value="all" checked style="width:auto;margin:0"> All apps (${apps.length})</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;margin:0"><input type="radio" name="bcTarget" value="pick" style="width:auto;margin:0"> Pick apps</label>
+      </div>
+      <div id="bcPickBox" class="hidden" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-bottom:10px">
+        ${apps.map(a=>`<label style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px;margin:0"><input type="checkbox" name="bcApp" value="${esc(a.app_id)}" checked style="width:auto;margin:0"> ${esc(a.name)}</label>`).join('')}
+      </div>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Notice Level</label>
+      <select id="bcLevel"><option value="info">Info</option><option value="warn">Warning</option><option value="critical">Critical</option></select>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Message (NE)</label>
+      <textarea id="bcNe" rows="2" placeholder="प्रयोगकर्तालाई देखिने सामान्य सूचना"></textarea>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Message (EN)</label>
+      <textarea id="bcEn" rows="2" placeholder="General announcement shown across selected apps"></textarea>
+      <p id="bcErr" class="muted" style="color:#b91c1c;margin:0 0 8px"></p>
+      <div class="row" style="justify-content:space-between;gap:8px">
+        <button type="button" class="btn btn-ghost" id="bcClear">Clear Notices</button>
+        <button type="submit" class="btn gold" id="bcSend">Send Notice</button>
+      </div>
+    </form>`;
+    $$('input[name="bcTarget"]',body).forEach(r=>r.onchange=()=>{
+      const pick=$('input[name="bcTarget"]:checked',body)?.value==='pick';
+      $('#bcPickBox',body).classList.toggle('hidden',!pick);
+    });
+    const submitBroadcast=async(clear)=>{
+      const target=$('input[name="bcTarget"]:checked',body)?.value||'all';
+      const app_ids=target==='pick'?$$('input[name="bcApp"]:checked',body).map(i=>i.value):[];
+      if(target==='pick'&&!app_ids.length){$('#bcErr',body).textContent='Select at least one app.';return;}
+      $('#bcErr',body).textContent='';
+      const r=await api('/admin/apps/broadcast-notice',{method:'POST',body:JSON.stringify({
+        clear,target,app_ids,
+        notice_level:$('#bcLevel',body).value,
+        notice_ne:$('#bcNe',body).value.trim(),
+        notice_en:$('#bcEn',body).value.trim()
+      })});
+      closeSheets();
+      showToast(clear?`Cleared notice on ${r.updated} app(s)`:`Sent to ${r.updated} app(s)`,'ok');
+      renderCentralNotices(v);
+    };
+    $('#bcClear',body).onclick=async()=>{
+      if(!await askConfirm('Clear active general notice on the selected app(s)?','Clear notices?','Clear',true))return;
+      try{await submitBroadcast(true);}catch(e){showToast(e.message,'err');}
+    };
+    $('#bcForm',body).onsubmit=async e=>{
+      e.preventDefault();
+      try{await submitBroadcast(false);}catch(err){$('#bcErr',body).textContent=err.message||'Failed';}
+    };
+  };
+
   v.innerHTML=`
     <div class="ov-stats ov-stats-4">
       <div class="ov-stat" style="cursor:default"><small>All Apps</small><strong>${apps.length}</strong></div>
@@ -2964,12 +3058,14 @@ async function renderCentralNotices(v){
       <div class="prop-head">
         <div>
           <h2>Notices &amp; Maintenance</h2>
-          <p class="hint-micro" style="margin:2px 0 0">One place for all apps · Toggle switch for Maintenance · Tap row to edit notice</p>
+          <p class="hint-micro" style="margin:2px 0 0">Broadcast to all apps or tap any row · Toggle switch for Maintenance</p>
         </div>
+        <button type="button" class="btn gold" id="ncBroadcastBtn" style="padding:7px 12px;font-size:12.5px">Send Notice</button>
       </div>
       ${cards||'<p class="muted" style="padding:14px">No apps found.</p>'}
     </div>`;
 
+  $('#ncBroadcastBtn',v).onclick=openBroadcastSheet;
   $('#ncGoInbox',v).onclick=()=>{_inboxTab='all';_inboxFilter={app_id:'',source:'error',status:''};tab('inbox');};
   $$('[data-nc-sw]',v).forEach(inp=>{
     inp.onclick=e=>{
@@ -3023,8 +3119,11 @@ Verify every request under /api/hub/admin/* using HMAC-SHA256:
          { "key": "overview", "label": "Overview" },
          { "key": "notices", "label": "Notices" },
          { "key": "errors", "label": "Errors", "filters": ["open", "resolved"] },
-         { "key": "dictionary", "label": "Dictionary" },
+         { "key": "dictionary", "label": "Dictionary", "count": 0 },
          { "key": "feedback", "label": "Feedback", "filters": ["open", "resolved"] }
+       ],
+       "quick_actions": [
+         { "action": "rebuild_index", "label": "Rebuild Index", "style": "ghost", "confirm": true }
        ],
        "forms": [
          {
@@ -3176,7 +3275,7 @@ async function drawPropToolsPanel(body,a,bridgeSecretReady,refresh){
       return;
     }
     const rawSum=cachedSummary||{};
-    const allSections=Array.isArray(rawSum.sections)?rawSum.sections.filter(s=>s&&s.key).map(s=>({key:String(s.key),label:String(s.label||s.key),filters:Array.isArray(s.filters)?s.filters:[]})):[];
+    const allSections=Array.isArray(rawSum.sections)?rawSum.sections.filter(s=>s&&s.key).map(s=>({key:String(s.key),label:String(s.label||s.key),count:s.count!=null?Number(s.count):null,filters:Array.isArray(s.filters)?s.filters:[]})):[];
     const sections=_hubShowAllSections?allSections:allSections.filter(s=>!isSharedRemoteSection(s.key));
     const hiddenCount=allSections.length-sections.length;
 
@@ -3184,9 +3283,9 @@ async function drawPropToolsPanel(body,a,bridgeSecretReady,refresh){
       area.innerHTML=`<div class="kv-group" style="margin:6px 0 0">
         <div class="kv-row" style="flex-direction:column;gap:8px">
           <div style="font-size:13.5px;color:#334155">All ${hiddenCount} section${hiddenCount===1?'':'s'} from this app are shared (Notices, Errors, Feedback, Overview) and already managed centrally.</div>
-          <div class="quick-strip" style="margin:0">
+          <div class="row" style="gap:6px">
             <button type="button" class="qbtn gold" id="tlGoNot">Notices</button>
-            <button type="button" class="qbtn" id="tlGoInb">Errors &amp; Feedback</button>
+            <button type="button" class="qbtn" id="tlGoInb">Inbox</button>
             <button type="button" class="qbtn" id="tlShowRaw">Show all</button>
           </div>
         </div>
@@ -3208,7 +3307,7 @@ async function drawPropToolsPanel(body,a,bridgeSecretReady,refresh){
       itemRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/items'+(qp.toString()?'?'+qp.toString():''));
     }catch(e){itemErr=e.message;}
 
-    const secChips=sections.length>1?`<div class="chip-bar">${sections.map(s=>`<button type="button" class="chip ${s.key===activeSection?'on':''}" data-tl-sec="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>`:'';
+    const secChips=sections.length>1?`<div class="chip-bar">${sections.map(s=>`<button type="button" class="chip ${s.key===activeSection?'on':''}" data-tl-sec="${esc(s.key)}">${esc(s.label)}${s.count!=null?` (${s.count})`:''}</button>`).join('')}</div>`:'';
     const forms=(Array.isArray(rawSum.forms)?rawSum.forms:[]).filter(f=>f&&f.action&&Array.isArray(f.fields)&&f.fields.length&&(!sections.length||String(f.section||'')===activeSection));
     const items=Array.isArray(itemRes?.items)?itemRes.items:[];
     const filterOpts=Array.isArray(itemRes?.filters)&&itemRes.filters.length?itemRes.filters:(activeSecObj?.filters||[]);
@@ -3465,22 +3564,14 @@ function drawPropInfoPanel(body,a,availPages,refresh){
       <div class="kv-head"><h4>Connection &amp; Details</h4><button type="button" class="btn btn-ghost" id="inEditConn" style="padding:4px 10px;font-size:12px">Edit</button></div>
       ${kvHtml(connRows,'conn')}
     </div>
-    <div class="quick-strip">
-      <button type="button" class="qbtn gold" id="inDevSetup">Developer Setup</button>
+    <div class="row" style="gap:8px">
       <a class="qbtn" href="${esc(autoPrivPath)}" target="_blank" rel="noopener">Privacy Page ↗</a>
-      <button type="button" class="qbtn" id="inPing">Check Health</button>
       <button type="button" class="qbtn" id="inBridgeTest">Test Bridge</button>
       <button type="button" class="qbtn" id="inMore">⋮ More</button>
     </div>`;
 
   $('#inEditStore',body).onclick=openEditStore;
   $('#inEditConn',body).onclick=openEditConnection;
-  $('#inDevSetup',body).onclick=()=>openDeveloperSetupSheet(a);
-  $('#inPing',body).onclick=async()=>{
-    const btn=$('#inPing',body);btn.disabled=true;
-    try{const r=await api('/admin/apps/'+encodeURIComponent(id)+'/ping',{method:'POST',body:'{}'});showToast(r.ok?`Live · ${r.ms}ms`:(r.error||'Health issue'),r.ok?'ok':'err');refresh();}
-    catch(e){showToast(e.message,'err');btn.disabled=false;}
-  };
   $('#inBridgeTest',body).onclick=async()=>{
     const btn=$('#inBridgeTest',body);btn.disabled=true;
     try{const r=await api('/admin/apps/'+encodeURIComponent(id)+'/bridge/test',{method:'POST',body:'{}'});showToast(r.ok?(r.message||'Bridge connected ✓'):(r.error||'Bridge error'),r.ok?'ok':'err');}
@@ -3494,6 +3585,7 @@ function drawPropInfoPanel(body,a,availPages,refresh){
       {label:'Open Official App Page ↗',href:detailPath},
       {label:'Open Auto Privacy Policy ↗',href:autoPrivPath},
       {label:'Preview Remote Config JSON ↗',href:pubCfgUrl},
+      {label:'Setup Guide (Prompt & Code)',onClick:()=>openDeveloperSetupSheet(a)},
       {label:'Edit Advanced JSON Flags',onClick:openEditJson},
       {label:'Rotate Connection Key',onClick:()=>openConfirmSheet({
         title:'Rotate Key?',
