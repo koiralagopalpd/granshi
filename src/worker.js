@@ -132,6 +132,25 @@ async function ensureHubTables(env) {
     show_in_public INTEGER NOT NULL DEFAULT 1,
     sort_order INTEGER NOT NULL DEFAULT 0,
     download_count INTEGER NOT NULL DEFAULT 0,
+    apk_sha256 TEXT NOT NULL DEFAULT '',
+    apk_size TEXT NOT NULL DEFAULT '',
+    release_notes_en TEXT NOT NULL DEFAULT '',
+    release_notes_ne TEXT NOT NULL DEFAULT '',
+    package_name TEXT NOT NULL DEFAULT '',
+    play_store_url TEXT NOT NULL DEFAULT '',
+    privacy_url TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT 'Utilities',
+    min_android TEXT NOT NULL DEFAULT '',
+    content_rating TEXT NOT NULL DEFAULT 'Everyone',
+    support_email TEXT NOT NULL DEFAULT '',
+    features_en TEXT NOT NULL DEFAULT '',
+    features_ne TEXT NOT NULL DEFAULT '',
+    data_safety_en TEXT NOT NULL DEFAULT '',
+    data_safety_ne TEXT NOT NULL DEFAULT '',
+    permissions_summary_en TEXT NOT NULL DEFAULT '',
+    permissions_summary_ne TEXT NOT NULL DEFAULT '',
+    screenshots_json TEXT NOT NULL DEFAULT '[]',
+    auto_sync_at TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`).run();
@@ -143,6 +162,25 @@ async function ensureHubTables(env) {
     "show_in_public INTEGER NOT NULL DEFAULT 1",
     "sort_order INTEGER NOT NULL DEFAULT 0",
     "download_count INTEGER NOT NULL DEFAULT 0",
+    "apk_sha256 TEXT NOT NULL DEFAULT ''",
+    "apk_size TEXT NOT NULL DEFAULT ''",
+    "release_notes_en TEXT NOT NULL DEFAULT ''",
+    "release_notes_ne TEXT NOT NULL DEFAULT ''",
+    "package_name TEXT NOT NULL DEFAULT ''",
+    "play_store_url TEXT NOT NULL DEFAULT ''",
+    "privacy_url TEXT NOT NULL DEFAULT ''",
+    "category TEXT NOT NULL DEFAULT 'Utilities'",
+    "min_android TEXT NOT NULL DEFAULT ''",
+    "content_rating TEXT NOT NULL DEFAULT 'Everyone'",
+    "support_email TEXT NOT NULL DEFAULT ''",
+    "features_en TEXT NOT NULL DEFAULT ''",
+    "features_ne TEXT NOT NULL DEFAULT ''",
+    "data_safety_en TEXT NOT NULL DEFAULT ''",
+    "data_safety_ne TEXT NOT NULL DEFAULT ''",
+    "permissions_summary_en TEXT NOT NULL DEFAULT ''",
+    "permissions_summary_ne TEXT NOT NULL DEFAULT ''",
+    "screenshots_json TEXT NOT NULL DEFAULT '[]'",
+    "auto_sync_at TEXT NOT NULL DEFAULT ''",
   ]) {
     try { await env.DB.prepare(`ALTER TABLE connected_apps ADD COLUMN ${colDef}`).run(); } catch {}
   }
@@ -349,8 +387,70 @@ async function logHubAudit(env, adminEmail, appId, action, summary) {
   } catch {}
 }
 
+function parseScreenshotsList(raw) {
+  let arr = [];
+  if (Array.isArray(raw)) arr = raw;
+  else if (typeof raw === "string" && raw.trim()) {
+    try {
+      const p = JSON.parse(raw);
+      if (Array.isArray(p)) arr = p;
+    } catch {
+      arr = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    }
+  }
+  const out = [];
+  for (const u of arr) {
+    const clean = sanitizePublicAppConfigUrl(String(u || "").trim());
+    if (clean && !out.includes(clean)) out.push(clean);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+function resolveAppIconUrl(row) {
+  const custom = sanitizePublicAppConfigUrl(row.icon_url);
+  if (custom) return custom;
+  return "/apps/" + encodeURIComponent(row.app_id) + "/icon.svg";
+}
+
+function generateAutoAppIconSvg(name, appId) {
+  const palettes = [
+    ["#0f172a", "#1e3a5f", "#f5e4ba"],
+    ["#14253e", "#0f766e", "#fef3c7"],
+    ["#1e1b4b", "#3730a3", "#fde68a"],
+    ["#1f2937", "#7c2d12", "#fed7aa"],
+    ["#064e3b", "#047857", "#ecfdf5"],
+    ["#312e81", "#4c1d95", "#f5f3ff"],
+  ];
+  const seedStr = String(appId || name || "granshi");
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) hash = ((hash << 5) - hash + seedStr.charCodeAt(i)) | 0;
+  const [c1, c2, fg] = palettes[Math.abs(hash) % palettes.length];
+  const words = String(name || appId || "G").trim().split(/[\s_-]+/).filter(Boolean);
+  const monogram = words.length >= 2
+    ? (words[0].charAt(0) + words[1].charAt(0)).toUpperCase()
+    : String(words[0] || "G").slice(0, 2).toUpperCase();
+  const safeMono = escapeHtml(monogram);
+  const gradId = "g" + Math.abs(hash);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="${escapeHtml(name || appId)}">
+  <defs>
+    <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${c1}"/>
+      <stop offset="100%" stop-color="${c2}"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#${gradId})"/>
+  <rect x="14" y="14" width="228" height="228" rx="44" fill="none" stroke="${fg}" stroke-opacity="0.22" stroke-width="4"/>
+  <circle cx="204" cy="54" r="14" fill="${fg}" fill-opacity="0.18"/>
+  <text x="128" y="156" text-anchor="middle" fill="${fg}" font-family="Plus Jakarta Sans,system-ui,-apple-system,sans-serif" font-size="${safeMono.length > 1 ? "96" : "114"}" font-weight="800" letter-spacing="-4">${safeMono}</text>
+</svg>`;
+}
+
 function publicAppConfigRow(row) {
   const safeApk = sanitizePublicAppConfigUrl(row.apk_url);
+  const isApkOnly = row.app_type === "apk";
+  const resolvedIcon = resolveAppIconUrl(row);
+  const privacyHref = sanitizePublicAppConfigUrl(row.privacy_url) || ("/apps/" + encodeURIComponent(row.app_id) + "/privacy");
   return {
     ok: true,
     app_id: row.app_id,
@@ -358,15 +458,35 @@ function publicAppConfigRow(row) {
     app_type: row.app_type,
     description_en: row.description_en || "",
     description_ne: row.description_ne || "",
-    icon_url: sanitizePublicAppConfigUrl(row.icon_url),
+    icon_url: resolvedIcon,
+    custom_icon_url: sanitizePublicAppConfigUrl(row.icon_url),
+    detail_url: "/apps/" + encodeURIComponent(row.app_id),
+    privacy_url: privacyHref,
+    play_store_url: sanitizePublicAppConfigUrl(row.play_store_url || ""),
     page_url: row.page_slug ? "/" + encodeURIComponent(row.page_slug) : "",
-    open_url: sanitizePublicAppConfigUrl(row.base_url || (row.page_slug ? "/" + encodeURIComponent(row.page_slug) : "")),
+    open_url: isApkOnly ? "" : sanitizePublicAppConfigUrl(row.base_url || ""),
     enabled: Boolean(row.enabled),
     show_in_public: row.show_in_public === undefined ? true : Boolean(row.show_in_public),
     status: row.maintenance_mode ? "maintenance" : (row.status || "live"),
     latest_version: row.latest_version || "",
     min_version: row.min_version || "",
+    package_name: row.package_name || "",
+    category: row.category || "Utilities",
+    min_android: row.min_android || "",
+    content_rating: row.content_rating || "Everyone",
+    support_email: row.support_email || "",
+    features_en: row.features_en || "",
+    features_ne: row.features_ne || "",
+    data_safety_en: row.data_safety_en || "",
+    data_safety_ne: row.data_safety_ne || "",
+    permissions_summary_en: row.permissions_summary_en || "",
+    permissions_summary_ne: row.permissions_summary_ne || "",
+    screenshots: parseScreenshotsList(row.screenshots_json),
     apk_url: safeApk,
+    apk_sha256: String(row.apk_sha256 || "").trim().toLowerCase(),
+    apk_size: String(row.apk_size || "").trim(),
+    release_notes_en: row.release_notes_en || "",
+    release_notes_ne: row.release_notes_ne || "",
     public_download_url: safeApk ? "/download/" + encodeURIComponent(row.app_id) : "",
     download_count: Number(row.download_count || 0),
     notice_en: row.notice_en || "",
@@ -375,6 +495,7 @@ function publicAppConfigRow(row) {
     maintenance_mode: Boolean(row.maintenance_mode),
     maintenance_msg_en: row.maintenance_msg_en || "",
     maintenance_msg_ne: row.maintenance_msg_ne || "",
+    auto_sync_at: row.auto_sync_at || "",
     config: parseSafeJsonObject(row.config_json),
     updated_at: row.updated_at || "",
   };
@@ -382,6 +503,7 @@ function publicAppConfigRow(row) {
 
 function adminAppRow(row, unreadMap = {}) {
   const safeApk = sanitizePublicAppConfigUrl(row.apk_url);
+  const resolvedIcon = resolveAppIconUrl(row);
   return {
     id: row.id,
     app_id: row.app_id,
@@ -396,11 +518,33 @@ function adminAppRow(row, unreadMap = {}) {
     latest_version: row.latest_version || "",
     min_version: row.min_version || "",
     apk_url: row.apk_url || "",
+    apk_sha256: String(row.apk_sha256 || "").trim().toLowerCase(),
+    apk_size: String(row.apk_size || "").trim(),
+    release_notes_en: row.release_notes_en || "",
+    release_notes_ne: row.release_notes_ne || "",
+    package_name: row.package_name || "",
+    play_store_url: row.play_store_url || "",
+    privacy_url: row.privacy_url || "",
+    auto_privacy_url: "/apps/" + encodeURIComponent(row.app_id) + "/privacy",
+    category: row.category || "Utilities",
+    min_android: row.min_android || "",
+    content_rating: row.content_rating || "Everyone",
+    support_email: row.support_email || "",
+    features_en: row.features_en || "",
+    features_ne: row.features_ne || "",
+    data_safety_en: row.data_safety_en || "",
+    data_safety_ne: row.data_safety_ne || "",
+    permissions_summary_en: row.permissions_summary_en || "",
+    permissions_summary_ne: row.permissions_summary_ne || "",
+    screenshots: parseScreenshotsList(row.screenshots_json),
+    auto_sync_at: row.auto_sync_at || "",
+    detail_url: "/apps/" + encodeURIComponent(row.app_id),
     public_download_url: safeApk ? "/download/" + encodeURIComponent(row.app_id) : "",
     download_count: Number(row.download_count || 0),
     description_en: row.description_en || "",
     description_ne: row.description_ne || "",
-    icon_url: row.icon_url || "",
+    icon_url: resolvedIcon,
+    custom_icon_url: sanitizePublicAppConfigUrl(row.icon_url),
     show_in_public: row.show_in_public === undefined ? true : Boolean(row.show_in_public),
     sort_order: Number(row.sort_order || 0),
     notice_en: row.notice_en || "",
@@ -1785,23 +1929,46 @@ async function api(req, env, ctx = null) {
     return json({ ok: true, id: ins?.meta?.last_row_id || null, config_updated_at: v.app.updated_at || now });
   }
 
-  if (p === "/api/hub/heartbeat" && method === "POST") {
+  if ((p === "/api/hub/heartbeat" || p === "/api/hub/release") && method === "POST") {
     const v = await verifyHubBridgeAuth(req, env);
     if (!v.ok) return json({ error: v.error }, v.status);
     const x = await body(req);
     const now = new Date().toISOString();
-    const version = String(x.version || "").trim().slice(0, 40);
     const statusIn = String(x.status || "live").toLowerCase();
     const allowedStatus = ["live", "degraded", "down"].includes(statusIn) ? statusIn : "live";
     const nextStatus = v.app.maintenance_mode ? "maintenance" : allowedStatus;
-    if (version && !v.app.latest_version) {
-      await env.DB.prepare("UPDATE connected_apps SET last_seen_at=?, status=?, latest_version=?, last_health_error='', updated_at=? WHERE app_id=?")
-        .bind(now, nextStatus, version, now, v.app.app_id).run();
-    } else {
-      await env.DB.prepare("UPDATE connected_apps SET last_seen_at=?, status=?, last_health_error='', updated_at=? WHERE app_id=?")
-        .bind(now, nextStatus, now, v.app.app_id).run();
+    const isRelease = p === "/api/hub/release";
+    const nextVersion = String(x.latest_version ?? x.version ?? "").trim().slice(0, 40) || v.app.latest_version || "";
+    const nextMinVersion = String(x.min_version ?? "").trim().slice(0, 40) || v.app.min_version || "";
+    const rawIcon = String(x.icon_url ?? "").trim().slice(0, 400);
+    const nextIconUrl = rawIcon && sanitizePublicAppConfigUrl(rawIcon) ? rawIcon : (v.app.icon_url || "");
+    const rawApk = String(x.apk_url ?? "").trim().slice(0, 400);
+    let nextApkUrl = v.app.apk_url || "";
+    if (rawApk && sanitizePublicAppConfigUrl(rawApk) && !isSelfDownloadRedirectUrl(rawApk, v.app.app_id, u.origin)) {
+      nextApkUrl = rawApk;
     }
-    return json({ ok: true, config: publicAppConfigRow({ ...v.app, status: nextStatus }) });
+    const rawSha = String(x.apk_sha256 ?? x.sha256 ?? "").trim().toLowerCase().replace(/^sha256:/, "");
+    const nextSha = /^[a-f0-9]{64}$/.test(rawSha) ? rawSha : (v.app.apk_sha256 || "");
+    const nextSize = String(x.apk_size ?? x.size ?? "").trim().slice(0, 40) || v.app.apk_size || "";
+    const nextRnEn = String(x.release_notes_en ?? x.release_notes ?? "").trim().slice(0, 1500) || v.app.release_notes_en || "";
+    const nextRnNe = String(x.release_notes_ne ?? "").trim().slice(0, 1500) || v.app.release_notes_ne || "";
+    const nextPkg = String(x.package_name ?? "").trim().slice(0, 160) || v.app.package_name || "";
+    const nextMinAndroid = String(x.min_android ?? "").trim().slice(0, 40) || v.app.min_android || "";
+    const nextCategory = String(x.category ?? "").trim().slice(0, 60) || v.app.category || "Utilities";
+    const rawPlay = String(x.play_store_url ?? "").trim().slice(0, 400);
+    const nextPlay = rawPlay && sanitizePublicAppConfigUrl(rawPlay) ? rawPlay : (v.app.play_store_url || "");
+    const nextScreenshots = x.screenshots !== undefined ? JSON.stringify(parseScreenshotsList(x.screenshots)) : (v.app.screenshots_json || "[]");
+    const syncedRelease = isRelease || Boolean(x.latest_version || x.version || rawSha || rawIcon || rawApk || x.apk_size || x.size || x.release_notes_en || x.release_notes_ne || x.package_name);
+    const nextSyncAt = syncedRelease ? now : (v.app.auto_sync_at || "");
+    await env.DB.prepare(
+      "UPDATE connected_apps SET last_seen_at=?, status=?, last_health_error='', latest_version=?, min_version=?, icon_url=?, apk_url=?, apk_sha256=?, apk_size=?, release_notes_en=?, release_notes_ne=?, package_name=?, min_android=?, category=?, play_store_url=?, screenshots_json=?, auto_sync_at=?, updated_at=? WHERE app_id=?"
+    ).bind(
+      now, nextStatus, nextVersion, nextMinVersion, nextIconUrl, nextApkUrl,
+      nextSha, nextSize, nextRnEn, nextRnNe, nextPkg, nextMinAndroid,
+      nextCategory, nextPlay, nextScreenshots, nextSyncAt, now, v.app.app_id
+    ).run();
+    const updatedRow = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(v.app.app_id).first().catch(() => v.app);
+    return json({ ok: true, synced: syncedRelease, config: publicAppConfigRow({ ...updatedRow, status: nextStatus }) });
   }
   if (p === "/api/pages" && method === "GET") {
     const limit = Math.max(1, Math.min(48, Number(u.searchParams.get("limit") || 16)));
@@ -2533,8 +2700,6 @@ async function api(req, env, ctx = null) {
     const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
     if (!existing) return json({ error: "App not found." }, 404);
     const x = await body(req);
-    const latestVersion = String(x.latest_version ?? existing.latest_version).trim().slice(0, 40);
-    const minVersion = String(x.min_version ?? existing.min_version).trim().slice(0, 40);
     const apkUrl = String(x.apk_url ?? existing.apk_url).trim().slice(0, 400);
     if (apkUrl && !sanitizePublicAppConfigUrl(apkUrl)) {
       return json({ error: "APK / Download URL must be a valid https://, http://, or /path URL." }, 400);
@@ -2560,24 +2725,52 @@ async function api(req, env, ctx = null) {
         return json({ error: "Invalid JSON syntax in custom config." }, 400);
       }
     }
-    const descriptionEn = String(x.description_en ?? existing.description_en ?? "").trim().slice(0, 600);
-    const descriptionNe = String(x.description_ne ?? existing.description_ne ?? "").trim().slice(0, 600);
-    const iconUrl = String(x.icon_url ?? existing.icon_url ?? "").trim().slice(0, 400);
-    if (iconUrl && !sanitizePublicAppConfigUrl(iconUrl)) {
-      return json({ error: "Icon URL must be a valid https://, http://, or /path URL." }, 400);
-    }
+    const descriptionEn = String(x.description_en ?? existing.description_en ?? "").trim().slice(0, 1600);
+    const descriptionNe = String(x.description_ne ?? existing.description_ne ?? "").trim().slice(0, 1600);
     const showInPublic = x.show_in_public !== undefined
       ? (x.show_in_public === true || x.show_in_public === 1 || x.show_in_public === "1" ? 1 : 0)
       : (existing.show_in_public === undefined ? 1 : Number(existing.show_in_public));
     const sortOrder = x.sort_order !== undefined && Number.isFinite(Number(x.sort_order))
       ? Math.round(Number(x.sort_order))
       : Number(existing.sort_order || 0);
+    const playStoreUrl = String(x.play_store_url ?? existing.play_store_url ?? "").trim().slice(0, 400);
+    if (playStoreUrl && !sanitizePublicAppConfigUrl(playStoreUrl)) {
+      return json({ error: "Play Store URL must be a valid https:// URL." }, 400);
+    }
+    const privacyUrl = String(x.privacy_url ?? existing.privacy_url ?? "").trim().slice(0, 400);
+    if (privacyUrl && !sanitizePublicAppConfigUrl(privacyUrl)) {
+      return json({ error: "Privacy Policy URL must be a valid https:// or /path URL." }, 400);
+    }
+    const category = String(x.category ?? existing.category ?? "Utilities").trim().slice(0, 60) || "Utilities";
+    const minAndroid = String(x.min_android ?? existing.min_android ?? "").trim().slice(0, 40);
+    const contentRating = String(x.content_rating ?? existing.content_rating ?? "Everyone").trim().slice(0, 40) || "Everyone";
+    const supportEmail = String(x.support_email ?? existing.support_email ?? "").trim().slice(0, 160);
+    if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
+      return json({ error: "Support email must be a valid email address." }, 400);
+    }
+    const featuresEn = String(x.features_en ?? existing.features_en ?? "").trim().slice(0, 2000);
+    const featuresNe = String(x.features_ne ?? existing.features_ne ?? "").trim().slice(0, 2000);
+    const dataSafetyEn = String(x.data_safety_en ?? existing.data_safety_en ?? "").trim().slice(0, 2500);
+    const dataSafetyNe = String(x.data_safety_ne ?? existing.data_safety_ne ?? "").trim().slice(0, 2500);
+    const permissionsEn = String(x.permissions_summary_en ?? existing.permissions_summary_en ?? "").trim().slice(0, 1500);
+    const permissionsNe = String(x.permissions_summary_ne ?? existing.permissions_summary_ne ?? "").trim().slice(0, 1500);
+    const screenshotsJson = x.screenshots !== undefined
+      ? JSON.stringify(parseScreenshotsList(x.screenshots))
+      : (existing.screenshots_json || "[]");
+    // Auto-synced release fields (latest_version, min_version, icon_url, apk_sha256, apk_size,
+    // release_notes_en/ne, package_name) are intentionally preserved and only updated via /api/hub/heartbeat or /api/hub/release.
     const nextStatus = maintenanceMode ? "maintenance" : (existing.status === "maintenance" ? "live" : existing.status);
     const now = new Date().toISOString();
     await env.DB.prepare(
-      "UPDATE connected_apps SET latest_version=?, min_version=?, apk_url=?, description_en=?, description_ne=?, icon_url=?, show_in_public=?, sort_order=?, notice_en=?, notice_ne=?, notice_level=?, maintenance_mode=?, maintenance_msg_en=?, maintenance_msg_ne=?, config_json=?, status=?, updated_at=? WHERE app_id=?"
-    ).bind(latestVersion, minVersion, apkUrl, descriptionEn, descriptionNe, iconUrl, showInPublic, sortOrder, noticeEn, noticeNe, noticeLevel, maintenanceMode, maintenanceMsgEn, maintenanceMsgNe, configJsonStr, nextStatus, now, appId).run();
-    await logHubAudit(env, who, appId, "update_config", `Updated controls (v${latestVersion || "—"}, public=${showInPublic ? "ON" : "OFF"}, maintenance=${maintenanceMode ? "ON" : "OFF"})`);
+      "UPDATE connected_apps SET apk_url=?, description_en=?, description_ne=?, show_in_public=?, sort_order=?, play_store_url=?, privacy_url=?, category=?, min_android=?, content_rating=?, support_email=?, features_en=?, features_ne=?, data_safety_en=?, data_safety_ne=?, permissions_summary_en=?, permissions_summary_ne=?, screenshots_json=?, notice_en=?, notice_ne=?, notice_level=?, maintenance_mode=?, maintenance_msg_en=?, maintenance_msg_ne=?, config_json=?, status=?, updated_at=? WHERE app_id=?"
+    ).bind(
+      apkUrl, descriptionEn, descriptionNe, showInPublic, sortOrder,
+      playStoreUrl, privacyUrl, category, minAndroid, contentRating, supportEmail,
+      featuresEn, featuresNe, dataSafetyEn, dataSafetyNe, permissionsEn, permissionsNe, screenshotsJson,
+      noticeEn, noticeNe, noticeLevel, maintenanceMode, maintenanceMsgEn, maintenanceMsgNe,
+      configJsonStr, nextStatus, now, appId
+    ).run();
+    await logHubAudit(env, who, appId, "update_config", `Updated store/SEO/controls (public=${showInPublic ? "ON" : "OFF"}, maintenance=${maintenanceMode ? "ON" : "OFF"})`);
     const updated = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
     return json({ ok: true, app: adminAppRow(updated), public_config: publicAppConfigRow(updated) });
   }
@@ -4017,7 +4210,7 @@ export default {
         return new Response("Download not available for this app.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } });
       }
       if (isSelfDownloadRedirectUrl(targetUrl, dlAppId, u.origin)) {
-        return new Response(`Invalid download target: /download/${dlAppId} cannot point to itself. Open Granshi Central -> ${appRow.name} -> Controls and paste the real source .apk URL (GitHub Release or R2 link).`, { status: 409, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } });
+        return new Response(`Invalid download target: /download/${dlAppId} cannot point to itself. Open Granshi Central -> ${appRow.name} -> Info -> Public & APK -> Edit and paste the real source .apk URL.`, { status: 409, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } });
       }
       const absTarget = targetUrl.startsWith("/") ? seoOrigin(u) + targetUrl : targetUrl;
       if (req.method === "GET") {
@@ -4034,6 +4227,251 @@ export default {
         },
       });
     }
+    // Auto-generated branded app icon SVG: /apps/<app-id>/icon.svg (used automatically when no custom icon_url is synced)
+    const iconSvgMatch = u.pathname.match(/^\/apps\/([^/]+)\/icon\.svg$/);
+    if (iconSvgMatch && (req.method === "GET" || req.method === "HEAD")) {
+      await ensureHubTables(env);
+      const iconAppId = normalizeHubAppId(decodeURIComponent(iconSvgMatch[1] || ""));
+      const a = iconAppId ? await env.DB.prepare("SELECT app_id, name FROM connected_apps WHERE app_id=? AND enabled=1 AND is_builtin=0").bind(iconAppId).first().catch(() => null) : null;
+      const svg = generateAutoAppIconSvg(a?.name || iconAppId || "Granshi", a?.app_id || iconAppId || "granshi");
+      return new Response(svg, {
+        headers: {
+          "content-type": "image/svg+xml; charset=utf-8",
+          "cache-control": "public, max-age=86400",
+        },
+      });
+    }
+    // Auto-generated Google Play-ready Privacy Policy page for EVERY connected public app: /apps/<app-id>/privacy
+    const privMatch = u.pathname.match(/^\/apps\/([^/]+)\/privacy\/?$/);
+    if (privMatch && (req.method === "GET" || req.method === "HEAD")) {
+      await ensureHubTables(env);
+      const privAppId = normalizeHubAppId(decodeURIComponent(privMatch[1] || ""));
+      const a = privAppId ? await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1").bind(privAppId).first().catch(() => null) : null;
+      if (a) {
+        const settings = await getSettings(env);
+        const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
+        const ne = lang === "ne";
+        const qs = ne ? "?lang=ne" : "";
+        const supportEmail = String(a.support_email || settings.contact_email || "info@gopalkoirala.com.np").trim();
+        const pkgName = String(a.package_name || "").trim();
+        const dataSafety = ne ? (a.data_safety_ne || a.data_safety_en || "") : (a.data_safety_en || a.data_safety_ne || "");
+        const perms = ne ? (a.permissions_summary_ne || a.permissions_summary_en || "") : (a.permissions_summary_en || a.permissions_summary_ne || "");
+        const updatedDate = String(a.updated_at || new Date().toISOString()).slice(0, 10);
+        const pageTitle = ne ? `${a.name} — गोपनीयता नीति (Privacy Policy)` : `${a.name} — Privacy Policy`;
+        const pageDesc = ne
+          ? `${a.name} को आधिकारिक गोपनीयता नीति, डेटा सुरक्षा र प्रयोगकर्ता अधिकार।`
+          : `Official Privacy Policy and Data Safety details for ${a.name} by Granshi.`;
+        const bodyHtml = `<section class="page-hero"><div class="wrap">
+          <p style="margin:0 0 8px"><a href="/apps/${encodeURIComponent(a.app_id)}${qs}" style="color:#475569;font:600 13.5px system-ui,sans-serif">← ${escapeHtml(a.name)}</a></p>
+          <h1>${escapeHtml(pageTitle)}</h1>
+          <p>${ne ? `अन्तिम अद्यावधिक: ${escapeHtml(updatedDate)} · विकासकर्ता: ग्रान्शी (Gopal Prasad Koirala)` : `Last updated: ${escapeHtml(updatedDate)} · Developer: Granshi (Gopal Prasad Koirala)`}</p>
+        </div></section>
+        <article class="wrap">
+          <h2 class="blk-h">${ne ? "१. परिचय" : "1. Overview"}</h2>
+          <p class="blk-p">${ne
+            ? `यो गोपनीयता नीति <b>${escapeHtml(a.name)}</b>${pkgName ? ` (<code>${escapeHtml(pkgName)}</code>)` : ""} एप र यससँग सम्बन्धित सेवाहरूमा लागू हुन्छ। प्रयोगकर्ताको गोपनीयता र डेटा सुरक्षा हाम्रो पहिलो प्राथमिकता हो।`
+            : `This Privacy Policy explains how <b>${escapeHtml(a.name)}</b>${pkgName ? ` (<code>${escapeHtml(pkgName)}</code>)` : ""}, published by Granshi (Gopal Prasad Koirala), handles information and protects user privacy.`}</p>
+          <h2 class="blk-h">${ne ? "२. डेटा सुरक्षा र संकलन" : "2. Data Safety & Collection"}</h2>
+          <p class="blk-p" style="white-space:pre-wrap">${escapeHtml(dataSafety || (ne
+            ? "यो एपले तपाईंको निजी सामग्री अनावश्यक रूपमा बाहिर पठाउँदैन वा बिक्री गर्दैन। एप चलाउन, सुरक्षा कायम गर्न र प्रयोगकर्ताले आफैं पठाएका सुझाव/समस्या समाधान गर्न मात्र आवश्यक न्यूनतम प्राविधिक जानकारी प्रयोग हुन सक्छ।"
+            : "This app does not sell personal data or collect private content unnecessarily. Only minimal technical data required to operate the service, keep it secure, and respond to voluntary support/feedback submissions may be processed."))}</p>
+          ${perms ? `<h2 class="blk-h">${ne ? "३. अनुमतिहरू (Permissions)" : "3. App Permissions"}</h2><p class="blk-p" style="white-space:pre-wrap">${escapeHtml(perms)}</p>` : ""}
+          <h2 class="blk-h">${ne ? (perms ? "४." : "३.") + " तेस्रो-पक्ष सेवाहरू र विज्ञापन" : (perms ? "4." : "3.") + " Third-Party Services & Links"}</h2>
+          <p class="blk-p">${ne
+            ? "यदि एपमा बाहिरी डाउनलोड लिङ्क, Google Play Store वा अन्य सेवाहरू जोडिएका छन् भने तिनका आ-आफ्नै गोपनीयता नीति लागू हुन सक्छन्। समग्र वेबसाइट नीतिहरू ग्रान्शीको मुख्य गोपनीयता नीतिमा हेर्न सकिन्छ।"
+            : "Where external services (such as Google Play Store, cloud hosting, or optional analytics) are used, their respective privacy policies apply. Site-wide policies are available in the main Granshi Privacy Policy."}</p>
+          <p class="blk-p"><a href="/legal/privacy${qs}" style="color:#0f172a;text-decoration:underline;font-weight:600">${ne ? "मुख्य ग्रान्शी गोपनीयता नीति हेर्नुहोस् →" : "Read the main Granshi Privacy Policy →"}</a></p>
+          <h2 class="blk-h">${ne ? (perms ? "५." : "४.") + " डेटा मेटाउने र सम्पर्क" : (perms ? "5." : "4.") + " Data Deletion & Contact"}</h2>
+          <p class="blk-p">${ne
+            ? `कुनै पनि डेटा हटाउन, सुधार गर्न वा गोपनीयतासम्बन्धी प्रश्न सोध्न सिधै <a href="mailto:${escapeHtml(supportEmail)}" style="text-decoration:underline;font-weight:600">${escapeHtml(supportEmail)}</a> मा सम्पर्क गर्नुहोस्।`
+            : `To request data deletion, review, or ask privacy questions about ${escapeHtml(a.name)}, contact us at <a href="mailto:${escapeHtml(supportEmail)}" style="text-decoration:underline;font-weight:600">${escapeHtml(supportEmail)}</a>.`}</p>
+        </article>`;
+        return new Response(
+          pageChrome(pageTitle, pageDesc, bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: `/apps/${encodeURIComponent(a.app_id)}/privacy`, hasNepaliVariant: true }),
+          { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } }
+        );
+      }
+    }
+    // Auto-generated official detail page for EVERY connected public app: /apps/<app-id>
+    if (u.pathname.startsWith("/apps/") && u.pathname !== "/apps/" && (req.method === "GET" || req.method === "HEAD")) {
+      await ensureHubTables(env);
+      const rawSeg = u.pathname.slice("/apps/".length).replace(/\/+$/, "");
+      if (rawSeg && !rawSeg.includes("/")) {
+        const detailAppId = normalizeHubAppId(decodeURIComponent(rawSeg));
+        const a = detailAppId ? await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1").bind(detailAppId).first().catch(() => null) : null;
+        if (a) {
+          const settings = await getSettings(env);
+          const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
+          const ne = lang === "ne";
+          const qs = ne ? "?lang=ne" : "";
+          const origin = seoOrigin(u);
+          const safeApk = sanitizePublicAppConfigUrl(a.apk_url);
+          const dlHref = safeApk ? `/download/${encodeURIComponent(a.app_id)}` : "";
+          const isApkOnly = a.app_type === "apk";
+          const webHref = !isApkOnly ? sanitizePublicAppConfigUrl(a.base_url || "") : "";
+          const playUrl = sanitizePublicAppConfigUrl(a.play_store_url || "");
+          const privacyHref = sanitizePublicAppConfigUrl(a.privacy_url || "") || `/apps/${encodeURIComponent(a.app_id)}/privacy${qs}`;
+          const iconSrc = resolveAppIconUrl(a);
+          const iconAbs = iconSrc.startsWith("http") ? iconSrc : origin + iconSrc;
+          const appDesc = ne ? (a.description_ne || a.description_en || "") : (a.description_en || a.description_ne || "");
+          const notice = ne ? (a.notice_ne || a.notice_en || "") : (a.notice_en || a.notice_ne || "");
+          const maint = Boolean(a.maintenance_mode);
+          const maintMsg = ne ? (a.maintenance_msg_ne || a.maintenance_msg_en || "अहिले मर्मतमा छ।") : (a.maintenance_msg_en || a.maintenance_msg_ne || "Temporarily under maintenance.");
+          const releaseNotes = ne ? (a.release_notes_ne || a.release_notes_en || "") : (a.release_notes_en || a.release_notes_ne || "");
+          const sha256 = String(a.apk_sha256 || "").trim().toLowerCase();
+          const apkSize = String(a.apk_size || "").trim();
+          const pkgName = String(a.package_name || "").trim();
+          const category = String(a.category || "Utilities").trim();
+          const minAndroid = String(a.min_android || "").trim();
+          const contentRating = String(a.content_rating || "Everyone").trim();
+          const supportEmail = String(a.support_email || settings.contact_email || "info@gopalkoirala.com.np").trim();
+          const rawFeatures = ne ? (a.features_ne || a.features_en || "") : (a.features_en || a.features_ne || "");
+          const featureItems = rawFeatures.split(/\r?\n/).map((s) => s.replace(/^[-•*]\s*/, "").trim()).filter(Boolean).slice(0, 12);
+          const dataSafety = ne ? (a.data_safety_ne || a.data_safety_en || "") : (a.data_safety_en || a.data_safety_ne || "");
+          const perms = ne ? (a.permissions_summary_ne || a.permissions_summary_en || "") : (a.permissions_summary_en || a.permissions_summary_ne || "");
+          const screenshots = parseScreenshotsList(a.screenshots_json);
+          const linkedPage = a.page_slug ? await env.DB.prepare("SELECT slug FROM pages WHERE slug=? AND published=1").bind(a.page_slug).first().catch(() => null) : null;
+          const relatedApps = await safeAll(
+            env,
+            "SELECT app_id, name, app_type, icon_url, latest_version, category, description_en, description_ne FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1 AND app_id<>? ORDER BY COALESCE(sort_order,0) ASC, name ASC LIMIT 4",
+            [a.app_id]
+          );
+          const typeTxt = a.app_type === "apk" ? (ne ? "एन्ड्रोइड APK" : "Android APK") : a.app_type === "hybrid" ? (ne ? "वेब + APK" : "Web + APK") : (ne ? "वेब एप" : "Web App");
+          const metaParts = [escapeHtml(category), escapeHtml(typeTxt)];
+          if (a.latest_version) metaParts.push("v" + escapeHtml(a.latest_version));
+          if (apkSize) metaParts.push(escapeHtml(apkSize));
+          if (Number(a.download_count || 0) > 0 && dlHref) metaParts.push(Number(a.download_count).toLocaleString() + (ne ? " डाउनलोड" : " downloads"));
+          const ctas = [];
+          if (playUrl) ctas.push(`<a class="gad-btn gad-btn-pri" href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer">${ne ? "Google Play मा पाउनुहोस् ↗" : "Get it on Google Play ↗"}</a>`);
+          if (dlHref) ctas.push(`<a class="gad-btn ${playUrl ? "gad-btn-sec" : "gad-btn-pri"}" href="${escapeHtml(dlHref)}" rel="nofollow noopener">${ne ? "आधिकारिक APK डाउनलोड ↓" : "Download Official APK ↓"}</a>`);
+          if (webHref) ctas.push(`<a class="gad-btn ${(dlHref || playUrl) ? "gad-btn-sec" : "gad-btn-pri"}" href="${escapeHtml(webHref)}" target="_blank" rel="noopener noreferrer">${ne ? "वेब एप खोल्नुहोस् ↗" : "Open App ↗"}</a>`);
+          if (linkedPage?.slug) ctas.push(`<a class="gad-btn gad-btn-sec" href="/${encodeURIComponent(linkedPage.slug)}${qs}">${ne ? "विस्तृत गाइड →" : "Full Guide →"}</a>`);
+          const detailRows = [
+            [ne ? "विकासकर्ता" : "Developer", "Granshi (Gopal Prasad Koirala)"],
+            [ne ? "श्रेणी" : "Category", category],
+          ];
+          if (pkgName) detailRows.push([ne ? "प्याकेज नाम" : "Package ID", pkgName]);
+          if (a.latest_version) detailRows.push([ne ? "संस्करण" : "Version", "v" + a.latest_version]);
+          if (a.min_version) detailRows.push([ne ? "न्यूनतम संस्करण" : "Minimum Version", "v" + a.min_version]);
+          if (apkSize) detailRows.push([ne ? "फाइल साइज" : "File Size", apkSize]);
+          if (minAndroid) detailRows.push([ne ? "Android आवश्यकता" : "Requires Android", minAndroid]);
+          if (contentRating) detailRows.push([ne ? "उमेर रेटिङ" : "Content Rating", contentRating]);
+          if (a.updated_at) detailRows.push([ne ? "अद्यावधिक मिति" : "Updated", String(a.updated_at).slice(0, 10)]);
+          if (dlHref) detailRows.push([ne ? "स्थायी डाउनलोड लिङ्क" : "Official Download Link", origin + dlHref]);
+          const jsonLd = {
+            "@context": "https://schema.org",
+            "@type": a.app_type === "web" ? "WebApplication" : "SoftwareApplication",
+            name: a.name,
+            url: origin + "/apps/" + encodeURIComponent(a.app_id),
+            image: iconAbs,
+            applicationCategory: category + "Application",
+            operatingSystem: a.app_type === "web" ? "All" : (minAndroid || "Android"),
+            description: appDesc || `${a.name} is an official Granshi app.`,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            publisher: { "@type": "Organization", name: "Granshi", url: origin },
+            ...(a.latest_version ? { softwareVersion: a.latest_version } : {}),
+            ...(apkSize ? { fileSize: apkSize } : {}),
+            ...(dlHref ? { downloadUrl: origin + dlHref } : {}),
+          };
+          const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+          const detailCss = `<style>
+            .gad-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;color:#475569;text-decoration:none;font:600 13.5px system-ui,sans-serif}
+            .gad-back:hover{color:#101a2c}
+            .gad-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+            .gad-ico{width:76px;height:76px;border-radius:18px;overflow:hidden;flex-shrink:0;box-shadow:0 8px 22px rgba(16,26,44,.14);background:#101a2c}
+            .gad-ico img{width:100%;height:100%;object-fit:cover;display:block}
+            .gad-meta{margin:6px 0 0;color:#475569;font-size:14px}
+            .gad-trust{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 0;font-size:12.5px;color:#0f766e;font-weight:600}
+            .gad-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin:16px 0}
+            .gad-card h2{margin:0 0 10px;font-size:16.5px;color:#101a2c}
+            .gad-ctas{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+            .gad-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:10px;font:700 14.5px system-ui,sans-serif;text-decoration:none;border:1px solid transparent;cursor:pointer}
+            .gad-btn-pri{background:#101a2c;color:#f5e4ba}
+            .gad-btn-pri:hover{background:#1c2d4b}
+            .gad-btn-sec{background:#f1f5f9;color:#101a2c;border-color:#cbd5e1}
+            .gad-btn-sec:hover{background:#e2e8f0}
+            .gad-note{padding:11px 14px;border-radius:10px;margin:14px 0;font-size:14px;border:1px solid #dbe3ed;background:#f8fafc;color:#1e293b}
+            .gad-note.is-maint{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+            .gad-feats{margin:0;padding-left:18px;display:grid;gap:7px;color:#334155;font-size:14.5px;line-height:1.55}
+            .gad-shots{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+            .gad-shots img{height:320px;width:auto;border-radius:12px;border:1px solid #e2e8f0;scroll-snap-align:start;flex-shrink:0;background:#f8fafc}
+            .gad-kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px;flex-wrap:wrap}
+            .gad-kv:last-child{border-bottom:0}
+            .gad-kv span{color:#64748b;font-weight:600}
+            .gad-kv b,.gad-kv a{color:#101a2c;word-break:break-all;text-align:right}
+            .gad-kv a{text-decoration:underline}
+            .gad-tech summary{cursor:pointer;font-weight:600;color:#475569;font-size:13.5px;padding:6px 0}
+            .gad-sha{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+            .gad-sha code{font:600 12px ui-monospace,SFMono-Regular,Consolas,monospace;color:#0f172a;word-break:break-all;flex:1;min-width:180px}
+            .gad-copy{background:#fff;border:1px solid #cbd5e1;color:#101a2c;border-radius:8px;padding:7px 12px;font:600 12.5px system-ui,sans-serif;cursor:pointer;min-height:38px}
+            .gad-pre{white-space:pre-wrap;margin:0;line-height:1.68;color:#334155;font-size:14.5px}
+            .gad-faq details{border-bottom:1px solid #f1f5f9;padding:9px 0}
+            .gad-faq details:last-child{border-bottom:0}
+            .gad-faq summary{cursor:pointer;font-weight:600;color:#101a2c;font-size:14px}
+            .gad-faq p{margin:6px 0 0;color:#475569;font-size:13.5px;line-height:1.6}
+            .gad-rel{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+            .gad-rel a{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;text-decoration:none;color:inherit}
+            .gad-rel a:hover{border-color:#cbd5e1;background:#fff}
+            .gad-rel img{width:40px;height:40px;border-radius:10px;object-fit:cover;flex-shrink:0}
+          </style>`;
+          const bodyHtml = `${detailCss}<script type="application/ld+json">${jsonLdSafe}</script>
+          <section class="page-hero"><div class="wrap">
+            <a class="gad-back" href="/apps${qs}">← ${ne ? "सबै एप्स" : "All Granshi Apps"}</a>
+            <div class="gad-hero">
+              <div class="gad-ico"><img src="${escapeHtml(iconSrc)}" alt="${escapeHtml(a.name)}" width="76" height="76"></div>
+              <div style="min-width:0;flex:1">
+                <h1 style="margin:0">${escapeHtml(a.name)}</h1>
+                <p class="gad-meta">${metaParts.join(" · ")}</p>
+                <div class="gad-trust">
+                  <span>✓ ${ne ? "आधिकारिक ग्रान्शी एप" : "Official Granshi App"}</span>
+                  <span>✓ ${ne ? "निःशुल्क" : "Free"}</span>
+                  ${privacyHref ? `<a href="${escapeHtml(privacyHref)}" style="color:#0f766e;text-decoration:underline">✓ ${ne ? "गोपनीयता नीति" : "Privacy Policy"}</a>` : ""}
+                </div>
+              </div>
+            </div>
+            ${ctas.length ? `<div class="gad-ctas">${ctas.join("")}</div>` : ""}
+          </div></section>
+          <section class="wrap" style="padding-bottom:44px">
+            ${maint ? `<div class="gad-note is-maint"><b>${ne ? "मर्मत सूचना:" : "Maintenance:"}</b> ${escapeHtml(maintMsg)}</div>` : (notice ? `<div class="gad-note">${escapeHtml(notice)}</div>` : "")}
+            <div class="gad-card"><h2>${ne ? "एपको बारेमा" : "About this app"}</h2><p class="gad-pre">${escapeHtml(appDesc || (ne
+              ? `${a.name} ग्रान्शी (Gopal Prasad Koirala) द्वारा विकसित आधिकारिक एप हो। सुरक्षित र निरन्तर अपडेटका लागि सधैं यही आधिकारिक पेज प्रयोग गर्नुहोस्।`
+              : `${a.name} is an official application published by Granshi (Gopal Prasad Koirala). Always use this official page for verified information, privacy details, and direct updates.`))}</p></div>
+            ${featureItems.length ? `<div class="gad-card"><h2>${ne ? "मुख्य विशेषताहरू" : "Key Features"}</h2><ul class="gad-feats">${featureItems.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul></div>` : ""}
+            ${screenshots.length ? `<div class="gad-card"><h2>${ne ? "स्क्रिनशटहरू" : "Screenshots"}</h2><div class="gad-shots">${screenshots.map((s, i) => `<img src="${escapeHtml(s)}" alt="${escapeHtml(a.name)} screenshot ${i + 1}" loading="lazy">`).join("")}</div></div>` : ""}
+            ${releaseNotes ? `<div class="gad-card"><h2>${ne ? "नयाँ के छ?" : "What's New"}</h2><p class="gad-pre">${escapeHtml(releaseNotes)}</p></div>` : ""}
+            <div class="gad-card"><h2>${ne ? "डेटा सुरक्षा र गोपनीयता" : "Data Safety & Privacy"}</h2>
+              <p class="gad-pre">${escapeHtml(dataSafety || (ne
+                ? "ग्रान्शीले प्रयोगकर्ताको गोपनीयतालाई सम्मान गर्दछ र निजी जानकारी बिक्री गर्दैन। विस्तृत जानकारीका लागि तलको गोपनीयता नीति हेर्नुहोस्।"
+                : "Granshi respects user privacy and does not sell personal data. Read the dedicated app privacy policy below for full details."))}</p>
+              ${perms ? `<p class="gad-pre" style="margin-top:10px;font-size:13.5px;color:#475569"><b>${ne ? "अनुमतिहरू:" : "Permissions:"}</b> ${escapeHtml(perms)}</p>` : ""}
+              <p style="margin:12px 0 0"><a href="${escapeHtml(privacyHref)}" style="color:#0f172a;text-decoration:underline;font:600 13.5px system-ui,sans-serif">${ne ? `${escapeHtml(a.name)} गोपनीयता नीति पढ्नुहोस् →` : `Read ${escapeHtml(a.name)} Privacy Policy →`}</a></p>
+            </div>
+            <div class="gad-card"><h2>${ne ? "एप विवरण (Specifications)" : "App Information"}</h2>
+              ${detailRows.map(([k, v]) => `<div class="gad-kv"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join("")}
+              <div class="gad-kv"><span>${ne ? "सम्पर्क / सपोर्ट" : "Support Email"}</span><a href="mailto:${escapeHtml(supportEmail)}">${escapeHtml(supportEmail)}</a></div>
+              <div class="gad-kv"><span>${ne ? "गोपनीयता नीति" : "Privacy Policy"}</span><a href="${escapeHtml(privacyHref)}">${ne ? "हेर्नुहोस् →" : "View Privacy Policy →"}</a></div>
+              ${sha256 ? `<details class="gad-tech" style="margin-top:10px;border-top:1px solid #f1f5f9;padding-top:6px">
+                <summary>${ne ? "प्राविधिक र सुरक्षा प्रमाणीकरण (SHA-256 — ऐच्छिक)" : "Technical & Security Verification (SHA-256 — Optional)"}</summary>
+                <p style="margin:6px 0 8px;color:#64748b;font-size:13px;line-height:1.5">${ne ? "साधारण प्रयोगकर्तालाई यो जाँच्न जरुरी छैन। सुरक्षा परीक्षण गर्न चाहनेले डाउनलोड गरिएको APK सँग यो कोड मिलाउन सक्नुहुन्छ।" : "Regular users can skip this. Advanced users who want to verify the downloaded APK file integrity can compare this checksum."}</p>
+                <div class="gad-sha"><code id="gadSha">${escapeHtml(sha256)}</code><button type="button" class="gad-copy" onclick="navigator.clipboard&&navigator.clipboard.writeText('${escapeHtml(sha256)}').then(()=>{this.textContent='${ne ? "कपि भयो ✓" : "Copied ✓"}'}).catch(()=>{})">${ne ? "कपि" : "Copy"}</button></div>
+              </details>` : ""}
+            </div>
+            <div class="gad-card gad-faq"><h2>${ne ? "प्रायः सोधिने प्रश्नहरू (FAQ)" : "Frequently Asked Questions"}</h2>
+              <details><summary>${ne ? `${escapeHtml(a.name)} डाउनलोड गर्नु सुरक्षित छ?` : `Is ${escapeHtml(a.name)} safe to download?`}</summary><p>${ne ? "हो। यो ग्रान्शीको आधिकारिक पेज हो र यहाँबाट जहिले पनि पछिल्लो आधिकारिक संस्करण प्राप्त हुन्छ।" : `Yes. This is the official ${escapeHtml(a.name)} page published by Granshi, providing the latest verified version directly.`}</p></details>
+              <details><summary>${ne ? "एप अपडेट कसरी हुन्छ?" : "How do I get future updates?"}</summary><p>${ne ? "जब नयाँ संस्करण सार्वजनिक हुन्छ, एपको संस्करण र डाउनलोड लिङ्क यही आधिकारिक पेजमा स्वतः अद्यावधिक हुन्छ।" : "Whenever a new release is published, the version details and official download link update automatically on this page."}</p></details>
+              <details><summary>${ne ? "समस्या वा सुझाव कहाँ पठाउने?" : "Where can I report an issue or send feedback?"}</summary><p>${ne ? `एपभित्रको सुझाव विकल्प प्रयोग गर्नुहोस् वा <a href="mailto:${escapeHtml(supportEmail)}" style="text-decoration:underline">${escapeHtml(supportEmail)}</a> मा इमेल गर्नुहोस्।` : `Send feedback directly inside the app or email <a href="mailto:${escapeHtml(supportEmail)}" style="text-decoration:underline">${escapeHtml(supportEmail)}</a>.`}</p></details>
+            </div>
+            ${relatedApps.length ? `<div class="gad-card"><h2>${ne ? "ग्रान्शीका अन्य एप्स" : "More Granshi Apps"}</h2><div class="gad-rel">${relatedApps.map((ra) => `<a href="/apps/${encodeURIComponent(ra.app_id)}${qs}"><img src="${escapeHtml(resolveAppIconUrl(ra))}" alt="${escapeHtml(ra.name)}" width="40" height="40" loading="lazy"><div style="min-width:0"><b style="display:block;font-size:14px;color:#101a2c">${escapeHtml(ra.name)}</b><span style="font-size:12px;color:#64748b">${escapeHtml(ra.category || "Utilities")}${ra.latest_version ? " · v" + escapeHtml(ra.latest_version) : ""}</span></div></a>`).join("")}</div></div>` : ""}
+          </section>`;
+          const pageTitle = `${a.name} — ${ne ? "आधिकारिक डाउनलोड र विवरण" : "Official Download & Details"}`;
+          const pageDesc = (appDesc || (ne ? `${a.name} ग्रान्शीको आधिकारिक एप हो।` : `${a.name} is an official Granshi app.`)).slice(0, 160);
+          return new Response(
+            pageChrome(pageTitle, pageDesc, bodyHtml, settings, lang, { origin, pathname: `/apps/${encodeURIComponent(a.app_id)}`, hasNepaliVariant: true, image: iconAbs }),
+            { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } }
+          );
+        }
+      }
+    }
     // Public Granshi Apps & Downloads catalog page powered directly by Granshi Central
     if ((u.pathname === "/apps" || u.pathname === "/apps/") && (req.method === "GET" || req.method === "HEAD")) {
       await ensureHubTables(env);
@@ -4041,6 +4479,7 @@ export default {
       const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
       const ne = lang === "ne";
       const qs = ne ? "?lang=ne" : "";
+      const origin = seoOrigin(u);
       const rows = await safeAll(
         env,
         "SELECT * FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1 ORDER BY COALESCE(sort_order,0) ASC, name ASC"
@@ -4058,43 +4497,56 @@ export default {
         ? `<div class="g-apps-grid">${rows.map((a) => {
             const safeApk = sanitizePublicAppConfigUrl(a.apk_url);
             const dlHref = safeApk ? `/download/${encodeURIComponent(a.app_id)}` : "";
-            const webHref = sanitizePublicAppConfigUrl(a.base_url || "");
-            const detailHref = a.page_slug ? `/${encodeURIComponent(a.page_slug)}${qs}` : "";
-            const safeIcon = sanitizePublicAppConfigUrl(a.icon_url);
-            const initial = String(a.name || "G").trim().charAt(0).toUpperCase() || "G";
+            const isApkOnly = a.app_type === "apk";
+            const webHref = !isApkOnly ? sanitizePublicAppConfigUrl(a.base_url || "") : "";
+            const detailHref = `/apps/${encodeURIComponent(a.app_id)}${qs}`;
+            const iconSrc = resolveAppIconUrl(a);
             const appDesc = ne ? (a.description_ne || a.description_en || "") : (a.description_en || a.description_ne || "");
             const notice = ne ? (a.notice_ne || a.notice_en || "") : (a.notice_en || a.notice_ne || "");
             const maint = Boolean(a.maintenance_mode);
             const maintMsg = ne ? (a.maintenance_msg_ne || a.maintenance_msg_en || "अहिले मर्मतमा छ।") : (a.maintenance_msg_en || a.maintenance_msg_ne || "Temporarily under maintenance.");
-            const metaParts = [escapeHtml(typeLabel(a.app_type))];
+            const metaParts = [escapeHtml(a.category || typeLabel(a.app_type))];
             if (a.latest_version) metaParts.push("v" + escapeHtml(a.latest_version));
             if (Number(a.download_count || 0) > 0 && dlHref) metaParts.push(Number(a.download_count).toLocaleString() + (ne ? " डाउनलोड" : " downloads"));
-            const iconHtml = safeIcon
-              ? `<img src="${escapeHtml(safeIcon)}" alt="${escapeHtml(a.name)}" loading="lazy" width="48" height="48">`
-              : `<span>${escapeHtml(initial)}</span>`;
             const btns = [];
             if (dlHref) btns.push(`<a class="g-app-btn g-app-btn-primary" href="${escapeHtml(dlHref)}" rel="nofollow noopener">${ne ? "APK डाउनलोड" : "Download APK"}</a>`);
             if (webHref) btns.push(`<a class="g-app-btn ${dlHref ? "g-app-btn-ghost" : "g-app-btn-primary"}" href="${escapeHtml(webHref)}" target="_blank" rel="noopener noreferrer">${ne ? "वेब एप खोल्नुहोस् ↗" : "Open App ↗"}</a>`);
-            if (detailHref) btns.push(`<a class="g-app-btn g-app-btn-ghost" href="${escapeHtml(detailHref)}">${ne ? "विवरण" : "Details"}</a>`);
+            btns.push(`<a class="g-app-btn g-app-btn-ghost" href="${escapeHtml(detailHref)}">${ne ? "विवरण" : "Details"}</a>`);
             return `<article class="g-app-card">
-              <div class="g-app-top">
-                <div class="g-app-ico">${iconHtml}</div>
+              <a class="g-app-top" href="${escapeHtml(detailHref)}" style="text-decoration:none;color:inherit">
+                <div class="g-app-ico"><img src="${escapeHtml(iconSrc)}" alt="${escapeHtml(a.name)}" loading="lazy" width="52" height="52"></div>
                 <div class="g-app-id">
                   <h2>${escapeHtml(a.name)}</h2>
                   <p class="g-app-meta">${metaParts.join(" · ")}</p>
                 </div>
-              </div>
+              </a>
               ${appDesc ? `<p class="g-app-desc">${escapeHtml(appDesc)}</p>` : ""}
               ${maint ? `<p class="g-app-note is-maint">${escapeHtml(maintMsg)}</p>` : (notice ? `<p class="g-app-note">${escapeHtml(notice)}</p>` : "")}
               <div class="g-app-actions">${btns.join("")}</div>
             </article>`;
           }).join("")}</div>`
         : `<div class="g-apps-empty"><p>${ne ? "अहिले सार्वजनिक एपहरू थपिने क्रममा छन्। छिट्टै यहाँ उपलब्ध हुनेछन्।" : "Official Granshi apps will appear here as soon as they are published from Granshi Central."}</p><a class="g-app-btn g-app-btn-ghost" href="${ne ? "/?lang=ne" : "/"}">${ne ? "← गृहपृष्ठमा फर्कनुहोस्" : "← Back to Home"}</a></div>`;
+      const itemListLd = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: title,
+        url: origin + "/apps",
+        description: desc,
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: rows.map((a, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            name: a.name,
+            url: origin + "/apps/" + encodeURIComponent(a.app_id),
+          })),
+        },
+      }).replace(/</g, "\\u003c");
       const appsCss = `<style>
         .g-apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin:24px 0 40px}
         .g-app-card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
         .g-app-top{display:flex;align-items:center;gap:12px}
-        .g-app-ico{width:48px;height:48px;border-radius:12px;background:#101a2c;color:#f5e4ba;display:grid;place-items:center;font:800 20px system-ui,sans-serif;overflow:hidden;flex-shrink:0}
+        .g-app-ico{width:52px;height:52px;border-radius:13px;background:#101a2c;overflow:hidden;flex-shrink:0}
         .g-app-ico img{width:100%;height:100%;object-fit:cover;display:block}
         .g-app-id h2{margin:0;font-size:17px;color:#101a2c;line-height:1.25}
         .g-app-meta{margin:3px 0 0;font-size:12.5px;color:#64748b}
@@ -4102,16 +4554,16 @@ export default {
         .g-app-note{margin:0;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#334155}
         .g-app-note.is-maint{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
         .g-app-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
-        .g-app-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:9px;font:600 13.5px system-ui,sans-serif;text-decoration:none;border:1px solid transparent}
+        .g-app-btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 15px;border-radius:9px;font:600 13.5px system-ui,sans-serif;text-decoration:none;border:1px solid transparent}
         .g-app-btn-primary{background:#101a2c;color:#f5e4ba}
         .g-app-btn-primary:hover{background:#1c2d4b}
         .g-app-btn-ghost{background:#f1f5f9;color:#101a2c;border-color:#e2e8f0}
         .g-app-btn-ghost:hover{background:#e2e8f0}
         .g-apps-empty{margin:24px 0 40px;padding:28px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;text-align:center;color:#475569}
       </style>`;
-      const bodyHtml = `${appsCss}<section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(desc)}</p></div></section><section class="wrap">${cardsHtml}</section>`;
+      const bodyHtml = `${appsCss}<script type="application/ld+json">${itemListLd}</script><section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(desc)}</p></div></section><section class="wrap">${cardsHtml}</section>`;
       return new Response(
-        pageChrome(title, desc, bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/apps", hasNepaliVariant: true }),
+        pageChrome(title, desc, bodyHtml, settings, lang, { origin, pathname: "/apps", hasNepaliVariant: true }),
         { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } }
       );
     }
@@ -4127,8 +4579,14 @@ export default {
         if (!previous || entry.updatedAt > previous.updatedAt) urls.set(loc, entry);
       };
       addUrl("/");
-      const pubAppsCnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1").first().catch(() => ({ n: 0 }));
-      if (Number(pubAppsCnt?.n || 0) > 0) addUrl("/apps");
+      const pubAppsRows = await safeAll(env, "SELECT app_id, updated_at FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1 ORDER BY sort_order ASC");
+      if (pubAppsRows.length > 0) {
+        addUrl("/apps");
+        for (const pa of pubAppsRows) {
+          addUrl("/apps/" + encodeURIComponent(pa.app_id), pa.updated_at);
+          addUrl("/apps/" + encodeURIComponent(pa.app_id) + "/privacy", pa.updated_at);
+        }
+      }
       const pages = await safeAll(env, "SELECT slug,updated_at FROM pages WHERE published=1 AND slug IS NOT NULL AND slug<>'' ORDER BY updated_at DESC LIMIT 5000");
       for (const page of pages) addUrl("/" + encodeURIComponent(String(page.slug).split("/").pop()), page.updated_at);
       const departments = await safeAll(env, "SELECT slug FROM departments WHERE visible=1 AND slug IS NOT NULL AND slug<>'' ORDER BY sort_order LIMIT 500");
@@ -4357,6 +4815,20 @@ export default {
       return new Response(html, { status: assetRes.status, headers: hh });
     }
     if (assetRes.status === 404 && !u.pathname.split("/").pop()?.includes(".")) {
+      const segs = u.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+      if (segs.length === 1) {
+        const trySlug = normalizeHubAppId(decodeURIComponent(segs[0]));
+        if (trySlug) {
+          await ensureHubTables(env);
+          const matchedApp = await env.DB.prepare(
+            "SELECT app_id FROM connected_apps WHERE (app_id=? OR page_slug=?) AND enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1 LIMIT 1"
+          ).bind(trySlug, trySlug).first().catch(() => null);
+          if (matchedApp?.app_id) {
+            const langQs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
+            return Response.redirect(seoOrigin(u) + "/apps/" + encodeURIComponent(matchedApp.app_id) + langQs, 302);
+          }
+        }
+      }
       const settings = await getSettings(env);
       const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
       const title = lang === "ne" ? "पेज भेटिएन (404)" : "Page Not Found (404)";

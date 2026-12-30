@@ -1,4 +1,4 @@
-const CACHE_NAME = "granshi-shell-v3";
+const CACHE_NAME = "granshi-shell-v4";
 const SHELL_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -86,7 +86,7 @@ async function checkAdminInboxAndNotify() {
             badge: "/pwa-192x192.png",
             tag,
             vibrate: [200, 100, 200],
-            data: { url: "/admin#messages" }
+            data: { url: "/admin#inbox" }
           }
         );
       }
@@ -110,7 +110,7 @@ self.addEventListener("message", (event) => {
         badge: "/pwa-192x192.png",
         tag: p.tag || ("granshi-admin-" + Date.now()),
         vibrate: [200, 100, 200],
-        data: { url: p.url || "/admin#messages" }
+        data: { url: p.url || "/admin#inbox" }
       })
     );
   }
@@ -129,7 +129,7 @@ self.addEventListener("push", (event) => {
   }
   const title = payload.title || "Granshi Admin Alert";
   const body = payload.body || "You have a new message, email, or comment.";
-  const targetUrl = payload.url || "/admin#messages";
+  const targetUrl = payload.url || "/admin#inbox";
   const tag = payload.tag || ("granshi-push-" + Date.now());
   event.waitUntil((async () => {
     if ("setAppBadge" in navigator) {
@@ -149,9 +149,9 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/admin#messages";
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/admin#inbox";
   const hashMatch = String(targetUrl).match(/#([a-z0-9_-]+)/i);
-  const routeHash = hashMatch ? "#" + hashMatch[1] : "#messages";
+  const routeHash = hashMatch ? "#" + hashMatch[1] : "#inbox";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const client of list) {

@@ -1156,8 +1156,8 @@ function renderPublicAppsShelf(){
   clear(grid);
   publicApps.slice(0,6).forEach(function(app){
     var card=el("a","tile");
-    var dest=app.public_download_url?safeUrl(app.public_download_url):(app.page_url?withLang(app.page_url):(app.open_url?safeUrl(app.open_url):withLang("/apps")));
-    card.href=app.page_url?withLang(app.page_url):withLang("/apps");
+    var detailPath=app.detail_url||("/apps/"+encodeURIComponent(app.app_id||""));
+    card.href=withLang(detailPath);
     var media=el("div","tile-media");
     var name=String(app.name||app.app_id||"App");
     var fb=el("div","tile-fb",name.charAt(0).toUpperCase()||"G");
@@ -1180,7 +1180,7 @@ function renderPublicAppsShelf(){
     body.appendChild(meta);
     card.appendChild(media);
     card.appendChild(body);
-    if(dest&&dest!==card.href){card.title=name;}
+    card.title=name;
     grid.appendChild(card);
   });
   sec.classList.remove("hidden");

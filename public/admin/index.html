@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101a2c">
 <title>Granshi Central Admin</title>
 <link rel="manifest" href="/admin-manifest.webmanifest">
@@ -27,10 +27,20 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .brand-home{background:transparent;border:0;color:#f5e4ba;font-size:15px;font-weight:800;letter-spacing:.4px;padding:6px 4px;cursor:pointer;white-space:nowrap}
 .admin-tabs{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:0 12px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .admin-tabs::-webkit-scrollbar{display:none}
-.admin-tabs button{background:transparent;border:1px solid transparent;color:#cbd5e1;font:600 13px system-ui;padding:7px 12px;border-radius:8px;white-space:nowrap;flex-shrink:0;cursor:pointer;min-height:36px;transition:background .15s,color .15s}
+.admin-tabs button{position:relative;background:transparent;border:1px solid transparent;color:#cbd5e1;font:600 13px system-ui;padding:7px 12px;border-radius:8px;white-space:nowrap;flex-shrink:0;cursor:pointer;min-height:40px;transition:background .15s,color .15s;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .admin-tabs button:hover{color:#fff;background:#1b2c47}
 .admin-tabs button.active{background:#d8b46a;color:#101a2c;font-weight:700}
-.main{padding:14px clamp(12px,2.4vw,28px) 36px;min-width:0;width:100%;max-width:1180px;margin:0 auto;overflow-x:clip}
+.nav-dot-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#dc2626;color:#fff;font:700 10.5px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.main{padding:14px clamp(12px,2.4vw,28px) calc(36px + env(safe-area-inset-bottom,0px));min-width:0;width:100%;max-width:1180px;margin:0 auto;overflow-x:clip}
+@media(max-width:768px){
+  .admin-tabs{position:fixed;left:0;right:0;bottom:0;z-index:120;background:#101a2c;border-top:1px solid #d8b46a44;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .admin-tabs button{min-height:48px;border-radius:10px;font-size:12.5px;padding:6px 4px}
+  .main{padding:12px 12px calc(86px + env(safe-area-inset-bottom,0px))}
+  .admin-toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))!important}
+  .sheet{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .chip,.qbtn,.icon-dots,.prop-crumb-back,.btn{min-height:44px}
+  .icon-dots{min-width:44px}
+}
 #tabTitle{font-size:18px!important;color:#172640!important;margin:2px 0 10px!important}
 .ov-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .ov-stat{background:#fff;border:1px solid #e2e7ef;border-radius:12px;padding:14px 16px;text-align:left;cursor:pointer;color:#182338;display:flex;flex-direction:column;gap:3px;transition:border-color .15s,transform .15s}
@@ -96,7 +106,8 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 #app.focus-mode #view>.box,#app.focus-mode #view .box{display:block!important;visibility:visible!important}
 #exitFocus{display:none;margin:0 0 12px}
 #app.focus-mode #exitFocus{display:none!important}
-#deptHub.workspace-active,#deptEd.workspace-active,#pageEd.workspace-active{position:fixed!important;inset:98px 0 0!important;z-index:40!important;display:block!important;overflow:auto!important;background:#f0f2f7!important;padding:14px clamp(12px,2.4vw,28px) 48px!important;margin:0!important;border-radius:0!important}
+#deptHub.workspace-active,#deptEd.workspace-active,#pageEd.workspace-active{position:fixed!important;inset:52px 0 0!important;z-index:45!important;display:block!important;overflow:auto!important;background:#f0f2f7!important;padding:14px clamp(12px,2.4vw,28px) calc(84px + env(safe-area-inset-bottom,0px))!important;margin:0!important;border-radius:0!important}
+@media(min-width:769px){#deptHub.workspace-active,#deptEd.workspace-active,#pageEd.workspace-active{top:102px!important;padding-bottom:48px!important}}
 #pageEd .editor-mode-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 #pageEd .editor-mode-tabs button{min-height:44px;font-size:13px;background:#eef1f6;color:#172640}
 #pageEd .editor-mode-tabs button.on{background:#172640;color:#fff;outline:2px solid #d8b46a;outline-offset:1px}
@@ -315,7 +326,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
     <nav class="admin-tabs" id="adminNavTabs" aria-label="Admin sections">
       <button type="button" data-tab="apps">Apps</button>
       <button type="button" data-tab="notices">Notices</button>
-      <button type="button" data-tab="inbox">Inbox</button>
+      <button type="button" data-tab="inbox">Inbox <span id="navInboxBadge" class="nav-dot-cnt hidden">0</span></button>
       <button type="button" data-tab="settings">Settings</button>
     </nav>
   </header>
@@ -445,6 +456,11 @@ async function pollAdminNotifications(){
       badge.textContent=String(total);
       badge.classList.toggle('hidden',total<=0);
     }
+    const navBadge=$('#navInboxBadge');
+    if(navBadge){
+      navBadge.textContent=total>99?'99+':String(total);
+      navBadge.classList.toggle('hidden',total<=0);
+    }
     if('setAppBadge' in navigator){
       if(total>0)navigator.setAppBadge(total).catch(()=>{});
       else if('clearAppBadge' in navigator)navigator.clearAppBadge().catch(()=>{});
@@ -462,7 +478,7 @@ async function pollAdminNotifications(){
           body:`${top.sender||'Visitor'}: ${top.subject||top.preview||'Open Central Admin'}`,
           tag:'granshi-alert-'+top.id
         };
-        const targetUrl=isHub?'/admin#apps':'/admin#messages';
+        const targetUrl='/admin#inbox';
         if(reg?.active){
           reg.active.postMessage({type:'SHOW_ADMIN_NOTIFICATION',payload:{...payload,url:targetUrl}});
         }else if(reg?.showNotification){
@@ -732,7 +748,7 @@ async function renderSecurity(v){
   $('#copyVapidPub',v).onclick=()=>navigator.clipboard?.writeText($('#genPubVal',v).value).then(()=>{$('#copyVapidPub',v).textContent='Copied ✓';});
   $('#copyVapidPriv',v).onclick=()=>navigator.clipboard?.writeText($('#genPrivVal',v).value).then(()=>{$('#copyVapidPriv',v).textContent='Copied ✓';});
   $('#chp',v).onclick=async()=>{try{await api('/admin/password',{method:'POST',body:JSON.stringify({currentPassword:$('#oldp',v).value,newPassword:$('#newp',v).value})});showToast('Password changed. Reloading…','ok');setTimeout(()=>location.reload(),900)}catch(e){showToast(e.message,'err')}};
-  $('#revokeAll',v).onclick=async()=>{if(!confirm('Revoke all active Admin sessions and log out everywhere?'))return;try{await api('/admin/security/revoke-sessions',{method:'POST',body:'{}'});location.reload()}catch(e){showToast(e.message,'err')}};
+  $('#revokeAll',v).onclick=async()=>{if(!(await askConfirm('Revoke all active Admin sessions and log out everywhere?','Revoke Sessions','Revoke',true)))return;try{await api('/admin/security/revoke-sessions',{method:'POST',body:'{}'});location.reload()}catch(e){showToast(e.message,'err')}};
 }
 
 
@@ -925,7 +941,7 @@ async function loadPendingWork(v){
   $('#pwTotal',v).textContent=total;$('#pwSuccess',v).textContent=success;$('#pwRemaining',v).textContent=remaining;$('#pwPercent',v).textContent=pct+'%';$('#pwProgress',v).style.width=pct+'%';
   $('#pendingItems',v).innerHTML=(x.items||[]).map(t=>`<div class="diag-report-row"><div class="row" style="justify-content:space-between"><b>${esc(t.title)}</b><span class="badge ${t.status==='success'?'published':'draft'}">${t.status==='success'?'SUCCESS':'PENDING'}</span></div><div class="row" style="margin-top:8px">${t.status!=='success'?'<button class="btn" data-pwcomplete="'+t.id+'">✓ Mark Success</button>':'<button class="btn danger" data-pwdelete="'+t.id+'">Delete completed task</button>'}</div></div>`).join('')||'<p class="muted">No tasks yet. Add a future task above.</p>';
   $$('[data-pwcomplete]',v).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/admin/pending-work/'+b.dataset.pwcomplete+'/complete',{method:'POST',body:'{}'});showToast('Marked done','ok');await loadPendingWork(v)}catch(e){showToast(e.message,'err');b.disabled=false}});
-  $$('[data-pwdelete]',v).forEach(b=>b.onclick=async()=>{if(!confirm('Delete this completed task?'))return;b.disabled=true;try{await api('/admin/pending-work/'+b.dataset.pwdelete,{method:'DELETE'});showToast('Deleted','ok');await loadPendingWork(v)}catch(e){showToast(e.message,'err');b.disabled=false}});
+  $$('[data-pwdelete]',v).forEach(b=>b.onclick=async()=>{if(!(await askConfirm('Delete this completed task?','Delete Task','Delete',true)))return;b.disabled=true;try{await api('/admin/pending-work/'+b.dataset.pwdelete,{method:'DELETE'});showToast('Deleted','ok');await loadPendingWork(v)}catch(e){showToast(e.message,'err');b.disabled=false}});
  }catch(e){$('#pendingItems',v).textContent='Pending Work unavailable: '+e.message}
 }
 
@@ -996,7 +1012,7 @@ function openDeptActionSheet(d,list){
   };
   bd.querySelector('[data-act="del"]').onclick=async()=>{
     close();
-    if(!confirm('यो department र यसभित्रका सबै पेज र Cloud (R2) फाइलहरू स्थायी रूपमा मेटाउने हो?'))return;
+    if(!(await askConfirm('यो department र यसभित्रका सबै पेज र Cloud (R2) फाइलहरू स्थायी रूपमा मेटाउने हो?','Delete Department','Delete',true)))return;
     try{
       const r=await api('/admin/departments/'+d.id,{method:'DELETE'});
       showToast(`Deleted ✓ (${r.deletedPages||0} pages, ${r.deletedObjects||0} cloud files)`,'ok');
@@ -1164,7 +1180,7 @@ function renderDeptPages(sv,dept,pages,cats,media){
   };
   $('#np').onclick=()=>openPageEditor(null,dept,cats,false,media);
   $$('[data-ep]').forEach(b=>b.onclick=()=>openPageEditor(pages.find(x=>x.slug===b.dataset.ep),dept,cats,false,media));
-  $$('[data-dp]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete page /'+b.dataset.dp+'?'))return;await api('/admin/pages/'+encodeURIComponent(b.dataset.dp),{method:'DELETE'});openDeptHub(dept.id,'pages')});
+  $$('[data-dp]').forEach(b=>b.onclick=async()=>{if(!(await askConfirm('Delete page /'+b.dataset.dp+'?','Delete Page','Delete',true)))return;await api('/admin/pages/'+encodeURIComponent(b.dataset.dp),{method:'DELETE'});openDeptHub(dept.id,'pages')});
 }
 function openPageEditor(page,dept,cats,restoring=false,deptMedia=[]){
   const ed=$('#pageEd');ed.classList.remove('hidden');ed.classList.add('workspace-active');
@@ -1708,7 +1724,7 @@ function renderDeptCats(sv,dept,cats){
     <div id="catEd" class="hidden"></div>`;
   $('#nc').onclick=()=>editCat(null,dept,sv);
   $$('[data-ec]',sv).forEach(b=>b.onclick=()=>editCat(cats.find(x=>x.id==b.dataset.ec),dept,sv));
-  $$('[data-dc]',sv).forEach(b=>b.onclick=async()=>{if(!confirm('Delete category?'))return;await api('/admin/categories/'+b.dataset.dc,{method:'DELETE'});openDeptHub(dept.id,'pages')});
+  $$('[data-dc]',sv).forEach(b=>b.onclick=async()=>{if(!(await askConfirm('Delete category?','Delete Category','Delete',true)))return;await api('/admin/categories/'+b.dataset.dc,{method:'DELETE'});openDeptHub(dept.id,'pages')});
 }
 function editCat(c,dept,sv){
   const ed=$('#catEd',sv);ed.classList.remove('hidden');
@@ -1817,7 +1833,7 @@ function renderDeptMedia(sv,dept,media){
       };
       pick.click();
     });
-    $$('[data-dm]',sv).forEach(b=>b.onclick=async()=>{if(!confirm('Delete this media file?'))return;await api('/admin/media/'+encodeURIComponent(b.dataset.dm),{method:'DELETE'});openDeptHub(dept.id,'media')});
+    $$('[data-dm]',sv).forEach(b=>b.onclick=async()=>{if(!(await askConfirm('Delete this media file?','Delete Media','Delete',true)))return;await api('/admin/media/'+encodeURIComponent(b.dataset.dm),{method:'DELETE'});openDeptHub(dept.id,'media')});
   }
   drawMedia();
 }
@@ -1925,7 +1941,7 @@ async function renderMessages(v,forcedSection=null){
         v.innerHTML='<div class="box mail-app" style="margin-top:0">'+(hideSwitch?'':'<div class="mail-top"><h3>Messages</h3><button class="btn" id="showEmail">Email</button></div>')+'<p class="muted" style="margin-top:0">Contact Us form बाट आएका सन्देशहरू। Reply गर्दा noreply@ बाट जान्छ (Reply-To: info@)।</p><div class="mail-list">'+(list.map(m=>'<article class="mail-row '+(!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main"><div class="mail-sender"><b>'+esc(m.name)+'</b><span>'+esc(m.email)+'</span><small>'+date(m.created_at)+'</small></div><b class="mail-subject">'+esc(m.subject||'(no subject)')+'</b><p>'+esc(String(m.body||'').slice(0,130))+'</p></div><div class="mail-row-actions"><span class="muted" style="font-size:12px">'+esc(m.status)+'</span><button class="btn btn-ghost" data-open-message="'+m.id+'">Open</button><button class="btn danger" data-delete-message="'+m.id+'">Delete</button></div></article>').join('')||'<p class="muted" style="padding:12px">No contact messages yet.</p>')+'</div><div id="mailDetail"></div></div>';
         const se=$('#showEmail',v);if(se)se.onclick=()=>{section='email';folder='inbox';window.__granshiInboxSynced=false;draw()};
         $$('[data-delete-message]').forEach(btn=>btn.onclick=async()=>{
-          if(!confirm('यो Contact Us message स्थायी रूपमा Delete गर्ने? यो कार्य उल्ट्याउन मिल्दैन।'))return;
+          if(!await askConfirm('यो Contact Us message स्थायी रूपमा Delete गर्ने? यो कार्य उल्ट्याउन मिल्दैन।','Delete message?','Delete',true))return;
           btn.disabled=true;
           try{await api('/admin/messages/'+btn.dataset.deleteMessage,{method:'DELETE'});await draw()}
           catch(err){showToast('Delete failed: '+err.message,'err');btn.disabled=false}
@@ -1938,7 +1954,7 @@ async function renderMessages(v,forcedSection=null){
           $('.mail-list').classList.add('hidden');$('.mail-app>p.muted').classList.add('hidden');$('#mailDetail').innerHTML='<div class="mail-detail-full"><div class="row" style="justify-content:space-between"><button class="btn" id="backMessages">← Back to list</button><button class="btn danger" id="deleteOpenMessage">🗑 Delete</button></div><h2>'+esc(m.subject||'(no subject)')+'</h2><div class="mail-meta"><b>'+esc(m.name)+'</b> &lt;'+esc(m.email)+'&gt;<small>'+date(m.created_at)+'</small></div><div class="mail-body">'+esc(m.body)+'</div>'+(pr.text?'<hr><h4>Previous reply</h4><div class="mail-body">'+esc(pr.text)+'</div>'+prAtts:'')+'<button class="btn gold" id="replyContact">↩ Reply</button></div>';
           $('#backMessages').onclick=()=>{$('.mail-list').classList.remove('hidden');$('.mail-app>p.muted').classList.remove('hidden');$('#mailDetail').innerHTML=''};
           $('#deleteOpenMessage').onclick=async()=>{
-            if(!confirm('यो Contact Us message स्थायी रूपमा Delete गर्ने? यो कार्य उल्ट्याउन मिल्दैन।'))return;
+            if(!await askConfirm('यो Contact Us message स्थायी रूपमा Delete गर्ने? यो कार्य उल्ट्याउन मिल्दैन।','Delete message?','Delete',true))return;
             const b=$('#deleteOpenMessage');b.disabled=true;
             try{await api('/admin/messages/'+m.id,{method:'DELETE'});await draw()}
             catch(err){showToast('Delete failed: '+err.message,'err');b.disabled=false}
@@ -1953,7 +1969,7 @@ async function renderMessages(v,forcedSection=null){
          const list=Array.isArray(data)?data:[];
          v.innerHTML='<div class="box mail-app" style="margin-top:0">'+(hideSwitch?'':'<div class="mail-top"><h3>Email</h3><button class="btn" id="showMessages">Messages</button></div>')+'<div class="mail-toolbar" style="margin-top:0"><div class="mail-folders"><button class="btn '+(folder==='inbox'?'gold':'btn-ghost')+'" data-folder="inbox">Inbox</button><button class="btn '+(folder==='sent'?'gold':'btn-ghost')+'" data-folder="sent">Sent</button><button class="btn '+(folder==='drafts'?'gold':'btn-ghost')+'" data-folder="drafts">Drafts</button></div><button class="btn gold" id="newEmail">＋ Compose</button></div><div class="muted" role="status">'+esc(syncStatus)+'</div><div class="mail-list compact">'+(list.map(m=>'<article class="mail-row '+(folder==='inbox'&&!Number(m.is_read)?'unread':'read')+'"><div class="mail-row-main" '+(folder==='drafts'?'':'data-open-email="'+m.id+'"')+'><div class="mail-sender"><b>'+esc(folder==='sent'?'To: '+m.email:folder==='drafts'?(m.to?'Draft → '+m.to:'Draft'):(m.name||m.email))+'</b><span>'+esc(m.subject||'(no subject)')+'</span></div><small class="muted">'+date(m.created_at||m.saved_at||'')+'</small></div><div class="mail-row-actions">'+(folder==='drafts'?'<button class="btn btn-ghost" data-edit-draft="'+esc(m.id)+'">Edit</button>':'')+'<button class="btn danger" data-delete-email="'+esc(m.id)+'">Delete</button></div></article>').join('')||'<p class="muted" style="padding:12px">No emails in this folder.</p>')+'</div><div id="mailDetail"></div></div>';
          const sm=$('#showMessages',v);if(sm)sm.onclick=()=>{section='messages';draw()};
-         Array.from(document.querySelectorAll('[data-delete-email]')).forEach(btn=>btn.onclick=async()=>{if(!confirm('यो इमेल स्थायी रूपमा Delete गर्ने?'))return;btn.disabled=true;try{if(folder==='drafts'){try{await api('/admin/email/drafts/'+encodeURIComponent(btn.dataset.deleteEmail),{method:'DELETE'})}catch{localStorage.setItem('granshi_email_drafts',JSON.stringify(list.filter(x=>String(x.id)!==btn.dataset.deleteEmail)))}draw()}else{await api('/admin/email/'+btn.dataset.deleteEmail,{method:'DELETE'});draw()}}catch(err){showToast('Delete failed: '+err.message,'err');btn.disabled=false}});
+         Array.from(document.querySelectorAll('[data-delete-email]')).forEach(btn=>btn.onclick=async()=>{if(!await askConfirm('यो इमेल स्थायी रूपमा Delete गर्ने?','Delete email?','Delete',true))return;btn.disabled=true;try{if(folder==='drafts'){try{await api('/admin/email/drafts/'+encodeURIComponent(btn.dataset.deleteEmail),{method:'DELETE'})}catch{localStorage.setItem('granshi_email_drafts',JSON.stringify(list.filter(x=>String(x.id)!==btn.dataset.deleteEmail)))}draw()}else{await api('/admin/email/'+btn.dataset.deleteEmail,{method:'DELETE'});draw()}}catch(err){showToast('Delete failed: '+err.message,'err');btn.disabled=false}});
          $$('[data-edit-draft]').forEach(btn=>btn.onclick=()=>{const d=list.find(x=>String(x.id)===btn.dataset.editDraft);if(d)compose('draft',d.id,d.to,d.subject,d.body)});
          Array.from(document.querySelectorAll('[data-folder]')).forEach(btn=>btn.onclick=()=>{folder=btn.dataset.folder;draw()});
          $('#newEmail').onclick=()=>compose('new',null,'','');
@@ -1965,7 +1981,7 @@ async function renderMessages(v,forcedSection=null){
            $('#mailDetail').innerHTML='<div class="mail-detail-full"><div class="mail-detail-actions"><button class="btn" id="backEmail">← Back to '+(folder==='sent'?'Sent':'Inbox')+'</button><span style="flex:1"></span><button class="btn gold" id="replyEmail" '+(folder==='sent'?'disabled':'')+'>Reply</button><button class="btn" id="forwardEmail">Forward</button><button class="btn danger" id="deleteOpenEmail">Delete</button></div><h2>'+esc(m.subject||'(no subject)')+'</h2><div class="mail-meta"><b>'+esc(folder==='sent'?'Granshi':(m.name||m.email))+'</b> &lt;'+esc(m.email)+'&gt;<small>'+date(m.created_at)+'</small></div><div class="mail-body">'+esc(m.body||'')+'</div>'+atts.map(x=>'<p>📎 <a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.name||'Attachment')+'</a></p>').join('')+'</div>';
            $('#backEmail').onclick=()=>draw();
           $('#replyEmail').onclick=()=>compose('reply',m.id,m.email,/^re:/i.test(m.subject||'')?m.subject:'Re: '+(m.subject||''));$('#forwardEmail').onclick=()=>compose('new',null,'','Fwd: '+(m.subject||''));
-          $('#deleteOpenEmail').onclick=async()=>{if(!confirm('यो इमेल स्थायी रूपमा Delete गर्ने?'))return;try{await api('/admin/email/'+m.id,{method:'DELETE'});draw()}catch(err){showToast('Delete failed: '+err.message,'err')}};
+          $('#deleteOpenEmail').onclick=async()=>{if(!await askConfirm('यो इमेल स्थायी रूपमा Delete गर्ने?','Delete email?','Delete',true))return;try{await api('/admin/email/'+m.id,{method:'DELETE'});draw()}catch(err){showToast('Delete failed: '+err.message,'err')}};
         });
       }
     }catch(err){v.innerHTML='<div class="box">Error: '+esc(err.message)+'</div>'}
@@ -2002,7 +2018,7 @@ async function renderComments(v){
       <div class="hub-body">${esc(c.body)}</div>
     </div>`).join('')||'<p class="muted">No private feedback yet.</p>'}
   </div>`;
-  $$('[data-dc]',v).forEach(b=>b.onclick=async()=>{if(!confirm('Delete this feedback?'))return;try{await api('/admin/comments/'+b.dataset.dc,{method:'DELETE'});showToast('Feedback deleted','ok');renderComments(v)}catch(e){showToast(e.message||'Failed to delete feedback','err')}});
+  $$('[data-dc]',v).forEach(b=>b.onclick=async()=>{if(!await askConfirm('Delete this feedback?','Delete feedback?','Delete',true))return;try{await api('/admin/comments/'+b.dataset.dc,{method:'DELETE'});showToast('Feedback deleted','ok');renderComments(v)}catch(e){showToast(e.message||'Failed to delete feedback','err')}});
 }
 async function renderMenus(v){
   const list=await api('/admin/menus');
@@ -2012,7 +2028,7 @@ async function renderMenus(v){
     <div id="mEd" class="hidden"></div></div>`;
   $('#nm',v).onclick=()=>editMenu(null,v);
   $$('[data-e]',v).forEach(b=>b.onclick=()=>editMenu(list.find(x=>x.id==b.dataset.e),v));
-  $$('[data-d]',v).forEach(b=>b.onclick=async()=>{if(!confirm('Delete?'))return;await api('/admin/menus/'+b.dataset.d,{method:'DELETE'});renderMenus(v)});
+  $$('[data-d]',v).forEach(b=>b.onclick=async()=>{if(!await askConfirm('Delete this menu item?','Delete menu?','Delete',true))return;await api('/admin/menus/'+b.dataset.d,{method:'DELETE'});renderMenus(v)});
 }
 function editMenu(m,container=document){
   const ed=$('#mEd',container);ed.classList.remove('hidden');
@@ -2081,7 +2097,7 @@ async function renderSettings(v){
 }
 
 /* ---- Granshi Central: Android-Style Shared Apps, Notices, Inbox & Settings ---- */
-let _hubFocusAppId='', _hubPropTab='overview', _hubSecretOnce=null, _hubShowAllSections=false;
+let _hubFocusAppId='', _hubPropTab='overview', _hubSecretOnce=null, _hubShowAllSections=false, _hubAppSearch='';
 let _inboxTab='all', _settingsTab='security';
 let _hubAlertFilter={app_id:'',status:'',severity:''};
 let _inboxFilter={app_id:'',source:'',status:''};
@@ -2138,10 +2154,34 @@ function fallbackCopy(val,okMsg){
   ta.remove();
 }
 
+let _activeSheetEsc=null;
 function closeSheets(){
   document.querySelectorAll('.sheet-bg').forEach(el=>el.remove());
   document.body.style.overflow='';
+  if(_activeSheetEsc){document.removeEventListener('keydown',_activeSheetEsc);_activeSheetEsc=null;}
+  try{if(history.state&&history.state.__granshiUi==='sheet')history.replaceState({...history.state,__granshiUi:''},'',location.href);}catch{}
 }
+function pushAppFocusState(appId){
+  try{history.pushState({...(history.state||{}),__granshiUi:'',__granshiApp:appId||''},'',location.href);}catch{}
+}
+window.addEventListener('popstate',()=>{
+  if(document.querySelector('.sheet-bg')){
+    document.querySelectorAll('.sheet-bg').forEach(el=>el.remove());
+    document.body.style.overflow='';
+    if(_activeSheetEsc){document.removeEventListener('keydown',_activeSheetEsc);_activeSheetEsc=null;}
+    return;
+  }
+  const dh=document.getElementById('deptHub'),de=document.getElementById('deptEd'),pe=document.getElementById('pageEd');
+  if((pe&&!pe.classList.contains('hidden'))||(de&&!de.classList.contains('hidden'))||(dh&&!dh.classList.contains('hidden'))){
+    [pe,de,dh].forEach(el=>{if(el)el.classList.add('hidden');});
+    return;
+  }
+  if(_hubFocusAppId){
+    _hubFocusAppId='';
+    const view=document.getElementById('view');
+    if(view&&document.querySelector('[data-tab="apps"].active'))renderAppsWorkspace(view);
+  }
+});
 function attachLongPress(el,onHold){
   if(!el||typeof onHold!=='function')return;
   let timer=null,sx=0,sy=0,held=false;
@@ -2175,6 +2215,7 @@ function attachLongPress(el,onHold){
 }
 function openSheetBase(title,subtitle){
   closeSheets();
+  try{history.pushState({...(history.state||{}),__granshiUi:'sheet'},'',location.href);}catch{}
   const bg=document.createElement('div');
   bg.className='sheet-bg';
   bg.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">
@@ -2187,11 +2228,11 @@ function openSheetBase(title,subtitle){
   </div>`;
   document.body.appendChild(bg);
   document.body.style.overflow='hidden';
-  const onEsc=e=>{if(e.key==='Escape'){closeSheets();document.removeEventListener('keydown',onEsc);}};
-  document.addEventListener('keydown',onEsc);
-  bg.addEventListener('click',e=>{if(e.target===bg){closeSheets();document.removeEventListener('keydown',onEsc);}});
-  bg.querySelector('[data-sheet-close]').onclick=()=>{closeSheets();document.removeEventListener('keydown',onEsc);};
-  return {bg,body:bg.querySelector('.sheet-body'),close:()=>{closeSheets();document.removeEventListener('keydown',onEsc);}};
+  _activeSheetEsc=e=>{if(e.key==='Escape')closeSheets();};
+  document.addEventListener('keydown',_activeSheetEsc);
+  bg.addEventListener('click',e=>{if(e.target===bg)closeSheets();});
+  bg.querySelector('[data-sheet-close]').onclick=()=>closeSheets();
+  return {bg,body:bg.querySelector('.sheet-body'),close:()=>closeSheets()};
 }
 function openActionSheet({title,subtitle='',actions=[]}){
   const list=actions.filter(Boolean);
@@ -2213,20 +2254,40 @@ function openActionSheet({title,subtitle='',actions=[]}){
     };
   });
 }
-function openConfirmSheet({title,message,confirmLabel='Confirm',danger=false,onConfirm}){
+function openConfirmSheet({title,message,confirmLabel='Confirm',danger=false,onConfirm,onCancel}){
   const {body,close}=openSheetBase(title||'Please confirm','');
+  let settled=false;
+  const finishCancel=()=>{if(!settled){settled=true;onCancel?.();}};
+  const origBg=body.closest('.sheet-bg');
+  if(origBg){
+    origBg.addEventListener('click',e=>{if(e.target===origBg)finishCancel();});
+    const xBtn=origBg.querySelector('[data-sheet-close]');
+    if(xBtn)xBtn.addEventListener('click',finishCancel);
+  }
   body.innerHTML=`<p style="margin:2px 0 14px;color:#334155;font-size:14px;line-height:1.5">${esc(message||'')}</p>
     <div class="row" style="justify-content:flex-end;gap:8px">
       <button type="button" class="btn btn-ghost" data-cf-no>Cancel</button>
       <button type="button" class="btn ${danger?'danger':'gold'}" data-cf-yes>${esc(confirmLabel)}</button>
     </div>`;
-  body.querySelector('[data-cf-no]').onclick=close;
+  body.querySelector('[data-cf-no]').onclick=()=>{finishCancel();close();};
   body.querySelector('[data-cf-yes]').onclick=async()=>{
     const btn=body.querySelector('[data-cf-yes]');
     btn.disabled=true;
+    settled=true;
     try{await onConfirm?.();close();}
-    catch(e){showToast(e.message||'Error','err');btn.disabled=false;}
+    catch(e){settled=false;showToast(e.message||'Error','err');btn.disabled=false;}
   };
+}
+function askConfirm(message,title='Please confirm',confirmLabel='Confirm',danger=false){
+  return new Promise(resolve=>{
+    let done=false;
+    const settle=v=>{if(!done){done=true;resolve(v);}};
+    openConfirmSheet({
+      title,message,confirmLabel,danger,
+      onConfirm:()=>settle(true),
+      onCancel:()=>settle(false)
+    });
+  });
 }
 function renderSheetFieldHtml(f,idx){
   const id=`shf_${idx}_${String(f.name||'').replace(/[^a-zA-Z0-9_-]/g,'')}`;
@@ -2394,6 +2455,28 @@ export async function sendHubHeartbeat(env, version = "") {
     headers: { "content-type": "application/json", "x-app-id": HUB_APP_ID, "x-hub-key": env.GRANSHI_HUB_KEY, "x-hub-timestamp": String(Date.now()) },
     body: JSON.stringify({ version }),
   });
+}
+
+// Call from CI / GitHub Actions or release job after every build so Granshi auto-updates
+// version, icon, SHA-256, size, release notes, and APK source URL (never edited manually):
+export async function syncHubRelease(env, release) {
+  if (!env.GRANSHI_HUB_KEY) return;
+  await fetch(\`\${HUB_ORIGIN}/api/hub/release\`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-app-id": HUB_APP_ID, "x-hub-key": env.GRANSHI_HUB_KEY, "x-hub-timestamp": String(Date.now()) },
+    body: JSON.stringify({
+      version: release.version,
+      min_version: release.min_version || "",
+      icon_url: release.icon_url || "",
+      apk_url: release.apk_url || "",
+      apk_sha256: release.apk_sha256 || "",
+      apk_size: release.apk_size || "",
+      release_notes_en: release.release_notes_en || "",
+      release_notes_ne: release.release_notes_ne || "",
+      package_name: release.package_name || "",
+      min_android: release.min_android || "",
+    }),
+  });
 }`;
 }
 function openDeveloperSetupSheet(a){
@@ -2428,36 +2511,47 @@ function bindHubSecretBanner(v,onDone){
   if(d)d.onclick=()=>{_hubSecretOnce=null;onDone();};
 }
 
-function openAddAppSheet(availPages,onAdded){
+function openAddAppSheet(_availPages,onAdded){
   openFormSheet({
-    title:'Add Granshi App or APK',
-    subtitle:'Automatically added to /apps (when public) with permanent /download/<id>',
+    title:'Add App',
+    subtitle:'Auto-creates /apps/<id> detail page & permanent /download/<id> link',
     submitLabel:'Add App',
     fields:[
       {name:'name',label:'App Name *',type:'text',required:true,placeholder:'e.g. G Chautari'},
       {name:'app_id',label:'App ID *',type:'text',required:true,placeholder:'e.g. g-chautari'},
-      {name:'app_type',label:'Type',type:'select',default:'hybrid',options:[{value:'web',label:'Web App'},{value:'apk',label:'Android APK'},{value:'hybrid',label:'Web + APK'}]},
-      {name:'page_slug',label:'Linked Granshi Page (optional)',type:'select',default:'',options:[{value:'',label:'— None —'},...availPages.map(p=>({value:p.slug,label:'/'+p.slug+' — '+(p.title_en||p.title_ne||p.slug)}))]},
-      {name:'base_url',label:'App URL (https://)',type:'url',placeholder:'https://example.workers.dev'},
-      {name:'health_url',label:'Health Check URL (optional)',type:'url',placeholder:'https://example.workers.dev/api/health'},
-      {name:'apk_url',label:'Real Source .apk URL (optional)',type:'url',placeholder:'https://.../latest.apk'},
-      {name:'latest_version',label:'Latest Version (optional)',type:'text',placeholder:'1.0.0'},
-      {name:'description_en',label:'Description (EN)',type:'text',placeholder:'Shown on public /apps'},
-      {name:'description_ne',label:'Description (NE)',type:'text',placeholder:'सार्वजनिक /apps मा देखिने विवरण'},
-      {name:'show_in_public',label:'Show on public /apps page',type:'checkbox',default:true}
+      {name:'app_type',label:'Type',type:'select',default:'apk',options:[{value:'apk',label:'Android APK'},{value:'web',label:'Web App'},{value:'hybrid',label:'Web + APK'}]},
+      {name:'apk_url',label:'Source .apk URL (for APK / Hybrid)',type:'url',placeholder:'https://.../latest.apk'},
+      {name:'base_url',label:'Web App URL (for Web / Hybrid)',type:'url',placeholder:'https://app.example.com'},
+      {name:'show_in_public',label:'Show on public /apps',type:'checkbox',default:true}
     ],
     onMount:({getEl})=>{
       let touched=false;
-      const nm=getEl('name'),idEl=getEl('app_id');
+      const nm=getEl('name'),idEl=getEl('app_id'),typeEl=getEl('app_type');
+      const apkEl=getEl('apk_url'),webEl=getEl('base_url');
+      const syncFields=()=>{
+        const t=typeEl?.value||'apk';
+        if(apkEl?.parentElement)apkEl.parentElement.style.display=t==='web'?'none':'';
+        if(webEl?.parentElement)webEl.parentElement.style.display=t==='apk'?'none':'';
+      };
       if(nm&&idEl){
         nm.addEventListener('input',()=>{if(!touched)idEl.value=slugifyClient(nm.value);});
         idEl.addEventListener('input',()=>{touched=true;});
       }
+      if(typeEl){typeEl.addEventListener('change',syncFields);syncFields();}
     },
     onSubmit:async(payload)=>{
       const app_id=slugifyClient(payload.app_id||payload.name);
       if(!payload.name||!app_id)throw new Error('Name and App ID are required.');
-      const r=await api('/admin/apps',{method:'POST',body:JSON.stringify({...payload,app_id})});
+      const t=payload.app_type||'apk';
+      const body={
+        name:payload.name,
+        app_id,
+        app_type:t,
+        apk_url:t==='web'?'':(payload.apk_url||''),
+        base_url:t==='apk'?'':(payload.base_url||''),
+        show_in_public:Boolean(payload.show_in_public)
+      };
+      const r=await api('/admin/apps',{method:'POST',body:JSON.stringify(body)});
       if(r.secret_once)_hubSecretOnce={app_id:r.app.app_id,secret:r.secret_once};
       showToast('App added','ok');
       onAdded?.(r.app.app_id);
@@ -2480,14 +2574,16 @@ async function toggleMaintenanceConfirm(a,refresh){
   });
 }
 function openAppActionMenu(a,refresh,onDeleted){
-  const openUrl=a.is_builtin?'/':safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
+  const detailUrl=a.is_builtin?'/':('/apps/'+encodeURIComponent(a.app_id));
+  const openUrl=(!a.is_builtin&&a.app_type!=='apk')?safeHubUrl(a.base_url||''):'';
   const dlUrl=a.public_download_url?location.origin+'/download/'+encodeURIComponent(a.app_id):'';
   openActionSheet({
     title:a.name,
     subtitle:hubTypeLabel(a.app_type)+' · '+hubStatusLabel(a).text+(a.latest_version?' · v'+a.latest_version:''),
     actions:[
-      {label:'Overview',onClick:()=>{_hubFocusAppId=a.app_id;_hubPropTab='overview';refresh();}},
-      openUrl?{label:'Open App ↗',href:openUrl}:null,
+      {label:'Overview',onClick:()=>{_hubFocusAppId=a.app_id;_hubPropTab='overview';pushAppFocusState(a.app_id);refresh();}},
+      {label:a.is_builtin?'Open Website ↗':'Open Official Page ↗',href:detailUrl},
+      openUrl?{label:'Open Web App ↗',href:openUrl}:null,
       dlUrl?{label:'Copy Permanent Download Link',onClick:()=>copyHubText(dlUrl,'Download link copied')}:null,
       !a.is_builtin?{label:'Check Health Now',onClick:async()=>{
         try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/ping',{method:'POST',body:'{}'});showToast(r.ok?`Live · ${r.ms}ms`:(r.error||'Health issue'),r.ok?'ok':'err');refresh();}
@@ -2523,7 +2619,12 @@ async function renderAppsWorkspace(v){
     _hubFocusAppId='';
   }
 
-  const rowsHtml=apps.map((a,idx)=>{
+  const q=String(_hubAppSearch||'').trim().toLowerCase();
+  const visibleApps=q?apps.filter(a=>(String(a.name||'')+' '+String(a.app_id||'')+' '+String(a.app_type||'')).toLowerCase().includes(q)):apps;
+  const externalApps=apps.filter(a=>!a.is_builtin);
+
+  const rowsHtml=visibleApps.map(a=>{
+    const idx=apps.indexOf(a);
     const st=hubStatusLabel(a);
     const metaParts=[`<span class="${st.cls}">${esc(st.text)}</span>`,hubTypeLabel(a.app_type)];
     if(a.is_builtin)metaParts.push(`${pages.length} pages`);
@@ -2533,14 +2634,21 @@ async function renderAppsWorkspace(v){
       metaParts.push(esc(hubRelTime(a.last_seen_at)));
     }
     if(Number(a.unread_events||0)>0)metaParts.push(`<span class="st-alert">${Number(a.unread_events)} alert${Number(a.unread_events)===1?'':'s'}</span>`);
+    const iconUrl=a.is_builtin?'':safeHubUrl(a.icon_url||('/apps/'+encodeURIComponent(a.app_id)+'/icon.svg'));
+    const icoHtml=iconUrl
+      ?`<img src="${esc(iconUrl)}" alt="" width="34" height="34" loading="lazy" style="width:34px;height:34px;border-radius:9px;object-fit:cover;flex-shrink:0;background:#101a2c">`
+      :`<span class="sdot ${st.dot}"></span>`;
     return `<div class="arow ${a.is_builtin?'is-flagship':''}" data-app-idx="${idx}" role="button" tabindex="0">
-      <div class="arow-main">
-        <div class="arow-title"><span class="sdot ${st.dot}"></span><span>${esc(a.name)}</span>${a.is_builtin?'<span class="prop-kicker">Primary</span>':''}</div>
-        <div class="arow-sub">${metaParts.join('<span aria-hidden="true">·</span>')}</div>
+      <div class="arow-main" style="display:flex;align-items:center;gap:11px">
+        ${icoHtml}
+        <div style="min-width:0;flex:1">
+          <div class="arow-title">${iconUrl?`<span class="sdot ${st.dot}"></span>`:''}<span>${esc(a.name)}</span>${a.is_builtin?'<span class="prop-kicker">Primary</span>':''}</div>
+          <div class="arow-sub">${metaParts.join('<span aria-hidden="true">·</span>')}</div>
+        </div>
       </div>
       <button type="button" class="icon-dots" data-app-menu="${idx}" aria-label="Options for ${esc(a.name)}">⋮</button>
     </div>`;
-  }).join('');
+  }).join('')||'<p class="muted" style="padding:14px 16px;margin:0">No matching apps.</p>';
 
   v.innerHTML=`
     <div class="ov-stats ov-stats-4">
@@ -2554,26 +2662,56 @@ async function renderAppsWorkspace(v){
       <div class="prop-head">
         <div>
           <h2>Apps</h2>
-          <p class="hint-micro" style="margin:2px 0 0">Tap to open Overview · Hold or ⋮ for options</p>
+          <p class="hint-micro" style="margin:2px 0 0">Tap for Overview · Hold or ⋮ for options</p>
         </div>
-        <div class="row" style="gap:8px;align-items:center">
+        <div class="row" style="gap:6px;align-items:center">
           <a class="link-quiet" href="/apps" target="_blank" rel="noopener">/apps ↗</a>
+          ${externalApps.length?`<button type="button" class="icon-dots" id="hubListMenu" aria-label="Apps actions">⋮</button>`:''}
           <button type="button" class="btn gold" id="hubShowAddBtn" style="padding:7px 12px;font-size:12.5px">＋ Add</button>
         </div>
       </div>
+      ${apps.length>3?`<div style="padding:8px 12px;border-bottom:1px solid #f1f5f9"><input id="hubAppSearch" type="search" value="${esc(_hubAppSearch)}" placeholder="Search apps…" style="margin:0;padding:8px 11px;min-height:40px;font-size:13.5px"></div>`:''}
       ${rowsHtml}
     </div>`;
 
   bindHubSecretBanner(v,()=>renderAppsWorkspace(v));
   const gw=$('[data-go-website]',v);
-  if(gw)gw.onclick=()=>{_hubFocusAppId='granshi';_hubPropTab='content';renderAppsWorkspace(v);};
+  if(gw)gw.onclick=()=>{_hubFocusAppId='granshi';_hubPropTab='content';pushAppFocusState('granshi');renderAppsWorkspace(v);};
   $$('[data-inbox]',v).forEach(b=>b.onclick=()=>{
     _inboxTab='all';
     _inboxFilter=b.dataset.inbox==='unread'?{app_id:'',source:'',status:'unread'}:{app_id:'',source:'alert',status:''};
     tab('inbox');
   });
   const addBtn=$('#hubShowAddBtn',v);
-  if(addBtn)addBtn.onclick=()=>openAddAppSheet(availPages,newId=>{_hubFocusAppId=newId;_hubPropTab='overview';renderAppsWorkspace(v);});
+  if(addBtn)addBtn.onclick=()=>openAddAppSheet(availPages,newId=>{_hubFocusAppId=newId;_hubPropTab='overview';pushAppFocusState(newId);renderAppsWorkspace(v);});
+  const listMenu=$('#hubListMenu',v);
+  if(listMenu)listMenu.onclick=()=>openActionSheet({
+    title:'Apps Actions',
+    subtitle:`${externalApps.length} connected app${externalApps.length===1?'':'s'}`,
+    actions:[
+      {label:'Check All Health Now',onClick:async()=>{
+        let okCount=0,failCount=0;
+        for(const ex of externalApps){
+          try{const r=await api('/admin/apps/'+encodeURIComponent(ex.app_id)+'/ping',{method:'POST',body:'{}'});if(r.ok)okCount++;else failCount++;}
+          catch{failCount++;}
+        }
+        showToast(`Health check: ${okCount} live${failCount?`, ${failCount} issue${failCount===1?'':'s'}`:''}`,failCount?'err':'ok');
+        renderAppsWorkspace(v);
+      }},
+      {label:'Open Public /apps ↗',href:'/apps'}
+    ]
+  });
+  const sEl=$('#hubAppSearch',v);
+  if(sEl){
+    sEl.oninput=()=>{
+      _hubAppSearch=sEl.value;
+      const pos=sEl.selectionStart;
+      renderAppsWorkspace(v).then(()=>{
+        const next=$('#hubAppSearch',v);
+        if(next){next.focus();try{next.setSelectionRange(pos,pos);}catch{}}
+      });
+    };
+  }
 
   $$('[data-app-idx]',v).forEach(row=>{
     const a=apps[Number(row.dataset.appIdx)];
@@ -2584,9 +2722,10 @@ async function renderAppsWorkspace(v){
       if(e.target.closest('button,a')||row.dataset.lpHeld)return;
       _hubFocusAppId=a.app_id;
       _hubPropTab='overview';
+      pushAppFocusState(a.app_id);
       renderAppsWorkspace(v);
     };
-    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();_hubFocusAppId=a.app_id;_hubPropTab='overview';renderAppsWorkspace(v);}};
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();_hubFocusAppId=a.app_id;_hubPropTab='overview';pushAppFocusState(a.app_id);renderAppsWorkspace(v);}};
   });
   $$('[data-app-menu]',v).forEach(btn=>{
     btn.onclick=e=>{
@@ -2682,7 +2821,8 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
     return;
   }
 
-  const openUrl=safeHubUrl(a.base_url||(a.page_slug?'/'+a.page_slug:''));
+  const detailUrl='/apps/'+encodeURIComponent(a.app_id);
+  const openUrl=a.app_type==='apk'?'':safeHubUrl(a.base_url||'');
   const dlUrl=a.public_download_url?location.origin+'/download/'+encodeURIComponent(a.app_id):'';
   const safeBridge=safeHubUrl(a.admin_api_url||'');
   const bridgeReady=Boolean(safeBridge&&bridgeSecretReady);
@@ -2696,7 +2836,8 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
       <div class="ov-stat" style="cursor:default"><small>Version</small><strong>${a.latest_version?'v'+esc(a.latest_version):'—'}</strong></div>
     </div>
     <div class="quick-strip">
-      ${openUrl?`<a class="qbtn gold" href="${esc(openUrl)}" target="_blank" rel="noopener">Open ↗</a>`:''}
+      <a class="qbtn gold" href="${esc(detailUrl)}" target="_blank" rel="noopener">Official Page ↗</a>
+      ${openUrl?`<a class="qbtn" href="${esc(openUrl)}" target="_blank" rel="noopener">Open Web App ↗</a>`:''}
       <button type="button" class="qbtn" id="ovPing">Health Check</button>
       <button type="button" class="qbtn" id="ovMaint">${a.maintenance_mode?'Maint: ON':'Maint: OFF'}</button>
       <button type="button" class="qbtn" id="ovGoTools">Tools</button>
@@ -2706,6 +2847,7 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
     <div id="ovLiveBridge" style="margin-top:10px"></div>
     <div class="kv-group" style="margin-top:10px">
       <div class="kv-head"><h4>At a Glance</h4><button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" id="ovGoInfo">Info &amp; Edit</button></div>
+      <div class="kv-row"><span class="kv-lbl">Official Page</span><span class="kv-val"><a href="${esc(detailUrl)}" target="_blank" rel="noopener"><code>${esc(detailUrl)}</code> ↗</a></span></div>
       <div class="kv-row" id="ovDlRow" style="cursor:${dlUrl?'pointer':'default'}"><span class="kv-lbl">Download Link</span><span class="kv-val">${dlUrl?`<code>/download/${esc(a.app_id)}</code> <span class="muted">(tap to copy)</span>`:'<span class="muted">Not set</span>'}</span></div>
       <div class="kv-row"><span class="kv-lbl">Active Notice</span><span class="kv-val">${esc(a.notice_ne||a.notice_en||'None')}</span></div>
       <div class="kv-row"><span class="kv-lbl">Public /apps</span><span class="kv-val">${a.show_in_public===false?'Hidden':'Visible'}</span></div>
@@ -2862,8 +3004,10 @@ PART 1 — Remote Config, Alerts & Heartbeat (app -> Granshi):
    POST https://gopalkoirala.com.np/api/hub/events
    Headers: x-app-id: "${id}", x-hub-key: env.GRANSHI_HUB_KEY, x-hub-timestamp: String(Date.now())
    Body: { event_type, severity, title, body, sender_name, sender_email }
-3. Send periodic heartbeat to:
-   POST https://gopalkoirala.com.np/api/hub/heartbeat (same 3 headers, body: { version }).
+3. Send periodic heartbeat AND auto-sync release metadata (NEVER rely on manual Admin edits):
+   POST https://gopalkoirala.com.np/api/hub/release (or /api/hub/heartbeat)
+   Same 3 headers, body: { version, min_version, icon_url, apk_url, apk_sha256, apk_size, release_notes_en, release_notes_ne, package_name, min_android }.
+   (Granshi keeps latest_version, icon_url, SHA-256, size, package_name, and release notes strictly auto-synced/read-only in Admin, and auto-generates /apps/${id}, /apps/${id}/icon.svg, and Play Store-ready /apps/${id}/privacy.)
 
 PART 2 — Full Admin Bridge v2 (Granshi -> app, brings 100% of this app's admin into Granshi Central):
 Verify every request under /api/hub/admin/* using HMAC-SHA256:
@@ -3164,23 +3308,43 @@ function drawPropInfoPanel(body,a,availPages,refresh){
   const stableDlFull=a.public_download_url?location.origin+'/download/'+encodeURIComponent(id):'';
   const pubCfgUrl=location.origin+'/api/public/app-config/'+encodeURIComponent(id);
 
-  const openEditPublic=()=>openFormSheet({
-    title:'Edit Public & APK',
-    subtitle:a.name,
+  const detailPath='/apps/'+encodeURIComponent(id);
+  const autoPrivPath=a.auto_privacy_url||(detailPath+'/privacy');
+  const effPrivPath=a.privacy_url||autoPrivPath;
+  const effIcon=safeHubUrl(a.icon_url||(detailPath+'/icon.svg'));
+
+  const openEditStore=()=>openFormSheet({
+    title:'Store, Privacy & SEO',
+    subtitle:a.name+' (Play Store & Google Search ready)',
     submitLabel:'Save',
     fields:[
-      {name:'latest_version',label:'Latest Version',type:'text',default:a.latest_version||'',placeholder:'1.0.0'},
-      {name:'min_version',label:'Minimum Supported Version',type:'text',default:a.min_version||'',placeholder:'1.0.0'},
-      {name:'apk_url',label:'Real Source .apk URL (NOT /download/'+id+')',type:'url',default:a.apk_url||'',placeholder:'https://.../latest.apk'},
-      {name:'show_in_public',label:'Show on public /apps page',type:'checkbox',default:a.show_in_public!==false},
-      {name:'description_ne',label:'Description (NE)',type:'textarea',rows:2,default:a.description_ne||''},
-      {name:'description_en',label:'Description (EN)',type:'textarea',rows:2,default:a.description_en||''},
-      {name:'icon_url',label:'Icon URL (optional)',type:'url',default:a.icon_url||''},
+      {name:'show_in_public',label:'Show on public /apps & /apps/'+id,type:'checkbox',default:a.show_in_public!==false},
+      {name:'category',label:'Category',type:'select',default:a.category||'Utilities',options:[
+        {value:'Utilities',label:'Utilities'},{value:'Productivity',label:'Productivity'},
+        {value:'Tools',label:'Tools'},{value:'Education',label:'Education'},
+        {value:'Communication',label:'Communication'},{value:'Finance',label:'Finance'},
+        {value:'Lifestyle',label:'Lifestyle'},{value:'Books & Reference',label:'Books & Reference'}
+      ]},
+      {name:'description_ne',label:'Description (NE)',type:'textarea',rows:3,default:a.description_ne||'',placeholder:'एपको पूरा विवरण (नेपालीमा)'},
+      {name:'description_en',label:'Description (EN)',type:'textarea',rows:3,default:a.description_en||'',placeholder:'Full description shown on Google & app page'},
+      {name:'features_ne',label:'Key Features (NE — one per line)',type:'textarea',rows:2,default:a.features_ne||''},
+      {name:'features_en',label:'Key Features (EN — one per line)',type:'textarea',rows:2,default:a.features_en||''},
+      {name:'data_safety_ne',label:'Data Safety Summary (NE)',type:'textarea',rows:2,default:a.data_safety_ne||''},
+      {name:'data_safety_en',label:'Data Safety Summary (EN — for Play Store)',type:'textarea',rows:2,default:a.data_safety_en||''},
+      {name:'permissions_summary_en',label:'Permissions Summary (EN, optional)',type:'textarea',rows:2,default:a.permissions_summary_en||''},
+      {name:'permissions_summary_ne',label:'Permissions Summary (NE, optional)',type:'textarea',rows:2,default:a.permissions_summary_ne||''},
+      {name:'play_store_url',label:'Google Play Store URL (optional)',type:'url',default:a.play_store_url||'',placeholder:'https://play.google.com/store/apps/details?id=...'},
+      {name:'privacy_url',label:'Custom Privacy URL (blank = auto '+autoPrivPath+')',type:'url',default:a.privacy_url||''},
+      {name:'min_android',label:'Requires Android (optional)',type:'text',default:a.min_android||'',placeholder:'e.g. Android 8.0+'},
+      {name:'content_rating',label:'Content Rating',type:'text',default:a.content_rating||'Everyone',placeholder:'Everyone'},
+      {name:'support_email',label:'Support Email (optional)',type:'email',default:a.support_email||'',placeholder:'info@gopalkoirala.com.np'},
+      {name:'screenshots',label:'Screenshots (one https:// URL per line)',type:'textarea',rows:2,default:Array.isArray(a.screenshots)?a.screenshots.join('\n'):''},
       {name:'sort_order',label:'Sort Order',type:'number',default:Number(a.sort_order||0)}
     ],
     onSubmit:async(payload)=>{
-      await api('/admin/apps/'+encodeURIComponent(id)+'/config',{method:'POST',body:JSON.stringify(payload)});
-      showToast('Saved','ok');refresh();
+      const screenshots=String(payload.screenshots||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      await api('/admin/apps/'+encodeURIComponent(id)+'/config',{method:'POST',body:JSON.stringify({...payload,screenshots})});
+      showToast('Store & SEO saved','ok');refresh();
     }
   });
 
@@ -3191,15 +3355,20 @@ function drawPropInfoPanel(body,a,availPages,refresh){
     fields:[
       {name:'name',label:'App Name *',type:'text',required:true,default:a.name||''},
       {name:'app_type',label:'Type',type:'select',default:a.app_type||'web',options:[{value:'web',label:'Web App'},{value:'apk',label:'Android APK'},{value:'hybrid',label:'Web + APK'}]},
-      {name:'page_slug',label:'Linked Granshi Page',type:'select',default:a.page_slug||'',options:[{value:'',label:'— None —'},...availPages.map(p=>({value:p.slug,label:'/'+p.slug+' — '+(p.title_en||p.title_ne||p.slug)}))]},
-      {name:'base_url',label:'App URL (https://)',type:'url',default:a.base_url||''},
+      {name:'page_slug',label:'Linked Granshi Page (optional)',type:'select',default:a.page_slug||'',options:[{value:'',label:'— None —'},...availPages.map(p=>({value:p.slug,label:'/'+p.slug+' — '+(p.title_en||p.title_ne||p.slug)}))]},
+      {name:'apk_url',label:'Fallback .apk Source URL (auto-updated by /api/hub/release)',type:'url',default:a.apk_url||'',placeholder:'https://.../latest.apk'},
+      {name:'base_url',label:'Web App URL (Web / Hybrid only)',type:'url',default:a.base_url||''},
       {name:'health_url',label:'Health URL (https://)',type:'url',default:a.health_url||''},
       {name:'admin_api_url',label:'Admin Bridge URL',type:'url',default:a.admin_api_url||'',placeholder:'https://your-worker.workers.dev/api/hub/admin'},
       {name:'notes',label:'Internal Notes',type:'textarea',rows:2,default:a.notes||''},
       {name:'enabled',label:'Active in Granshi Central',type:'checkbox',default:Boolean(a.enabled)}
     ],
     onSubmit:async(payload)=>{
-      await api('/admin/apps',{method:'POST',body:JSON.stringify({...payload,app_id:id})});
+      const {apk_url,...connFields}=payload;
+      await api('/admin/apps',{method:'POST',body:JSON.stringify({...connFields,app_id:id})});
+      if(apk_url!==String(a.apk_url||'')){
+        await api('/admin/apps/'+encodeURIComponent(id)+'/config',{method:'POST',body:JSON.stringify({apk_url})});
+      }
       showToast('Connection saved','ok');refresh();
     }
   });
@@ -3226,29 +3395,48 @@ function drawPropInfoPanel(body,a,availPages,refresh){
       subtitle:val||'—',
       actions:[
         val?{label:'Copy Value',onClick:()=>copyHubText(val,label+' copied')}:null,
-        {label:'Edit Section',onClick:editFn}
+        editFn?{label:'Edit Section',onClick:editFn}:null
       ]
     });
   };
 
-  const pubRows=[
-    ['Version',a.latest_version?'v'+a.latest_version:'—',a.latest_version||''],
+  const releaseRows=[
+    ['Sync Mode',a.auto_sync_at?('Auto-synced · '+hubRelTime(a.auto_sync_at)):'Waiting for /api/hub/release',''],
+    ['Version',a.latest_version?'v'+a.latest_version:'Auto (not pushed yet)',a.latest_version||''],
     ['Min Version',a.min_version?'v'+a.min_version:'—',a.min_version||''],
+    ['Package ID',a.package_name||'Auto (not pushed yet)',a.package_name||''],
+    ['File Size',a.apk_size||'—',a.apk_size||''],
+    ['SHA-256 (hidden by default on public page)',a.apk_sha256?(a.apk_sha256.slice(0,16)+'…'+a.apk_sha256.slice(-8)):'Auto (not pushed yet)',a.apk_sha256||''],
+    ['Release Notes (NE)',a.release_notes_ne||'—',a.release_notes_ne||''],
+    ['Release Notes (EN)',a.release_notes_en||'—',a.release_notes_en||''],
+    ['Icon',a.custom_icon_url?'Synced custom icon':'Auto-generated SVG icon',effIcon],
     ['Source .apk URL',a.apk_url||'—',a.apk_url||''],
-    ['Permanent Link',stableDlFull?'/download/'+id:'Not active',stableDlFull],
+    ['Permanent Link',stableDlFull?'/download/'+id:'Not active',stableDlFull]
+  ];
+  const storeRows=[
+    ['Official Page',detailPath,location.origin+detailPath],
+    ['Privacy Policy URL',effPrivPath,effPrivPath.startsWith('http')?effPrivPath:location.origin+effPrivPath],
+    ['Google Play URL',a.play_store_url||'Not published yet',a.play_store_url||''],
     ['Public /apps',a.show_in_public===false?'Hidden':'Visible',''],
+    ['Category',a.category||'Utilities',''],
+    ['Requires Android',a.min_android||'—',''],
+    ['Content Rating',a.content_rating||'Everyone',''],
+    ['Support Email',a.support_email||'info@gopalkoirala.com.np',a.support_email||'info@gopalkoirala.com.np'],
     ['Description (NE)',a.description_ne||'—',a.description_ne||''],
     ['Description (EN)',a.description_en||'—',a.description_en||''],
-    ['Icon URL',a.icon_url||'—',a.icon_url||''],
+    ['Key Features',((a.features_ne||a.features_en)?'Configured':'—'),''],
+    ['Data Safety',(a.data_safety_ne||a.data_safety_en)?'Configured':'Default summary',''],
+    ['Screenshots',Array.isArray(a.screenshots)&&a.screenshots.length?`${a.screenshots.length} image(s)`:'None',''],
     ['Sort Order',String(Number(a.sort_order||0)),'']
   ];
   const connRows=[
     ['App ID',id,id],
     ['Type',hubTypeLabel(a.app_type),''],
     ['Linked Page',a.page_slug?'/'+a.page_slug:'—',a.page_slug?'/'+a.page_slug:''],
-    ['App URL',a.base_url||'—',a.base_url||''],
+    ['Web App URL',a.base_url||'—',a.base_url||''],
     ['Health URL',a.health_url||'—',a.health_url||''],
     ['Admin Bridge URL',a.admin_api_url||'—',a.admin_api_url||''],
+    ['Auto-Sync API','/api/hub/release',location.origin+'/api/hub/release'],
     ['Remote Config API','/api/public/app-config/'+id,pubCfgUrl],
     ['Key Prefix',a.secret_prefix||'none',a.secret_prefix||''],
     ['Last Check',hubRelTime(a.last_seen_at)+(a.last_health_ms!=null?' · '+Number(a.last_health_ms)+'ms':''),''],
@@ -3258,10 +3446,20 @@ function drawPropInfoPanel(body,a,availPages,refresh){
   const kvHtml=(arr,grp)=>arr.map((r,i)=>`<div class="kv-row" data-kv="${grp}:${i}" style="cursor:pointer"><span class="kv-lbl">${esc(r[0])}</span><span class="kv-val">${esc(r[1])}</span></div>`).join('');
 
   body.innerHTML=`
-    <p class="hint-micro">Read-only view prevents accidental edits · Hold any row to Copy/Edit</p>
+    <p class="hint-micro">Version, Icon, SHA-256 &amp; Release Notes are locked and auto-synced from the app so auto-updates never break.</p>
     <div class="kv-group">
-      <div class="kv-head"><h4>Public &amp; APK</h4><button type="button" class="btn btn-ghost" id="inEditPub" style="padding:4px 10px;font-size:12px">Edit</button></div>
-      ${kvHtml(pubRows,'pub')}
+      <div class="kv-head">
+        <div class="row" style="gap:9px;align-items:center">
+          <img src="${esc(effIcon)}" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:7px;object-fit:cover;background:#101a2c">
+          <h4 style="margin:0">Release &amp; APK</h4>
+        </div>
+        <span class="prop-kicker">Auto-synced</span>
+      </div>
+      ${kvHtml(releaseRows,'rel')}
+    </div>
+    <div class="kv-group">
+      <div class="kv-head"><h4>Store, Privacy &amp; SEO</h4><button type="button" class="btn btn-ghost" id="inEditStore" style="padding:4px 10px;font-size:12px">Edit</button></div>
+      ${kvHtml(storeRows,'store')}
     </div>
     <div class="kv-group">
       <div class="kv-head"><h4>Connection &amp; Details</h4><button type="button" class="btn btn-ghost" id="inEditConn" style="padding:4px 10px;font-size:12px">Edit</button></div>
@@ -3269,12 +3467,13 @@ function drawPropInfoPanel(body,a,availPages,refresh){
     </div>
     <div class="quick-strip">
       <button type="button" class="qbtn gold" id="inDevSetup">Developer Setup</button>
+      <a class="qbtn" href="${esc(autoPrivPath)}" target="_blank" rel="noopener">Privacy Page ↗</a>
       <button type="button" class="qbtn" id="inPing">Check Health</button>
       <button type="button" class="qbtn" id="inBridgeTest">Test Bridge</button>
       <button type="button" class="qbtn" id="inMore">⋮ More</button>
     </div>`;
 
-  $('#inEditPub',body).onclick=openEditPublic;
+  $('#inEditStore',body).onclick=openEditStore;
   $('#inEditConn',body).onclick=openEditConnection;
   $('#inDevSetup',body).onclick=()=>openDeveloperSetupSheet(a);
   $('#inPing',body).onclick=async()=>{
@@ -3292,6 +3491,8 @@ function drawPropInfoPanel(body,a,availPages,refresh){
     title:a.name,
     subtitle:'Advanced & Danger Zone',
     actions:[
+      {label:'Open Official App Page ↗',href:detailPath},
+      {label:'Open Auto Privacy Policy ↗',href:autoPrivPath},
       {label:'Preview Remote Config JSON ↗',href:pubCfgUrl},
       {label:'Edit Advanced JSON Flags',onClick:openEditJson},
       {label:'Rotate Connection Key',onClick:()=>openConfirmSheet({
@@ -3311,8 +3512,8 @@ function drawPropInfoPanel(body,a,availPages,refresh){
 
   $$('[data-kv]',body).forEach(el=>{
     const [grp,idx]=el.dataset.kv.split(':');
-    const row=(grp==='pub'?pubRows:connRows)[Number(idx)];
-    const editFn=grp==='pub'?openEditPublic:openEditConnection;
+    const row=(grp==='rel'?releaseRows:grp==='store'?storeRows:connRows)[Number(idx)];
+    const editFn=grp==='store'?openEditStore:grp==='conn'?openEditConnection:null;
     attachLongPress(el,()=>openInfoRowSheet(row[0],row[2]||row[1],editFn));
     el.onclick=()=>{if(!el.dataset.lpHeld&&row[2])copyHubText(row[2],row[0]+' copied');};
   });
