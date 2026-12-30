@@ -193,6 +193,17 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
 .bridge-item{border-top:1px solid #edf0f5;padding:12px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
 .bridge-item:first-child{border-top:0}
 .bridge-item-main{flex:1;min-width:200px;overflow-wrap:anywhere}
+.br-card{background:#f8fafc;border:1px solid #e2e7ef;border-radius:11px;padding:12px 14px;margin:10px 0}
+.br-card h4{margin:0 0 8px;font-size:13.5px;color:#101a2c}
+.br-bar-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}
+.br-bar-row .br-lbl{min-width:80px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#334155}
+.br-bar-track{flex:1;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.br-bar-fill{height:100%;background:#172640;border-radius:99px}
+.br-bar-val{font-variant-numeric:tabular-nums;font-weight:700;color:#101a2c;min-width:32px;text-align:right}
+.br-form{background:#fdfbf5;border:1px solid #e7d5a8;border-radius:11px;padding:12px 14px;margin:8px 0 12px}
+.br-form h4{margin:0 0 8px;font-size:14px;color:#101a2c}
+.br-form label{display:block;font-size:12px;font-weight:700;color:#334155;margin:6px 0 2px}
+.br-form input,.br-form textarea,.br-form select{margin:0 0 8px;background:#fff}
 .hub-event-row{border-bottom:1px solid #edf0f5;padding:13px 2px}
 .hub-event-row:last-child{border-bottom:0}
 .hub-event-row.is-unread .hub-ev-title{color:#174ea6}
@@ -2263,20 +2274,41 @@ async function renderSingleAppWorkspace(v,a,availPages,pages,depts,bridgeSecretR
 async function drawPropAppAdminPanel(body,a,bridgeSecretReady,refresh){
   const safeBridge=safeHubUrl(a.admin_api_url||'');
   const isReady=Boolean(safeBridge&&bridgeSecretReady);
-  const bridgePrompt=`Add a signed two-way Admin Bridge inside the "${a.app_id}" Cloudflare Worker repo so Granshi Central (https://gopalkoirala.com.np) can manage "${a.name}" from one login:
-1. Add Cloudflare Secret GRANSHI_BRIDGE_SECRET (same value stored on Granshi Central Worker — never hardcode secrets or expose them to the browser).
+  const bridgePrompt=`Upgrade the signed Admin Bridge inside the "${a.app_id}" Cloudflare Worker repo to Granshi Bridge v2 so Granshi Central (https://gopalkoirala.com.np) renders the FULL native admin panel for "${a.name}" (tabs, metrics, version breakdowns, create/add forms, and actions):
+1. Secret: keep using Cloudflare Secret GRANSHI_BRIDGE_SECRET (same value on Granshi Central Worker — never hardcode secrets or expose them to the browser).
 2. Verify every request under /api/hub/admin/* using HMAC-SHA256:
-   - Headers sent by Granshi: x-granshi-app-id, x-granshi-timestamp (ms), x-granshi-signature (hex).
+   - Headers: x-granshi-app-id, x-granshi-timestamp (ms), x-granshi-signature (hex).
    - Reject if |Date.now() - Number(ts)| > 5 * 60 * 1000 or x-granshi-app-id !== "${a.app_id}".
    - Signed string: \`\${ts}.\${method}.\${subPath}.\${sha256Hex(rawBody)}.${a.app_id}\` where subPath is "/summary", "/items", or "/action".
-   - Compare signature timing-safely.
-3. Implement these 3 JSON endpoints under /api/hub/admin/:
-   - GET /api/hub/admin/summary -> { metrics: [{ label, value }], note? }
-   - GET /api/hub/admin/items?q=&type=&status=&limit= -> { items: [{ id, title, subtitle?, status?, meta?, actions?: [{ action, label, style?: "gold"|"danger"|"ghost", confirm?: true }] }] }
-   - POST /api/hub/admin/action -> accepts { action, id, payload } and returns { ok: true, message? }
-4. Save this app's base bridge URL (https://YOUR-DOMAIN/api/hub/admin) in Granshi Central -> ${a.name} -> Setup & Key -> Admin Bridge URL.
-5. Keep sending alerts/feedback/errors to POST https://gopalkoirala.com.np/api/hub/events with GRANSHI_HUB_KEY.
-6. Keep public pages, D1, and R2 intact. Once tested in Granshi Central, the old standalone admin UI can be removed.`;
+3. Return full schema from GET /api/hub/admin/summary:
+   {
+     "metrics": [{ "label": "Total Installs", "value": 0 }, { "label": "Active (24h)", "value": 0 }, { "label": "Active (7d)", "value": 0 }, { "label": "Open Errors", "value": 0 }],
+     "breakdowns": [{ "title": "App Version Breakdown", "rows": [{ "label": "1.0.0", "value": 0 }] }],
+     "sections": [
+       { "key": "overview", "label": "Overview" },
+       { "key": "notices", "label": "Notices" },
+       { "key": "errors", "label": "Errors" },
+       { "key": "dictionary", "label": "Dictionary" },
+       { "key": "feedback", "label": "Feedback" }
+     ],
+     "forms": [
+       {
+         "section": "notices", "action": "create_notice", "title": "Publish Notice", "submit_label": "Publish",
+         "fields": [
+           { "name": "title", "label": "Title", "type": "text", "required": true },
+           { "name": "body", "label": "Message", "type": "textarea", "required": true },
+           { "name": "level", "label": "Level", "type": "select", "options": ["info", "warn", "critical"] }
+         ]
+       }
+     ],
+     "note": "Optional policy banner text"
+   }
+   (Replace sections/forms with whatever real D1 tables this app actually manages.)
+4. GET /api/hub/admin/items?section=&q=&status=&limit= -> return real rows for the requested section:
+   { "items": [{ "id": "...", "title": "...", "subtitle": "...", "status": "open", "meta": "...", "actions": [{ "action": "resolve", "label": "Resolve", "style": "gold" }, { "action": "delete", "label": "Delete", "style": "danger", "confirm": true }] }] }
+5. POST /api/hub/admin/action -> handle { action, id, payload } for all create/update/resolve/delete operations and return { ok: true, message: "Saved" }.
+6. Keep sending alerts/feedback/errors to POST https://gopalkoirala.com.np/api/hub/events with GRANSHI_HUB_KEY.
+7. Once verified inside Granshi Central, the old standalone Admin screen can be removed from the app/APK to make it lighter.`;
 
   const bridgeSnippet=`// Drop-in connector for "${a.app_id}" Cloudflare Worker
 // Add secret: wrangler secret put GRANSHI_BRIDGE_SECRET
@@ -2322,10 +2354,21 @@ export async function handleGranshiBridge(req, env, url) {
   if (!(await verifyGranshiBridge(req, env, subPath, rawBody))) return j({ error: "Unauthorized" }, 401);
 
   if (subPath === "/summary" && req.method === "GET") {
-    return j({ metrics: [{ label: "Status", value: "Connected" }], note: "Replace with real D1/R2 counts." });
+    return j({
+      metrics: [{ label: "Status", value: "Connected" }],
+      breakdowns: [],
+      sections: [
+        { key: "overview", label: "Overview" },
+        { key: "items", label: "Items" }
+      ],
+      forms: [],
+      note: "Replace with real D1/R2 counts, sections, breakdowns and forms."
+    });
   }
   if (subPath === "/items" && req.method === "GET") {
-    return j({ items: [] });
+    const section = url.searchParams.get("section") || "";
+    const q = url.searchParams.get("q") || "";
+    return j({ section, q, items: [] });
   }
   if (subPath === "/action" && req.method === "POST") {
     const body = rawBody ? JSON.parse(rawBody) : {};
@@ -2401,74 +2444,196 @@ export async function handleGranshiBridge(req, env, url) {
 
   if(!isReady)return;
 
+  let activeSection='';
   let searchQ='';
-  const loadLive=async()=>{
+  let cachedSummary=null;
+
+  const renderFieldHtml=(f,fPrefix)=>{
+    const id=`${fPrefix}_${esc(String(f.name||'').replace(/[^a-zA-Z0-9_-]/g,''))}`;
+    const label=esc(String(f.label||f.name||'Field'));
+    const type=String(f.type||'text').toLowerCase();
+    const req=f.required?'required':'';
+    const ph=esc(String(f.placeholder||''));
+    const defVal=f.default!==undefined?String(f.default):'';
+    if(type==='textarea'){
+      return `<label for="${id}">${label}</label><textarea id="${id}" rows="2" placeholder="${ph}" ${req}>${esc(defVal)}</textarea>`;
+    }
+    if(type==='select'){
+      const opts=Array.isArray(f.options)?f.options:[];
+      return `<label for="${id}">${label}</label><select id="${id}" ${req}>${opts.map(o=>{
+        const val=typeof o==='object'?String(o.value??''):String(o);
+        const txt=typeof o==='object'?String(o.label??o.value??''):String(o);
+        return `<option value="${esc(val)}" ${val===defVal?'selected':''}>${esc(txt)}</option>`;
+      }).join('')}</select>`;
+    }
+    if(type==='checkbox'){
+      const checked=f.default===true||f.default===1||f.default==='true'?'checked':'';
+      return `<label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input id="${id}" type="checkbox" ${checked} style="width:auto;margin:0"> ${label}</label>`;
+    }
+    const inputType=['number','url','email','date'].includes(type)?type:'text';
+    return `<label for="${id}">${label}</label><input id="${id}" type="${inputType}" value="${esc(defVal)}" placeholder="${ph}" ${req}>`;
+  };
+
+  const renderBreakdownsHtml=(breakdowns)=>{
+    if(!Array.isArray(breakdowns)||!breakdowns.length)return '';
+    return breakdowns.map(bd=>{
+      const rows=Array.isArray(bd.rows)?bd.rows:[];
+      if(!rows.length)return `<div class="br-card"><h4>${esc(String(bd.title||'Breakdown'))}</h4><p class="muted" style="margin:0">No data yet.</p></div>`;
+      const maxVal=Math.max(1,...rows.map(r=>Number(r.value||0)));
+      return `<div class="br-card"><h4>${esc(String(bd.title||'Breakdown'))}</h4>${rows.slice(0,12).map(r=>{
+        const num=Number(r.value||0);
+        const pct=Math.max(2,Math.min(100,Math.round((num/maxVal)*100)));
+        return `<div class="br-bar-row"><span class="br-lbl">${esc(String(r.label||''))}</span><div class="br-bar-track"><div class="br-bar-fill" style="width:${pct}%"></div></div><span class="br-bar-val">${esc(String(r.display??num))}</span></div>`;
+      }).join('')}</div>`;
+    }).join('');
+  };
+
+  const loadLive=async(reloadSummary=false)=>{
     const area=$('#aaLiveArea',body);
     if(!area)return;
     area.innerHTML='<p class="muted" style="margin:8px 0">Connecting to Admin Bridge…</p>';
-    let sumRes=null,itemRes=null,sumErr='',itemErr='';
-    try{sumRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/summary');}catch(e){sumErr=e.message;}
-    try{
-      const qs=searchQ?'?q='+encodeURIComponent(searchQ):'';
-      itemRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/items'+qs);
-    }catch(e){itemErr=e.message;}
+    let sumErr='',itemErr='',itemRes=null;
+    if(!cachedSummary||reloadSummary){
+      try{
+        const sr=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/summary');
+        cachedSummary=sr?.summary||{};
+      }catch(e){sumErr=e.message;}
+    }
+    const rawSum=cachedSummary||{};
+    const sections=Array.isArray(rawSum.sections)&&rawSum.sections.length
+      ?rawSum.sections.filter(s=>s&&s.key).map(s=>({key:String(s.key),label:String(s.label||s.key)}))
+      :[];
+    if(sections.length&&!sections.some(s=>s.key===activeSection)){
+      activeSection=sections[0].key;
+    }
+    const isOverview=sections.length?activeSection==='overview':true;
+    const shouldFetchItems=!isOverview||!sections.length||Boolean(rawSum.show_items_on_overview);
+    if(shouldFetchItems&&!sumErr){
+      try{
+        const qp=new URLSearchParams();
+        if(sections.length&&!isOverview)qp.set('section',activeSection);
+        if(searchQ)qp.set('q',searchQ);
+        itemRes=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/items'+(qp.toString()?'?'+qp.toString():''));
+      }catch(e){itemErr=e.message;}
+    }
 
-    if(sumErr&&itemErr){
+    if(sumErr&&!cachedSummary){
       area.innerHTML=`<div class="notice" style="margin:6px 0 0;border-color:#fca5a5;background:#fef2f2;color:#991b1b"><b>Bridge connection error:</b> ${esc(sumErr)}</div>`;
       return;
     }
 
-    let metricsHtml='';
-    const rawSum=sumRes?.summary||{};
-    const metricArr=Array.isArray(rawSum.metrics)
-      ?rawSum.metrics
-      :Object.entries(rawSum).filter(([k,v])=>['string','number','boolean'].includes(typeof v)&&k!=='ok'&&k!=='note').slice(0,8).map(([k,v])=>({label:k.replace(/_/g,' '),value:v}));
-    if(metricArr.length){
-      metricsHtml=`<div class="ov-stats ov-stats-4" style="margin:6px 0 12px">${metricArr.slice(0,8).map(m=>`<div class="ov-stat" style="cursor:default"><small>${esc(String(m.label||''))}</small><strong>${esc(String(m.value??'—'))}</strong></div>`).join('')}</div>`;
+    const secBarHtml=sections.length>1
+      ?`<div class="seg-bar" style="margin:4px 0 12px">${sections.map(s=>`<button type="button" class="${s.key===activeSection?'on':''}" data-br-sec="${esc(s.key)}">${esc(s.label)}</button>`).join('')}</div>`
+      :'';
+
+    let mainHtml='';
+    if(isOverview){
+      const metricArr=Array.isArray(rawSum.metrics)
+        ?rawSum.metrics
+        :Object.entries(rawSum).filter(([k,v])=>['string','number','boolean'].includes(typeof v)&&k!=='ok'&&k!=='note').slice(0,8).map(([k,v])=>({label:k.replace(/_/g,' '),value:v}));
+      const metricsHtml=metricArr.length
+        ?`<div class="ov-stats ov-stats-4" style="margin:4px 0 12px">${metricArr.slice(0,8).map(m=>`<div class="ov-stat" style="cursor:default"><small>${esc(String(m.label||''))}</small><strong>${esc(String(m.value??'—'))}</strong></div>`).join('')}</div>`
+        :'';
+      const noteHtml=rawSum.note?`<div class="notice" style="margin:0 0 10px">${esc(String(rawSum.note))}</div>`:'';
+      const breakdownsHtml=renderBreakdownsHtml(rawSum.breakdowns);
+      mainHtml=`${noteHtml}${metricsHtml}${breakdownsHtml}`;
     }
-    const noteHtml=rawSum.note?`<p class="muted" style="margin:0 0 10px">${esc(String(rawSum.note))}</p>`:'';
 
-    const items=Array.isArray(itemRes?.items)?itemRes.items:[];
-    const itemsHtml=itemErr
-      ?`<p class="muted" style="color:#991b1b">Items error: ${esc(itemErr)}</p>`
-      :items.length
-        ?items.map((it,idx)=>{
-          const actions=Array.isArray(it.actions)?it.actions:[];
-          const actBtns=actions.map((act,aIdx)=>{
-            const cls=act.style==='danger'?'danger':act.style==='gold'?'gold':'btn-ghost';
-            return `<button type="button" class="btn ${cls}" style="padding:5px 10px;font-size:12px" data-br-act="${idx}:${aIdx}">${esc(act.label||act.action||'Action')}</button>`;
-          }).join('');
-          const metaParts=[it.status,it.meta].filter(Boolean).map(x=>esc(String(x)));
-          return `<div class="bridge-item">
-            <div class="bridge-item-main">
-              <div style="font-weight:700;font-size:14px;color:#101a2c">${esc(String(it.title||it.name||it.id||'Item'))}</div>
-              ${it.subtitle?`<div class="muted" style="font-size:12.5px;margin-top:2px">${esc(String(it.subtitle))}</div>`:''}
-              ${metaParts.length?`<div class="muted" style="font-size:12px;margin-top:3px">${metaParts.join(' · ')}</div>`:''}
-            </div>
-            ${actBtns?`<div class="row" style="gap:6px">${actBtns}</div>`:''}
-          </div>`;
-        }).join('')
-        :'<p class="muted" style="margin:10px 0">No items returned.</p>';
+    const forms=(Array.isArray(rawSum.forms)?rawSum.forms:[]).filter(f=>{
+      if(!f||!f.action||!Array.isArray(f.fields)||!f.fields.length)return false;
+      if(!sections.length)return true;
+      return String(f.section||'')===activeSection;
+    });
+    const formsHtml=forms.map((f,fIdx)=>`
+      <form class="br-form" data-br-form="${fIdx}">
+        <h4>${esc(String(f.title||f.action))}</h4>
+        ${f.fields.map(fld=>renderFieldHtml(fld,`brf_${fIdx}`)).join('')}
+        <div class="row"><button type="submit" class="btn gold">${esc(String(f.submit_label||'Save'))}</button><span class="muted" id="brfSt_${fIdx}"></span></div>
+      </form>`).join('');
 
-    area.innerHTML=`${metricsHtml}${noteHtml}
-      <div class="sec-divider" style="margin:12px 0"></div>
-      <div class="row" style="gap:8px;margin-bottom:8px;align-items:center">
-        <input id="aaSearch" value="${esc(searchQ)}" placeholder="Search items…" style="flex:1;min-width:160px;margin:0">
-        <button type="button" class="btn btn-ghost" id="aaSearchBtn">Search</button>
-      </div>
-      <div>${itemsHtml}</div>`;
+    let listHtml='';
+    if(shouldFetchItems){
+      const items=Array.isArray(itemRes?.items)?itemRes.items:[];
+      const itemsRows=itemErr
+        ?`<p class="muted" style="color:#991b1b">Items error: ${esc(itemErr)}</p>`
+        :items.length
+          ?items.map((it,idx)=>{
+            const actions=Array.isArray(it.actions)?it.actions:[];
+            const actBtns=actions.map((act,aIdx)=>{
+              const cls=act.style==='danger'?'danger':act.style==='gold'?'gold':'btn-ghost';
+              return `<button type="button" class="btn ${cls}" style="padding:5px 10px;font-size:12px" data-br-act="${idx}:${aIdx}">${esc(act.label||act.action||'Action')}</button>`;
+            }).join('');
+            const metaParts=[it.status,it.meta].filter(Boolean).map(x=>esc(String(x)));
+            return `<div class="bridge-item">
+              <div class="bridge-item-main">
+                <div style="font-weight:700;font-size:14px;color:#101a2c">${esc(String(it.title||it.name||it.id||'Item'))}</div>
+                ${it.subtitle?`<div class="muted" style="font-size:12.5px;margin-top:2px">${esc(String(it.subtitle))}</div>`:''}
+                ${metaParts.length?`<div class="muted" style="font-size:12px;margin-top:3px">${metaParts.join(' · ')}</div>`:''}
+              </div>
+              ${actBtns?`<div class="row" style="gap:6px">${actBtns}</div>`:''}
+            </div>`;
+          }).join('')
+          :'<p class="muted" style="margin:10px 0">No items found for this section.</p>';
+      listHtml=`<div class="sec-divider" style="margin:12px 0"></div>
+        <div class="row" style="gap:8px;margin-bottom:8px;align-items:center">
+          <input id="aaSearch" value="${esc(searchQ)}" placeholder="Search…" style="flex:1;min-width:160px;margin:0">
+          <button type="button" class="btn btn-ghost" id="aaSearchBtn">Search</button>
+        </div>
+        <div>${itemsRows}</div>`;
+    }
 
-    const doSearch=()=>{searchQ=($('#aaSearch',area)?.value||'').trim();loadLive();};
+    area.innerHTML=`${secBarHtml}${mainHtml}${formsHtml}${listHtml}`;
+
+    $$('[data-br-sec]',area).forEach(b=>b.onclick=()=>{
+      activeSection=b.dataset.brSec;
+      searchQ='';
+      loadLive(false);
+    });
+
+    $$('[data-br-form]',area).forEach(formEl=>{
+      formEl.onsubmit=async(ev)=>{
+        ev.preventDefault();
+        const fIdx=Number(formEl.dataset.brForm);
+        const f=forms[fIdx];
+        if(!f)return;
+        const stEl=$(`#brfSt_${fIdx}`,area);
+        const submitBtn=$('button[type="submit"]',formEl);
+        const payload={};
+        for(const fld of f.fields){
+          const el=$(`#brf_${fIdx}_${String(fld.name||'').replace(/[^a-zA-Z0-9_-]/g,'')}`,formEl);
+          if(!el)continue;
+          const type=String(fld.type||'text').toLowerCase();
+          payload[fld.name]=type==='checkbox'?Boolean(el.checked):type==='number'?Number(el.value||0):String(el.value||'').trim();
+        }
+        submitBtn.disabled=true;
+        if(stEl)stEl.textContent='Saving…';
+        try{
+          const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
+            method:'POST',
+            body:JSON.stringify({action:f.action,id:null,payload})
+          });
+          showToast(r.result?.message||'Saved','ok');
+          loadLive(true);
+        }catch(e){
+          if(stEl)stEl.textContent=e.message;
+          showToast(e.message,'err');
+          submitBtn.disabled=false;
+        }
+      };
+    });
+
+    const doSearch=()=>{searchQ=($('#aaSearch',area)?.value||'').trim();loadLive(false);};
     const sb=$('#aaSearchBtn',area);if(sb)sb.onclick=doSearch;
     const si=$('#aaSearch',area);if(si)si.onkeydown=e=>{if(e.key==='Enter')doSearch();};
 
+    const items=Array.isArray(itemRes?.items)?itemRes.items:[];
     $$('[data-br-act]',area).forEach(btn=>{
       btn.onclick=async()=>{
         const [iIdx,aIdx]=btn.dataset.brAct.split(':').map(Number);
         const item=items[iIdx];
         const act=item?.actions?.[aIdx];
         if(!item||!act)return;
-        if(act.confirm!==false&&act.style==='danger'&&!confirm(`Run "${act.label||act.action}" on "${item.title||item.id}"?`))return;
+        if(act.confirm!==false&&(act.confirm===true||act.style==='danger')&&!confirm(`Run "${act.label||act.action}" on "${item.title||item.id}"?`))return;
         btn.disabled=true;
         try{
           const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
@@ -2476,13 +2641,13 @@ export async function handleGranshiBridge(req, env, url) {
             body:JSON.stringify({action:act.action,id:item.id??null,payload:act.payload||{}})
           });
           showToast(r.result?.message||'Action completed','ok');
-          loadLive();
+          loadLive(true);
         }catch(e){showToast(e.message,'err');btn.disabled=false;}
       };
     });
   };
-  const rf=$('#aaRefresh',body);if(rf)rf.onclick=loadLive;
-  await loadLive();
+  const rf=$('#aaRefresh',body);if(rf)rf.onclick=()=>loadLive(true);
+  await loadLive(true);
 }
 
 function drawPropControls(body,a,refresh){

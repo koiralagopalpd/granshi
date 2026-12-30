@@ -2662,7 +2662,7 @@ async function api(req, env, ctx = null) {
     const app = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND is_builtin=0").bind(appId).first();
     if (!app) return json({ error: "App not found." }, 404);
     const fwd = new URLSearchParams();
-    for (const k of ["q", "type", "status", "cursor", "limit"]) {
+    for (const k of ["section", "q", "type", "status", "cursor", "limit"]) {
       const val = u.searchParams.get(k);
       if (val !== null && val !== "") fwd.set(k, val.slice(0, 120));
     }
