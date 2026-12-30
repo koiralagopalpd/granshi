@@ -295,6 +295,32 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #dfe4ec;bord
   .kv-val{text-align:left}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Compact Android 2-column locked tile forms & shadow indicator */
+.at-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.at-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;min-height:56px;padding:9px 11px;border-radius:12px;border:1px solid #dbe3ee;background:#f8fafc;color:#101a2c;text-align:left;cursor:pointer;min-width:0;touch-action:manipulation;transition:transform .1s,box-shadow .15s,border-color .15s,background .15s}
+.at-tile:active{transform:scale(.98)}
+.at-tile.filled{background:#fffef8;border-color:#cfa754;box-shadow:0 3px 10px rgba(16,26,44,.12),inset 0 1px 0 rgba(207,167,84,.25)}
+.at-tile.is-on{background:#f0fdf4;border-color:#86efac;box-shadow:0 3px 10px rgba(22,163,74,.14)}
+.at-tile.is-full{grid-column:1 / -1}
+.at-lbl{font-size:10.5px;font-weight:700;letter-spacing:.35px;text-transform:uppercase;color:#64748b;display:flex;align-items:center;gap:5px;width:100%}
+.at-tile.filled .at-lbl{color:#7c5e1a}
+.at-tile.is-on .at-lbl{color:#15803d}
+.at-val{font-size:13px;font-weight:600;color:#101a2c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.at-tile:not(.filled):not(.is-on) .at-val{color:#94a3b8;font-weight:500}
+.at-dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1;flex:0 0 auto;margin-left:auto}
+.at-tile.filled .at-dot{background:#cfa754}
+.at-tile.is-on .at-dot{background:#16a34a}
+.at-thumb-mini{width:34px;height:34px;border-radius:7px;object-fit:cover;border:1px solid #e2e8f0;flex:0 0 auto}
+.site-sub-tabs{display:flex;gap:6px;margin:0 0 10px;background:#eef2f7;padding:4px;border-radius:11px}
+.site-sub-tabs button{flex:1;border:0;background:transparent;color:#475569;font:600 13px system-ui,sans-serif;padding:8px 10px;border-radius:8px;cursor:pointer;min-height:38px}
+.site-sub-tabs button.on{background:#fff;color:#101a2c;box-shadow:0 1px 4px rgba(16,26,44,.12)}
+.name-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #edf0f5;background:#fff;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation;min-width:0}
+.name-row:last-child{border-bottom:0}
+.name-row:active,.name-row.pressing{background:#eef2f7}
+.name-row-title{flex:1;min-width:0;font-size:14.5px;font-weight:600;color:#101a2c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name-row-pill{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#f1f5f9;color:#64748b;flex:0 0 auto}
+.name-row-pill.live{background:#dcfce7;color:#166534}
+.name-row-pill.hidden-st{background:#fef3c7;color:#92400e}
 </style>
 </head>
 <body>
@@ -953,159 +979,156 @@ async function renderUsefulLinks(v){
   const cfg=await api('/admin/overview');
   let links=[];
   try{links=JSON.parse(cfg.settings?.useful_links||'[]');if(!Array.isArray(links))links=[]}catch{links=[]}
+  const persist=async(msg='Saved')=>{
+    await api('/admin/settings',{method:'POST',body:JSON.stringify({useful_links:JSON.stringify(links)})});
+    showToast(msg,'ok');draw();
+  };
+  const openLinkSheet=(idx)=>{
+    const item=idx>=0?links[idx]:{title:'',description:'',url:''};
+    openFormSheet({
+      title:idx>=0?'Edit Link':'New Link',
+      subtitle:'Shown in website footer',
+      submitLabel:'Save',
+      fields:[
+        {name:'title',label:'Name',type:'text',required:true,default:item.title||'',placeholder:'e.g. Nepal Government'},
+        {name:'url',label:'URL',type:'url',required:true,default:item.url||'',placeholder:'https://example.com'},
+        {name:'description',label:'Short note (optional)',type:'text',default:item.description||'',placeholder:'Official portal'}
+      ],
+      onSubmit:async payload=>{
+        const urlStr=String(payload.url||'').trim();
+        let parsed;try{parsed=new URL(urlStr);}catch{throw new Error('Enter a valid https:// URL');}
+        if(!['http:','https:'].includes(parsed.protocol))throw new Error('Only http/https URLs allowed');
+        const next={title:String(payload.title||'').trim(),description:String(payload.description||'').trim(),url:parsed.toString()};
+        if(idx>=0)links[idx]=next;else links.push(next);
+        await persist(idx>=0?'Link updated':'Link added');
+      }
+    });
+  };
+  const openLinkMenu=i=>{
+    const x=links[i];if(!x)return;
+    openActionSheet({
+      title:x.title||'Link',
+      subtitle:x.url||'',
+      actions:[
+        {label:'Edit',onClick:()=>openLinkSheet(i)},
+        x.url?{label:'Open ↗',href:x.url}:null,
+        i>0?{label:'Move Up ↑',onClick:async()=>{[links[i-1],links[i]]=[links[i],links[i-1]];await persist('Moved up');}}:null,
+        i<links.length-1?{label:'Move Down ↓',onClick:async()=>{[links[i+1],links[i]]=[links[i],links[i+1]];await persist('Moved down');}}:null,
+        {label:'Delete',danger:true,onClick:async()=>{
+          if(!await askConfirm(`Delete link "${x.title||x.url}"?`,'Delete Link','Delete',true))return;
+          links.splice(i,1);await persist('Link deleted');
+        }}
+      ]
+    });
+  };
   function draw(){
-    v.innerHTML=`<div class="box">
-      <div class="row" style="justify-content:space-between"><h3>Footer · Useful Links</h3><button class="btn gold" id="ulAdd">+ Add link</button></div>
-      <p class="muted">यहाँ थपिएका लिंकहरू वेबसाइटको footer मा देखिन्छन्। Title, छोटो विवरण र पूरा URL राख्नुहोस्।</p>
-      <div id="ulRows">${links.map((x,i)=>`
-        <div class="box" style="background:#f8f9fc">
-          <div class="row" style="justify-content:space-between"><b>Link ${i+1}</b><button class="btn danger" data-uldel="${i}">Remove</button></div>
-          <label>Title / नाम</label><input data-ultitle="${i}" value="${esc(x.title||'')}" placeholder="Example: Nepal Government">
-          <label>Short description / छोटो विवरण</label><input data-uldesc="${i}" value="${esc(x.description||'')}" placeholder="Official information and services">
-          <label>URL (https://...)</label><input data-ulurl="${i}" type="url" value="${esc(x.url||'')}" placeholder="https://example.com">
-          <div class="row"><button class="btn" data-ulup="${i}" ${i===0?'disabled':''}>↑ Move</button><button class="btn" data-uldn="${i}" ${i===links.length-1?'disabled':''}>↓ Move</button></div>
-        </div>`).join('')||'<p class="muted">अहिलेसम्म Useful Links थपिएको छैन।</p>'}</div>
-      <button class="btn gold" id="ulSave">Save Useful Links</button><span id="ulStatus" class="muted" style="margin-left:10px"></span>
+    v.innerHTML=`<div class="prop-list" style="margin-top:0">
+      <div class="prop-head">
+        <div>
+          <h2 style="margin:0;font-size:15px">Footer Links (${links.length})</h2>
+          <p class="hint-micro" style="margin:2px 0 0">Tap to edit · Long-press to reorder or delete</p>
+        </div>
+        <button class="btn gold" id="ulAdd" type="button" style="padding:7px 12px;font-size:12.5px">＋ Add</button>
+      </div>
+      ${links.map((x,i)=>`<div class="name-row" data-ul-row="${i}" role="button" tabindex="0">
+        <span class="sdot live"></span>
+        <span class="name-row-title">${esc(x.title||x.url||'Link')}</span>
+        <button type="button" class="icon-dots" data-ul-more="${i}" aria-label="Actions">⋮</button>
+      </div>`).join('')||'<p class="muted" style="padding:14px">No footer links yet.</p>'}
     </div>`;
-    v.querySelectorAll('[data-ultitle]').forEach(el=>el.oninput=()=>links[+el.dataset.ultitle].title=el.value);
-    v.querySelectorAll('[data-uldesc]').forEach(el=>el.oninput=()=>links[+el.dataset.uldesc].description=el.value);
-    v.querySelectorAll('[data-ulurl]').forEach(el=>el.oninput=()=>links[+el.dataset.ulurl].url=el.value);
-    v.querySelectorAll('[data-uldel]').forEach(el=>el.onclick=()=>{links.splice(+el.dataset.uldel,1);draw()});
-    v.querySelectorAll('[data-ulup]').forEach(el=>el.onclick=()=>{const i=+el.dataset.ulup;[links[i-1],links[i]]=[links[i],links[i-1]];draw()});
-    v.querySelectorAll('[data-uldn]').forEach(el=>el.onclick=()=>{const i=+el.dataset.uldn;[links[i+1],links[i]]=[links[i],links[i+1]];draw()});
-    $('#ulAdd').onclick=()=>{links.push({title:'',description:'',url:''});draw()};
-    $('#ulSave').onclick=async()=>{
-      const status=$('#ulStatus');
-      for(const x of links){if(!x.title.trim()||!x.url.trim()){status.textContent='Each link needs a title and URL.';return}
-        try{const u=new URL(x.url);if(!['http:','https:'].includes(u.protocol))throw new Error();}catch{status.textContent='Please enter a valid http/https URL.';return}}
-      $('#ulSave').disabled=true;status.textContent='Saving…';
-      try{await api('/admin/settings',{method:'POST',body:JSON.stringify({useful_links:JSON.stringify(links)})});status.textContent='Saved successfully.'}
-      catch(e){status.textContent=e.message}
-      finally{$('#ulSave').disabled=false}
-    };
+    $('#ulAdd',v).onclick=()=>openLinkSheet(-1);
+    $$('[data-ul-more]',v).forEach(b=>b.onclick=e=>{e.stopPropagation();openLinkMenu(Number(b.dataset.ulMore));});
+    $$('[data-ul-row]',v).forEach(row=>{
+      const i=Number(row.dataset.ulRow);
+      attachLongPress(row,()=>openLinkMenu(i));
+      row.onclick=e=>{if(e.target.closest('button')||row.dataset.lpHeld)return;openLinkSheet(i);};
+    });
   }
   draw();
 }
 
 /* ---- Departments hub ---- */
 function openDeptActionSheet(d,list){
-  let bd=document.getElementById('deptActionBd');
-  if(!bd){
-    bd=document.createElement('div');bd.id='deptActionBd';bd.className='dept-sheet-bd';bd.hidden=true;
-    document.body.appendChild(bd);
-  }
   const url=location.origin+'/'+encodeURIComponent(d.slug||d.id);
-  bd.innerHTML=`<div class="dept-sheet" role="dialog" aria-modal="true">
-    <div class="dept-sheet-hd"><b>${esc(d.name_en||'Department')}</b><small>/${esc(d.slug||d.id)}</small></div>
-    <button type="button" data-act="open">Open Department</button>
-    <button type="button" data-act="edit">Edit Name / Details</button>
-    <button type="button" data-act="copy">Copy Link</button>
-    <button type="button" data-act="del" class="danger-txt">Delete (with Pages &amp; Cloud Files)</button>
-    <button type="button" data-act="cancel">Cancel</button>
-  </div>`;
-  bd.hidden=false;
-  const close=()=>{bd.hidden=true;};
-  bd.onclick=(e)=>{if(e.target===bd)close();};
-  bd.querySelector('[data-act="cancel"]').onclick=close;
-  bd.querySelector('[data-act="open"]').onclick=()=>{close();openDeptHub(d.id);};
-  bd.querySelector('[data-act="edit"]').onclick=()=>{close();$('#deptList').classList.add('hidden');$('#deptHub').classList.add('hidden');editDept(d);};
-  bd.querySelector('[data-act="copy"]').onclick=async()=>{
-    close();
-    try{await navigator.clipboard.writeText(url);showToast('Link copied','ok');}
-    catch{showToast(url,'');}
-  };
-  bd.querySelector('[data-act="del"]').onclick=async()=>{
-    close();
-    if(!(await askConfirm('यो department र यसभित्रका सबै पेज र Cloud (R2) फाइलहरू स्थायी रूपमा मेटाउने हो?','Delete Department','Delete',true)))return;
-    try{
-      const r=await api('/admin/departments/'+d.id,{method:'DELETE'});
-      showToast(`Deleted ✓ (${r.deletedPages||0} pages, ${r.deletedObjects||0} cloud files)`,'ok');
-      tab('departments');
-    }catch(e){showToast('Delete failed: '+e.message,'err');}
-  };
+  openActionSheet({
+    title:d.name_en||'Section',
+    subtitle:(d.visible===0?'Hidden':'Visible')+' · /'+(d.slug||d.id),
+    actions:[
+      {label:'Open Pages',onClick:()=>openDeptHub(d.id)},
+      {label:'Edit',onClick:()=>editDept(d)},
+      {label:'Copy Link',onClick:()=>copyHubText(url,'Link copied')},
+      {label:'Delete (with Pages & Files)',danger:true,onClick:async()=>{
+        if(!(await askConfirm('यो section र यसभित्रका सबै live पेज र Cloud (R2) फाइलहरू स्थायी रूपमा मेटाउने हो?','Delete Section','Delete',true)))return;
+        try{
+          const r=await api('/admin/departments/'+d.id,{method:'DELETE'});
+          showToast(`Deleted (${r.deletedPages||0} pages)`,'ok');
+          tab('departments');
+        }catch(e){showToast('Delete failed: '+e.message,'err');}
+      }}
+    ]
+  });
 }
 async function renderDepartments(v){
   const list=await api('/admin/departments');
-  v.innerHTML=`<div class="box">
-    <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
-      <h3 style="margin:0;font-size:16px">Departments</h3>
-      <button class="btn gold" id="newDept" style="padding:6px 10px;font-size:12px">+ New</button>
+  v.innerHTML=`<div id="deptListWrap" class="prop-list" style="margin-top:0">
+    <div class="prop-head">
+      <div>
+        <h2 style="margin:0;font-size:15px">Sections (${list.length})</h2>
+        <p class="hint-micro" style="margin:2px 0 0">Tap to open pages · Long-press to edit or delete</p>
+      </div>
+      <button class="btn gold" id="newDept" type="button" style="padding:7px 12px;font-size:12.5px">＋ Add</button>
     </div>
-    <p class="muted" style="margin:6px 0 2px;font-size:12px">Tap name to open · Long-press (or ⋮) for Edit, Copy Link &amp; Delete.</p>
-    <div id="deptList" class="admin-dept-list">${list.map(d=>`
-      <div class="admin-dept-row" data-dept-id="${d.id}" role="button" tabindex="0">
-        <div class="admin-dept-ic" aria-hidden="true">${esc(d.icon||'✦')}</div>
-        <div class="admin-dept-copy">
-          <b>${esc(d.name_en||'Department')}${d.visible===0?' <span class="badge draft">Hidden</span>':''}</b>
-          <small>${esc(d.name_ne||'')} · /${esc(d.slug||d.id)}</small>
-        </div>
-        <button type="button" class="admin-dept-more" data-more="${d.id}" aria-label="Actions">⋮</button>
-      </div>`).join('')||'<p class="muted" style="padding:14px">No departments yet.</p>'}
+    <div id="deptList">${list.map((d,i)=>`
+      <div class="name-row" data-dept-idx="${i}" role="button" tabindex="0">
+        <span class="sdot ${d.visible===0?'':'live'}" title="${d.visible===0?'Hidden':'Visible'}"></span>
+        <span class="name-row-title">${esc(d.name_en||'Section')}</span>
+        <button type="button" class="icon-dots" data-dept-more="${i}" aria-label="Actions">⋮</button>
+      </div>`).join('')||'<p class="muted" style="padding:14px">No sections yet.</p>'}
     </div>
-    <div id="deptEd" class="hidden"></div>
-    <div id="deptHub" class="hidden"></div>
-  </div>`;
-  $('#newDept').onclick=()=>{ $('#deptList').classList.add('hidden'); $('#deptHub').classList.add('hidden'); editDept(); };
-  $$('#deptList .admin-dept-row').forEach(row=>{
-    const id=Number(row.dataset.deptId);
-    const dept=list.find(x=>x.id==id);
-    if(!dept)return;
-    let pressTimer=null,didLong=false,sx=0,sy=0;
-    const cancelPress=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}};
-    row.addEventListener('touchstart',(e)=>{
-      if(e.target.closest('.admin-dept-more'))return;
-      didLong=false;const t=e.touches[0];sx=t.clientX;sy=t.clientY;
-      pressTimer=setTimeout(()=>{didLong=true;if(navigator.vibrate)try{navigator.vibrate(20);}catch{}openDeptActionSheet(dept,list);},450);
-    },{passive:true});
-    row.addEventListener('touchmove',(e)=>{
-      const t=e.touches[0];if(Math.hypot(t.clientX-sx,t.clientY-sy)>10)cancelPress();
-    },{passive:true});
-    row.addEventListener('touchend',cancelPress);
-    row.addEventListener('touchcancel',cancelPress);
-    row.addEventListener('contextmenu',(e)=>{e.preventDefault();openDeptActionSheet(dept,list);});
-    row.addEventListener('click',(e)=>{
-      if(e.target.closest('.admin-dept-more'))return;
-      if(didLong){didLong=false;return;}
-      openDeptHub(dept.id);
-    });
-    row.addEventListener('keydown',(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDeptHub(dept.id);}});
-    const more=row.querySelector('.admin-dept-more');
-    if(more)more.onclick=(e)=>{e.stopPropagation();openDeptActionSheet(dept,list);};
+  </div>
+  <div id="deptEd" class="hidden"></div>
+  <div id="deptHub" class="hidden"></div>`;
+  $('#newDept',v).onclick=()=>editDept(null);
+  $$('[data-dept-more]',v).forEach(b=>b.onclick=e=>{e.stopPropagation();const d=list[Number(b.dataset.deptMore)];if(d)openDeptActionSheet(d,list);});
+  $$('[data-dept-idx]',v).forEach(row=>{
+    const d=list[Number(row.dataset.deptIdx)];if(!d)return;
+    attachLongPress(row,()=>openDeptActionSheet(d,list));
+    row.onclick=e=>{if(e.target.closest('button')||row.dataset.lpHeld)return;openDeptHub(d.id);};
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDeptHub(d.id);}};
   });
 }
 function editDept(d){
-  const ed=$('#deptEd');ed.classList.remove('hidden');ed.classList.add('workspace-active');
-  ed.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${d?'Edit':'New'} department</h3><label style="font-size:12.5px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="d_autotr" checked style="width:auto;margin:0"> ⇄ Auto-translate EN ↔ NE</label></div>
-    <div id="d_tr_status" class="muted" style="font-size:12px;margin:4px 0 8px"></div>
-    <div class="grid2">
-      <div><label>Name EN *</label><input id="d_en" value="${esc(d?.name_en||'')}"></div>
-      <div><label>Name NE</label><input id="d_ne" value="${esc(d?.name_ne||'')}"></div>
-      <div><label>Slug</label><input id="d_slug" value="${esc(d?.slug||'')}" placeholder="auto from name"></div>
-      <div><label>Icon</label><input id="d_icon" value="${esc(d?.icon||'✦')}"></div>
-      <div><label>Contact email</label><input id="d_email" value="${esc(d?.email||'')}"></div>
-      <div><label>Sort</label><input id="d_sort" type="number" value="${d?.sort_order??0}"></div>
-    </div>
-    <label style="margin-top:8px;display:block">Description EN</label><textarea id="d_den">${esc(d?.description_en||'')}</textarea>
-    <label>Description NE</label><textarea id="d_dne">${esc(d?.description_ne||'')}</textarea>
-    <label><input type="checkbox" id="d_vis" ${d?.visible!==0?'checked':''}> Visible</label>
-    <div class="row" style="margin-top:10px"><button class="btn gold" id="saveD">Save</button><button class="btn" id="canD">Cancel</button></div>`;
-  bindBilingualAutoTranslate(ed,[['#d_en','#d_ne'],['#d_den','#d_dne']],{toggleEl:$('#d_autotr',ed),statusEl:$('#d_tr_status',ed)});
-  $('#canD').onclick=()=>{ed.classList.add('hidden');ed.classList.remove('workspace-active');$('#deptList').classList.remove('hidden')};
-  $('#saveD').onclick=async()=>{
-    const nameEn=$('#d_en').value.trim();if(!nameEn){showToast('Name EN is required','err');return;}
-    try{
+  openFormSheet({
+    title:d?'Edit Section':'New Section',
+    subtitle:d?('Slug preserved: /'+(d.slug||d.id)):'Short URL auto-generated',
+    submitLabel:'Save',
+    fields:[
+      {name:'name_en',label:'Name (EN)',type:'text',required:true,default:d?.name_en||''},
+      {name:'name_ne',label:'Name (NE)',type:'text',default:d?.name_ne||''},
+      {name:'description_en',label:'Short desc (EN)',type:'textarea',rows:2,default:d?.description_en||''},
+      {name:'description_ne',label:'Short desc (NE)',type:'textarea',rows:2,default:d?.description_ne||''},
+      {name:'icon',label:'Icon',type:'text',default:d?.icon||'✦'},
+      {name:'sort_order',label:'Order',type:'number',default:d?.sort_order??0},
+      {name:'visible',label:'Visible on website',type:'checkbox',default:d?.visible!==0}
+    ],
+    onSubmit:async p=>{
+      const nameEn=String(p.name_en||'').trim();
       await api('/admin/departments',{method:'POST',body:JSON.stringify({
-        id:d?.id,name_en:nameEn,name_ne:$('#d_ne').value.trim(),slug:$('#d_slug').value.trim(),
-        icon:$('#d_icon').value.trim(),image:'',email:$('#d_email').value.trim(),sort_order:Number($('#d_sort').value||0),
-        description_en:$('#d_den').value.trim(),description_ne:$('#d_dne').value.trim(),visible:$('#d_vis').checked
+        id:d?.id,name_en:nameEn,name_ne:String(p.name_ne||'').trim(),
+        slug:d?.slug||autoShortSlug(nameEn),
+        icon:String(p.icon||'✦').trim(),image:d?.image||'',
+        email:d?.email||'',sort_order:Number(p.sort_order||0),
+        description_en:String(p.description_en||'').trim(),
+        description_ne:String(p.description_ne||'').trim(),
+        visible:Boolean(p.visible)
       })});
-      showToast(d?'Department updated':'Department created in Cloud','ok');
+      showToast(d?'Section updated':'Section created','ok');
       tab('departments');
-    }catch(e){showToast('Save failed: '+e.message,'err');}
-  };
+    }
+  });
 }
 async function openDeptHub(id,initialSub='pages',restoreSlug=null,restoreNew=false){
-  const listEl=$('#deptList');const ed=$('#deptEd');const hub=$('#deptHub');
+  const listEl=$('#deptListWrap')||$('#deptList');const ed=$('#deptEd');const hub=$('#deptHub');
   if(listEl)listEl.classList.add('hidden');
   if(ed){ed.classList.add('hidden');ed.classList.remove('workspace-active')}
   hub.classList.remove('hidden');hub.classList.add('workspace-active');
@@ -1136,12 +1159,12 @@ async function openDeptHub(id,initialSub='pages',restoreSlug=null,restoreNew=fal
         </div>
         <div id="subView"></div>
       </div>`;
-      $('#closeHub').onclick=()=>{hub.classList.add('hidden');hub.classList.remove('workspace-active');hub.innerHTML='';$('#deptList').classList.remove('hidden');setRoute({deptId:null,deptSub:null,editorSlug:null,editorNew:false})};
+      $('#closeHub').onclick=()=>{hub.classList.add('hidden');hub.classList.remove('workspace-active');hub.innerHTML='';const lw=$('#deptListWrap')||$('#deptList');if(lw)lw.classList.remove('hidden');setRoute({deptId:null,deptSub:null,editorSlug:null,editorNew:false})};
       $$('[data-s]').forEach(b=>b.onclick=()=>{sub=b.dataset.s;setRoute({deptSub:sub,editorSlug:null,editorNew:false});draw()});
       const sv=$('#subView');
       if(sub==='pages'){
         renderDeptPages(sv,dept,data.pages||[],data.categories||[],data.media||[]);
-        if(restoreSlug||restoreNew){const p=(data.pages||[]).find(x=>x.slug===restoreSlug);if(p||restoreNew)openPageEditor(p||null,dept,data.categories||[],true);restoreSlug=null;restoreNew=false;}
+        if(restoreSlug||restoreNew){const p=(data.pages||[]).find(x=>x.slug===restoreSlug);if(p||restoreNew)openPageEditor(p||null,dept,data.categories||[],true,data.media||[],data.pages||[]);restoreSlug=null;restoreNew=false;}
       }
       if(sub==='media') renderDeptMedia(sv,dept,data.media||[]);
     }
@@ -1151,561 +1174,612 @@ async function openDeptHub(id,initialSub='pages',restoreSlug=null,restoreNew=fal
       <p class="muted">GET request वा response जाँच असफल भयो। Retry गरेर फेरि अनुरोध गर्न सक्नुहुन्छ।</p>
       <div class="row"><button class="btn gold" id="retryHub">Retry GET</button><button class="btn" id="closeHub">← Back</button></div>`;
     $('#retryHub').onclick=()=>openDeptHub(id,initialSub,restoreSlug,restoreNew);
-    $('#closeHub').onclick=()=>{hub.classList.add('hidden');hub.classList.remove('workspace-active');$('#deptList').classList.remove('hidden')};
+    $('#closeHub').onclick=()=>{hub.classList.add('hidden');hub.classList.remove('workspace-active');const lw=$('#deptListWrap')||$('#deptList');if(lw)lw.classList.remove('hidden')};
   }
 }
-function renderDeptPages(sv,dept,pages,cats,media){
-  sv.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center">
-      <b>Pages &amp; Apps in ${esc(dept.name_en)}</b>
-      <div class="row">
-        <button class="btn" id="toggleCatsBtn" type="button">Categories (${(cats||[]).length})</button>
-        <button class="btn gold" id="np">+ New Page / App</button>
-      </div>
-    </div>
-    <div id="inlineCatsPanel" class="box hidden" style="background:#f8f9fc;margin-bottom:10px"></div>
-    <p class="muted" style="margin:8px 0">External App/Link, HTML/ZIP package, वा Block PageMaker मध्ये कुनै पनि तरिकाले पेज थप्न सकिन्छ।</p>
-    ${pages.map(p=>{
-      const tpl=String(p.template||'');
-      const kind=tpl.startsWith('link:')?'External App/Link':tpl.startsWith('zip:')?'HTML / ZIP':'Blocks';
-      return `<div class="item"><div><b>${esc(p.title_en)}</b>
-      <small class="muted">/${esc(p.slug)} · ${kind} · <span class="badge ${p.published?'published':'draft'}">${p.published?'Published':'Draft'}</span>
-      ${p.is_popular?' · Featured':''}</small></div>
-      <div class="row">
-        <a class="btn" href="/_preview/${esc(p.slug)}" target="_blank" rel="noopener">Preview</a>
-        <button class="btn" data-ep="${esc(p.slug)}">Edit</button>
-        <button class="btn danger" data-dp="${esc(p.slug)}">Delete</button>
-      </div></div>`;
-    }).join('')||'<p class="muted">No pages yet. Tap + New Page / App to add your first one.</p>'}
-    <div id="pageEd" class="hidden"></div>`;
-  $('#toggleCatsBtn').onclick=()=>{
-    const box=$('#inlineCatsPanel');
-    box.classList.toggle('hidden');
-    if(!box.classList.contains('hidden')) renderDeptCats(box,dept,cats);
-  };
-  $('#np').onclick=()=>openPageEditor(null,dept,cats,false,media);
-  $$('[data-ep]').forEach(b=>b.onclick=()=>openPageEditor(pages.find(x=>x.slug===b.dataset.ep),dept,cats,false,media));
-  $$('[data-dp]').forEach(b=>b.onclick=async()=>{if(!(await askConfirm('Delete page /'+b.dataset.dp+'?','Delete Page','Delete',true)))return;await api('/admin/pages/'+encodeURIComponent(b.dataset.dp),{method:'DELETE'});openDeptHub(dept.id,'pages')});
+async function confirmDeletePage(page,onDone){
+  const slug=page?.slug||String(page||'');
+  if(!slug)return;
+  const isLive=Boolean(page?.published);
+  const title=isLive?'Delete LIVE page?':'Delete page?';
+  const msg=isLive
+    ?`यो पेज ("${page.title_en||slug}") अहिले Live छ र Google Search मा हुन सक्छ। मेटाउँदा सधैंको लागि हट्छ। मेटाउने हो?`
+    :`Delete page "${page?.title_en||slug}"? This cannot be undone.`;
+  if(!(await askConfirm(msg,title,'Delete',true)))return;
+  try{
+    await api('/admin/pages/'+encodeURIComponent(slug),{method:'DELETE'});
+    showToast('Page deleted','ok');
+    onDone?.();
+  }catch(e){showToast('Delete failed: '+e.message,'err');}
 }
-function openPageEditor(page,dept,cats,restoring=false,deptMedia=[]){
-  const ed=$('#pageEd');ed.classList.remove('hidden');ed.classList.add('workspace-active');
+function renderDeptPages(sv,dept,pages,cats,media){
+  const openPageRowMenu=p=>{
+    const pubUrl=location.origin+'/'+encodeURIComponent(p.slug);
+    const prevUrl='/_preview/'+encodeURIComponent(p.slug);
+    openActionSheet({
+      title:p.title_en||p.slug,
+      subtitle:(p.published?'Live':'Draft')+' · /'+p.slug,
+      actions:[
+        {label:'Edit',onClick:()=>openPageEditor(p,dept,cats,false,media,pages)},
+        {label:'Preview ↗',href:prevUrl},
+        {label:'Copy Link',onClick:()=>copyHubText(pubUrl,'Link copied')},
+        {label:p.published?'Move to Draft':'Publish Live',onClick:async()=>{
+          if(p.published&&!(await askConfirm(`"${p.title_en||p.slug}" अहिले Live छ। Draft मा सार्दा Google Search बाट हट्न सक्छ।`,'Move to Draft?','Move to Draft',true)))return;
+          try{
+            const tpl=String(p.template||'');
+            const isLink=tpl.startsWith('link:'),isZip=tpl.startsWith('zip:');
+            const body={
+              slug:p.slug,title_en:p.title_en||p.slug,title_ne:p.title_ne||'',
+              description_en:p.description_en||'',description_ne:p.description_ne||'',
+              department_id:dept.id,category_id:p.category_id??null,
+              published:!p.published,is_popular:Boolean(p.is_popular),
+              sort_order:Number(p.sort_order||0),
+              thumbnail_image:p.thumbnail_image||'',
+              thumbnail_title_en:p.thumbnail_title_en||'',thumbnail_title_ne:p.thumbnail_title_ne||'',
+              thumbnail_summary_en:p.thumbnail_summary_en||'',thumbnail_summary_ne:p.thumbnail_summary_ne||'',
+              thumbnail_alt:p.thumbnail_alt||'',
+              thumbnail_focal_x:Number(p.thumbnail_focal_x??50),thumbnail_focal_y:Number(p.thumbnail_focal_y??50)
+            };
+            if(isLink){body.source_type='link';body.external_url=tpl.slice(5);}
+            else if(isZip){body.source_type='zip';body.entry_file=tpl.slice(4)||'index.html';try{body.content=typeof p.content==='string'?JSON.parse(p.content):(p.content||{});}catch{body.content={entry:body.entry_file};}}
+            else{body.source_type='blocks';try{body.content=typeof p.content==='string'?JSON.parse(p.content):(p.content||[]);}catch{body.content=[];}}
+            await api('/admin/pages',{method:'POST',body:JSON.stringify(body)});
+            showToast(!p.published?'Published Live':'Moved to Draft','ok');
+            openDeptHub(dept.id,'pages');
+          }catch(e){showToast(e.message,'err');}
+        }},
+        {label:'Delete',danger:true,onClick:()=>confirmDeletePage(p,()=>openDeptHub(dept.id,'pages'))}
+      ]
+    });
+  };
+  sv.innerHTML=`<div class="prop-list" style="margin-top:0">
+      <div class="prop-head">
+        <div>
+          <h2 style="margin:0;font-size:15px">Pages (${pages.length})</h2>
+          <p class="hint-micro" style="margin:2px 0 0">Tap to edit · Long-press for preview &amp; delete</p>
+        </div>
+        <button class="btn gold" id="np" type="button" style="padding:7px 12px;font-size:12.5px">＋ Add</button>
+      </div>
+      ${pages.map((p,idx)=>`<div class="name-row" data-pg-row="${idx}" role="button" tabindex="0">
+        <span class="sdot ${p.published?'live':''}" title="${p.published?'Live':'Draft'}"></span>
+        <span class="name-row-title">${esc(p.title_en||p.slug)}</span>
+        <button type="button" class="icon-dots" data-pg-more="${idx}" aria-label="Actions">⋮</button>
+      </div>`).join('')||'<p class="muted" style="padding:14px">No pages yet. Tap ＋ Add.</p>'}
+    </div>
+    <div id="pageEd" class="hidden"></div>`;
+  $('#np',sv).onclick=()=>openPageEditor(null,dept,cats,false,media,pages);
+  $$('[data-pg-more]',sv).forEach(btn=>{
+    btn.onclick=e=>{e.stopPropagation();const p=pages[Number(btn.dataset.pgMore)];if(p)openPageRowMenu(p);};
+  });
+  $$('[data-pg-row]',sv).forEach(row=>{
+    const p=pages[Number(row.dataset.pgRow)];
+    if(!p)return;
+    attachLongPress(row,()=>openPageRowMenu(p));
+    row.onclick=e=>{
+      if(e.target.closest('button')||row.dataset.lpHeld)return;
+      openPageEditor(p,dept,cats,false,media,pages);
+    };
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPageEditor(p,dept,cats,false,media,pages);}};
+  });
+}
+function openPageEditor(page,dept,cats,restoring=false,deptMedia=[],allPages=[]){
+  const ed=$('#pageEd');
+  const listWrap=ed.previousElementSibling;
+  if(listWrap&&listWrap.classList?.contains('prop-list'))listWrap.classList.add('hidden');
+  ed.classList.remove('hidden');ed.classList.add('workspace-active');
   setRoute({tab:'departments',deptId:Number(dept.id),deptSub:'pages',editorSlug:page?.slug||null,editorNew:!page});
+
   const tpl=String(page?.template||'');
   const isLinkExisting=tpl.startsWith('link:');
   const isZipExisting=tpl.startsWith('zip:');
-  const existingLinkUrl=isLinkExisting?tpl.slice(5):'';
-  let fileList=[];
-  let zipReady=false;
-  if(isZipExisting){try{const parsed=typeof page.content==='string'?JSON.parse(page.content):page.content;if(Array.isArray(parsed?.files))fileList=parsed.files;}catch{}}
-  const initialMode=isLinkExisting?'link':isZipExisting?'zip':page?'blocks':'link';
-
-  ed.innerHTML=`<div class="editor-top"><h3 style="margin:0">${page?'Edit: '+esc(page.title_en||page.slug):'New Page / App'}</h3><button class="btn" id="editorBack" type="button">← Back</button></div>
-    <div class="editor-mode-tabs">
-      <button type="button" id="modeLink" class="btn">🔗 App / Link</button>
-      <button type="button" id="modeZip" class="btn">📦 HTML / ZIP</button>
-      <button type="button" id="modeBlocks" class="btn">🧱 Block PageMaker</button>
-    </div>
-
-    <div id="linkPanel" class="editor-panel" hidden>
-      <h4 style="margin-top:0">Add External App or Tool Link</h4>
-      <p class="muted">AI Studio, Vercel, वा अन्यत्र बनेको web app को URL राख्नुहोस्। Inspect थिच्दा title, विवरण र स्वतः branded thumbnail बन्छ।</p>
-      <div class="row" style="align-items:center">
-        <input id="p_ext_url" type="url" value="${esc(existingLinkUrl)}" placeholder="https://your-app.example.com" style="flex:1;margin:0">
-        <button class="btn gold" type="button" id="inspectLinkBtn">Inspect &amp; Auto-Thumb</button>
-      </div>
-      <div id="linkInspectStatus" class="muted" style="margin-top:6px"></div>
-    </div>
-
-    <div id="zipPanel" class="editor-panel" hidden>
-      <h4 style="margin-top:0">Upload Single HTML, ZIP Package, or Paste HTML</h4>
-      <p class="muted">Mobile बाट सिधै एउटा <code>.html</code> फाइल वा पूरा <code>.zip</code> छान्न, वा तल सिधै HTML कोड Paste गर्न मिल्छ।</p>
-      <input type="file" id="zipFile" accept=".zip,.html,.htm,application/zip,text/html">
-      <div id="zipStatus" class="muted" style="margin-top:8px">${isZipExisting?'Existing HTML/ZIP page — upload new file or paste HTML below to replace.':'No file selected yet.'}</div>
-      <ul id="zipList" class="muted" style="font-size:12px;max-height:110px;overflow:auto"></ul>
-      <button class="btn gold" type="button" id="uploadZip" style="margin-top:8px">Upload HTML / ZIP File</button>
-      <hr style="border:0;border-top:1px solid #dfe4ec;margin:14px 0">
-      <label for="zipPasteHtml" style="font-weight:700;font-size:13px">वा सिधै HTML कोड Paste गर्नुहोस् (Mobile Friendly — फाइल बनाउनु पर्दैन)</label>
-      <textarea id="zipPasteHtml" rows="6" placeholder="<!doctype html>..." style="font-family:ui-monospace,monospace;font-size:12px"></textarea>
-      <button class="btn" type="button" id="uploadPastedHtml" style="margin-top:4px">Upload Pasted HTML &amp; Save</button>
-    </div>
-
-    <div class="box" style="margin:10px 0">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #eef1f6">
-        <label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px"><input type="checkbox" id="p_autotr" checked style="width:auto;margin:0"> ⇄ Auto-translate EN ↔ NE</label>
-        <div class="row" style="gap:6px">
-          <button type="button" class="btn" id="trEnNeBtn" style="padding:5px 9px;font-size:11.5px">EN → NE</button>
-          <button type="button" class="btn" id="trNeEnBtn" style="padding:5px 9px;font-size:11.5px">NE → EN</button>
-          <span id="p_tr_status" class="muted" style="font-size:11.5px"></span>
-        </div>
-      </div>
-      <div class="grid2">
-        <div><label>Title EN *</label><input id="p_te" value="${esc(page?.title_en||'')}" placeholder="My App or Article Title"></div>
-        <div><label>Title NE</label><input id="p_tn" value="${esc(page?.title_ne||'')}"></div>
-        <div><label>URL Slug *</label><input id="p_sl" value="${esc(page?.slug||'')}" ${page?'readonly':''} placeholder="auto-from-title"></div>
-        <div>
-          <label>Category (optional)</label>
-          <div class="row" style="align-items:center;gap:6px">
-            <select id="p_cat" style="flex:1;margin:0"><option value="">— None —</option>${(cats||[]).map(c=>`<option value="${c.id}" ${page?.category_id==c.id?'selected':''}>${esc(c.name_en)}</option>`).join('')}</select>
-            <button type="button" class="btn" id="quickAddCatBtn" style="white-space:nowrap">+ New</button>
-          </div>
-          <div id="quickCatBox" class="row hidden" style="margin-top:6px;gap:6px">
-            <input id="quickCatName" placeholder="New category name" style="flex:1;margin:0">
-            <button type="button" class="btn gold" id="quickCatSave">Add</button>
-          </div>
-        </div>
-      </div>
-      <label>Description EN</label><textarea id="p_de" rows="2">${esc(page?.description_en||'')}</textarea>
-      <label>Description NE</label><textarea id="p_dn" rows="2">${esc(page?.description_ne||'')}</textarea>
-      <div class="row" style="margin-top:6px;gap:18px">
-        <label><input type="checkbox" id="p_pub" ${page?.published?'checked':''} style="width:auto;margin-right:6px">Published (live)</label>
-        <label><input type="checkbox" id="p_pop" ${page?.is_popular?'checked':''} style="width:auto;margin-right:6px">Featured on homepage</label>
-      </div>
-    </div>
-
-    <details class="box" style="background:#f8f9fc;margin:10px 0" ${page?.thumbnail_image?'open':''}>
-      <summary style="cursor:pointer"><b>Thumbnail &amp; Short Tile Name</b> <span class="muted">(homepage shows only image + short name)</span></summary>
-      <div class="thumb-preview-row">
-        <div class="thumb-preview-box" id="thumbPrevBox">${page?.thumbnail_image?`<img src="${esc(page.thumbnail_image)}" alt="">`:'No thumb'}</div>
-        <div style="flex:1;min-width:200px">
-          <label style="margin-top:0">Thumbnail URL</label>
-          <input id="p_thumb" value="${esc(page?.thumbnail_image||'')}" placeholder="/land-converter-thumb.jpg or https://...">
-          <div class="row">
-            <label class="btn" style="cursor:pointer">Upload Thumbnail<input type="file" id="p_thumb_file" accept="image/*" hidden></label>
-            <button type="button" class="btn" id="pickThumbMedia">Pick from Media</button>
-            <span id="p_thumb_status" class="muted"></span>
-          </div>
-          <div id="thumbMediaPicker" class="hidden" style="margin-top:8px"></div>
-        </div>
-      </div>
-      <div class="grid2">
-        <div><label>Short tile name EN (optional)</label><input id="p_ttitle_en" value="${esc(page?.thumbnail_title_en||'')}" placeholder="e.g. Land Measurement"></div>
-        <div><label>Short tile name NE (optional)</label><input id="p_ttitle_ne" value="${esc(page?.thumbnail_title_ne||'')}" placeholder="e.g. जग्गा नाप"></div>
-      </div>
-      <details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-weight:600">Advanced SEO &amp; crop options</summary>
-        <div class="grid2" style="margin-top:8px">
-          <div><label>Card summary EN</label><textarea id="p_tsum_en" rows="2">${esc(page?.thumbnail_summary_en||'')}</textarea></div>
-          <div><label>Card summary NE</label><textarea id="p_tsum_ne" rows="2">${esc(page?.thumbnail_summary_ne||'')}</textarea></div>
-          <div><label>Image alt text</label><input id="p_talt" value="${esc(page?.thumbnail_alt||'')}"></div>
-          <div class="grid2"><div><label>Focus X (0–100)</label><input id="p_fx" type="number" min="0" max="100" value="${Number(page?.thumbnail_focal_x??50)}"></div><div><label>Focus Y (0–100)</label><input id="p_fy" type="number" min="0" max="100" value="${Number(page?.thumbnail_focal_y??50)}"></div></div>
-        </div>
-      </details>
-    </details>
-
-    <div id="blocksWrap" class="editor-panel" hidden>
-      <p class="muted" style="margin-top:0">Build blocks visually — ideal for structured articles, guides, and rich pages.</p>
-      <div class="builder">
-        <div><div class="canvas" id="canvas"></div></div>
-        <div class="palette">
-          <p><b>Tap to add blocks</b></p>
-          <button type="button" data-add="heading">＋ Heading</button>
-          <button type="button" data-add="paragraph">＋ Paragraph</button>
-          <button type="button" data-add="image">＋ Image</button>
-          <button type="button" data-add="video">＋ Video</button>
-          <button type="button" data-add="hero">＋ Hero Banner</button>
-          <button type="button" data-add="columns">＋ Columns</button>
-          <button type="button" data-add="cards">＋ Cards Grid</button>
-          <button type="button" data-add="button">＋ Button / Link</button>
-          <button type="button" data-add="quote">＋ Quote</button>
-          <button type="button" data-add="spacer">＋ Spacer</button>
-          <button type="button" data-add="divider">＋ Divider</button>
-          <button type="button" data-add="html">＋ Custom HTML</button>
-          <p class="muted">Drag ⠿ handle or use ↑ / ↓ to reorder blocks.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="row" style="margin-top:14px">
-      <button class="btn gold" id="saveP">Save Page</button>
-      <a class="btn" id="prevP" href="#" target="_blank" rel="noopener">Preview</a>
-      <button class="btn" id="canP">Cancel</button>
-      <span id="savePageStatus" class="muted"></span>
-    </div>`;
-
   let blocks=[];
-  try{if(page&&!isZipExisting&&!isLinkExisting)blocks=typeof page.content==='string'?JSON.parse(page.content):page.content||[]}catch{blocks=[]}
-  let mode=initialMode;
+  try{if(page&&!isZipExisting&&!isLinkExisting)blocks=typeof page.content==='string'?JSON.parse(page.content):page.content||[];if(!Array.isArray(blocks))blocks=[];}catch{blocks=[];}
+  let fileList=[];
   let entryFile='index.html';
-  if(isZipExisting) entryFile=tpl.slice(4)||'index.html';
-  let slugEdited=Boolean(page);
-
-  function selectEditorMode(nextMode){
-    mode=nextMode;
-    $('#linkPanel').hidden=mode!=='link';
-    $('#zipPanel').hidden=mode!=='zip';
-    $('#blocksWrap').hidden=mode!=='blocks';
-    $('#modeLink').classList.toggle('on',mode==='link');
-    $('#modeZip').classList.toggle('on',mode==='zip');
-    $('#modeBlocks').classList.toggle('on',mode==='blocks');
+  if(isZipExisting){
+    entryFile=tpl.slice(4)||'index.html';
+    try{const parsed=typeof page.content==='string'?JSON.parse(page.content):page.content;if(Array.isArray(parsed?.files))fileList=parsed.files;}catch{}
   }
-  $('#modeLink').onclick=()=>selectEditorMode('link');
-  $('#modeZip').onclick=()=>selectEditorMode('zip');
-  $('#modeBlocks').onclick=()=>selectEditorMode('blocks');
-  selectEditorMode(initialMode);
+  let zipReady=false;
+  let mode=isLinkExisting?'link':isZipExisting?'zip':page?'blocks':'link';
+  const existingSlugs=(allPages||[]).map(x=>x.slug);
 
-  $('#p_te').addEventListener('input',()=>{if(!slugEdited&&!page)$('#p_sl').value=slugifyClient($('#p_te').value)});
-  $('#p_sl').addEventListener('input',()=>{slugEdited=true});
+  // Silent state preserves ALL existing live page metadata (slug, category, short tile name, SEO fields) untouched.
+  const st={
+    slug:page?.slug||'',
+    title_en:page?.title_en||'',
+    title_ne:page?.title_ne||'',
+    description_en:page?.description_en||'',
+    description_ne:page?.description_ne||'',
+    external_url:isLinkExisting?tpl.slice(5):'',
+    published:Boolean(page?.published),
+    is_popular:Boolean(page?.is_popular),
+    thumbnail_image:page?.thumbnail_image||'',
+    category_id:page?.category_id??null,
+    sort_order:Number(page?.sort_order||0),
+    thumbnail_title_en:page?.thumbnail_title_en||'',
+    thumbnail_title_ne:page?.thumbnail_title_ne||'',
+    thumbnail_summary_en:page?.thumbnail_summary_en||'',
+    thumbnail_summary_ne:page?.thumbnail_summary_ne||'',
+    thumbnail_alt:page?.thumbnail_alt||'',
+    thumbnail_focal_x:Number(page?.thumbnail_focal_x??50),
+    thumbnail_focal_y:Number(page?.thumbnail_focal_y??50)
+  };
+  const closeEditor=()=>{
+    ed.classList.add('hidden');ed.classList.remove('workspace-active');ed.innerHTML='';
+    if(listWrap&&listWrap.classList?.contains('prop-list'))listWrap.classList.remove('hidden');
+    setRoute({editorSlug:null,editorNew:false});
+  };
+  const resolvedSlug=()=>page?st.slug:(st.slug||autoShortSlug(st.title_en,existingSlugs));
+  const clip=(v,fallback='Empty')=>{const t=String(v||'').trim();return t?(t.length>28?t.slice(0,28)+'…':t):fallback;};
+  const buildPayload=()=>{
+    const slug=resolvedSlug();
+    const payload={
+      slug,
+      title_en:st.title_en.trim(),
+      title_ne:st.title_ne.trim(),
+      description_en:st.description_en.trim(),
+      description_ne:st.description_ne.trim(),
+      department_id:dept.id,
+      category_id:st.category_id,
+      published:st.published,
+      is_popular:st.is_popular,
+      sort_order:st.sort_order,
+      thumbnail_image:st.thumbnail_image.trim(),
+      thumbnail_title_en:st.thumbnail_title_en,
+      thumbnail_title_ne:st.thumbnail_title_ne,
+      thumbnail_summary_en:st.thumbnail_summary_en||st.description_en.trim(),
+      thumbnail_summary_ne:st.thumbnail_summary_ne||st.description_ne.trim(),
+      thumbnail_alt:st.thumbnail_alt,
+      thumbnail_focal_x:st.thumbnail_focal_x,
+      thumbnail_focal_y:st.thumbnail_focal_y
+    };
+    if(mode==='link'){payload.source_type='link';payload.external_url=st.external_url.trim();}
+    else if(mode==='zip'||zipReady){payload.source_type='zip';payload.entry_file=entryFile||'index.html';payload.content={files:fileList,entry:entryFile||'index.html'};}
+    else{payload.source_type='blocks';payload.content=blocks;}
+    return payload;
+  };
 
-  const runTranslateMissing=bindBilingualAutoTranslate(ed,[
-    ['#p_te','#p_tn'],
-    ['#p_de','#p_dn'],
-    ['#p_ttitle_en','#p_ttitle_ne'],
-    ['#p_tsum_en','#p_tsum_ne']
-  ],{
-    toggleEl:$('#p_autotr',ed),
-    statusEl:$('#p_tr_status',ed),
-    onFill:(el,val)=>{if(el.id==='p_te'&&!slugEdited&&!page)$('#p_sl').value=slugifyClient(val);}
-  });
-  async function translateMissingBlocks(direction='en-ne'){
-    const src=direction==='ne-en'?'ne':'en';
-    const dst=direction==='ne-en'?'en':'ne';
-    const st=$('#p_tr_status',ed);
-    const pairsList=[['text','text_ne'],['cite','cite_ne'],['title','title_ne'],['subtitle','subtitle_ne'],['button_text','button_text_ne'],['alt','alt_ne'],['caption','caption_ne']];
-    let count=0;
-    for(const b of blocks){
-      if(!b||typeof b!=='object')continue;
-      for(const [enK,neK] of pairsList){
-        if(!(enK in b)&&!(neK in b))continue;
-        const fromK=src==='en'?enK:neK,toK=src==='en'?neK:enK;
-        const fv=String(b[fromK]||'').trim(),tv=String(b[toK]||'').trim();
-        if(fv&&!tv){
-          if(st)st.textContent=`Translating block (${src.toUpperCase()} → ${dst.toUpperCase()})…`;
-          const out=await autoTranslateText(fv,src,dst);
-          if(out){b[toK]=out;count++;}
-        }
-      }
-      if(b.type==='columns'&&Array.isArray(b.columns)){
-        for(const c of b.columns){
-          const fv=String(src==='en'?c.text:c.text_ne||'').trim(),tv=String(src==='en'?c.text_ne:c.text||'').trim();
-          if(fv&&!tv){const out=await autoTranslateText(fv,src,dst);if(out){if(src==='en')c.text_ne=out;else c.text=out;count++;}}
-        }
-      }
-      if(b.type==='cards'&&Array.isArray(b.cards)){
-        for(const c of b.cards){
-          for(const [enK,neK] of [['title','title_ne'],['text','text_ne'],['linktext','linktext_ne']]){
-            const fromK=src==='en'?enK:neK,toK=src==='en'?neK:enK;
-            const fv=String(c[fromK]||'').trim(),tv=String(c[toK]||'').trim();
-            if(fv&&!tv){const out=await autoTranslateText(fv,src,dst);if(out){c[toK]=out;count++;}}
+  function openImageSheet(){
+    const {body,close}=openSheetBase('Image (≤ 50 KB)','Auto-compressed for fast loading');
+    const imgs=(deptMedia||[]).filter(m=>/\.(png|jpe?g|gif|webp|svg)$/i.test(m.name||'')||(m.content_type||'').startsWith('image/'));
+    body.innerHTML=`
+      ${st.thumbnail_image?`<div style="text-align:center;margin-bottom:10px"><img src="${esc(st.thumbnail_image)}" alt="" style="max-height:140px;max-width:100%;border-radius:10px;border:1px solid #e2e8f0"></div>`:'<p class="muted" style="text-align:center;margin:4px 0 12px">No image selected (optional — auto-created for links).</p>'}
+      <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">
+        <label class="btn gold" style="cursor:pointer">Upload Photo<input type="file" id="shImgFile" accept="image/*" hidden></label>
+        ${st.thumbnail_image?'<button type="button" class="btn btn-ghost" id="shImgClear">Remove</button>':''}
+      </div>
+      <p id="shImgSt" class="muted" style="text-align:center;margin:0 0 8px"></p>
+      ${imgs.length?`<div class="sec-divider" style="margin:10px 0"></div><p class="hint-micro" style="margin:0 0 6px">Or pick from media:</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:190px;overflow:auto">${imgs.slice(0,24).map((m,i)=>`<button type="button" data-pick-img="${i}" style="padding:2px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer"><img src="${esc(m.url)}" alt="" style="width:100%;height:64px;object-fit:cover;border-radius:6px;display:block"></button>`).join('')}</div>`:''}`;
+    $('#shImgFile',body).onchange=async ev=>{
+      const raw=ev.target.files?.[0];if(!raw)return;
+      const msg=$('#shImgSt',body);msg.textContent='Compressing under 50 KB…';
+      try{
+        const comp=await compressImageUnder50KB(raw);
+        msg.textContent=`Uploading (${formatBytes(comp.size)})…`;
+        const r=await fetch('/api/admin/media/upload',{method:'POST',headers:{'content-type':comp.type||'image/webp','x-file-name':encodeURIComponent(comp.name),'x-department-id':String(dept.id)},body:comp.blob});
+        const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');
+        st.thumbnail_image=d.url;
+        showToast(`Uploaded · ${formatBytes(comp.size)}`,'ok');
+        close();draw();
+      }catch(e){msg.textContent=e.message;}
+      ev.target.value='';
+    };
+    const clr=$('#shImgClear',body);
+    if(clr)clr.onclick=()=>{st.thumbnail_image='';close();draw();};
+    $$('[data-pick-img]',body).forEach(b=>b.onclick=()=>{
+      const m=imgs[Number(b.dataset.pickImg)];if(m){st.thumbnail_image=m.url;close();draw();}
+    });
+  }
+
+  function openZipSheet(){
+    const {body,close}=openSheetBase('HTML / ZIP','Upload file or paste HTML code');
+    body.innerHTML=`
+      <label style="font-weight:700;font-size:12.5px">Upload .html or .zip</label>
+      <input type="file" id="shZipFile" accept=".zip,.html,.htm,application/zip,text/html">
+      <button type="button" class="btn gold" id="shZipUp" style="margin-bottom:10px">Upload File &amp; Save</button>
+      <div class="sec-divider" style="margin:10px 0"></div>
+      <label style="font-weight:700;font-size:12.5px">Or paste HTML code</label>
+      <textarea id="shZipHtml" rows="5" placeholder="<!doctype html>..." style="font-family:ui-monospace,monospace;font-size:12px"></textarea>
+      <button type="button" class="btn" id="shZipPaste">Save Pasted HTML</button>
+      <p id="shZipSt" class="muted" style="margin:8px 0 0"></p>`;
+    const msg=$('#shZipSt',body);
+    const saveAfterZip=async(slug)=>{
+      st.slug=slug;
+      if(!st.title_en.trim())st.title_en=slug;
+      mode='zip';zipReady=true;
+      await api('/admin/pages',{method:'POST',body:JSON.stringify(buildPayload())});
+      showToast('HTML/ZIP saved','ok');close();draw();
+    };
+    $('#shZipUp',body).onclick=async()=>{
+      const f=$('#shZipFile',body).files?.[0];
+      if(!f){msg.textContent='Choose a .html or .zip file first.';return;}
+      const slug=page?st.slug:autoShortSlug(st.title_en||f.name.replace(/\.(zip|html?)$/i,''),existingSlugs);
+      $('#shZipUp',body).disabled=true;
+      try{
+        if(/\.html?$/i.test(f.name)){
+          msg.textContent='Uploading HTML…';entryFile='index.html';fileList=['index.html'];
+          const r=await fetch('/api/admin/pages/asset',{method:'POST',headers:{'content-type':'text/html; charset=utf-8','x-page-slug':slug,'x-department-id':String(dept.id),'x-rel-path':encodeURIComponent('index.html')},body:await f.arrayBuffer()});
+          const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');
+        }else{
+          msg.textContent='Reading ZIP…';
+          const zip=await JSZip.loadAsync(f);const names=[];
+          zip.forEach((path,entry)=>{if(!entry.dir)names.push(path.replace(/\\/g,'/'));});
+          const indexPath=names.find(n=>n==='index.html')||names.find(n=>n.endsWith('/index.html'))||names.find(n=>/\.html?$/i.test(n));
+          if(!indexPath)throw new Error('ZIP must contain index.html');
+          let prefix='';const parts=indexPath.split('/');
+          if(parts.length>1){prefix=parts.slice(0,-1).join('/')+'/';entryFile=parts[parts.length-1];}else{entryFile=indexPath;}
+          fileList=names;let done=0;
+          for(const path of names){
+            const entry=zip.file(path);if(!entry)continue;
+            let rel=path.replace(/\\/g,'/');if(prefix&&rel.startsWith(prefix))rel=rel.slice(prefix.length);
+            if(!rel||rel.includes('..'))continue;
+            const r=await fetch('/api/admin/pages/asset',{method:'POST',headers:{'content-type':guessType(rel),'x-page-slug':slug,'x-department-id':String(dept.id),'x-rel-path':encodeURIComponent(rel)},body:await entry.async('arraybuffer')});
+            const d=await r.json();if(!r.ok)throw new Error(d.error||'Failed: '+rel);
+            done++;msg.textContent=`Uploaded ${done}/${names.length}…`;
           }
         }
-      }
-    }
-    if(count){drawBlocks();if(st)st.textContent=`Translated ${count} block field(s) ✓`;}
-  }
-  $('#trEnNeBtn',ed).onclick=async()=>{await runTranslateMissing('en-ne');await translateMissingBlocks('en-ne');};
-  $('#trNeEnBtn',ed).onclick=async()=>{await runTranslateMissing('ne-en');await translateMissingBlocks('ne-en');};
-
-  function updateThumbPreview(){
-    const u=$('#p_thumb').value.trim();
-    $('#thumbPrevBox').innerHTML=u?`<img src="${esc(u)}" alt="">`:'No thumb';
-  }
-  $('#p_thumb').addEventListener('input',updateThumbPreview);
-
-  $('#p_thumb_file').onchange=async(ev)=>{
-    const file=ev.target.files?.[0];if(!file)return;
-    const st=$('#p_thumb_status');st.textContent='Uploading…';
-    try{
-      const r=await fetch('/api/admin/media/upload',{method:'POST',headers:{'content-type':file.type||'image/png','x-file-name':encodeURIComponent(file.name),'x-department-id':String(dept.id)},body:file});
-      const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');
-      $('#p_thumb').value=d.url;updateThumbPreview();st.textContent='Uploaded ✓';
-    }catch(e){st.textContent=e.message;}
-    ev.target.value='';
-  };
-
-  $('#pickThumbMedia').onclick=()=>{
-    const box=$('#thumbMediaPicker');
-    box.classList.toggle('hidden');
-    if(box.classList.contains('hidden'))return;
-    const imgs=(deptMedia||[]).filter(m=>/\.(png|jpe?g|gif|webp|svg)$/i.test(m.name||'')||(m.content_type||'').startsWith('image/'));
-    if(!imgs.length){box.innerHTML='<span class="muted">No images in department media yet.</span>';return;}
-    box.innerHTML=`<select id="thumbPickSel"><option value="">Choose an image…</option>${imgs.map(m=>`<option value="${esc(m.url)}">${esc(m.name)}</option>`).join('')}</select>`;
-    $('#thumbPickSel').onchange=()=>{const v=$('#thumbPickSel').value;if(v){$('#p_thumb').value=v;updateThumbPreview();box.classList.add('hidden');}};
-  };
-
-  $('#quickAddCatBtn').onclick=()=>$('#quickCatBox').classList.toggle('hidden');
-  $('#quickCatSave').onclick=async()=>{
-    const name=$('#quickCatName').value.trim();if(!name)return;
-    $('#quickCatSave').disabled=true;
-    try{
-      const res=await api('/admin/categories',{method:'POST',body:JSON.stringify({department_id:dept.id,name_en:name,name_ne:'',visible:true})});
-      const sel=$('#p_cat');
-      const opt=document.createElement('option');
-      opt.value=res.id;opt.textContent=name;opt.selected=true;
-      sel.appendChild(opt);
-      cats.push({id:res.id,name_en:name,slug:res.slug});
-      $('#quickCatName').value='';$('#quickCatBox').classList.add('hidden');
-    }catch(e){$('#savePageStatus').textContent=e.message;}
-    finally{$('#quickCatSave').disabled=false;}
-  };
-
-  $('#inspectLinkBtn').onclick=async()=>{
-    const rawUrl=$('#p_ext_url').value.trim(),st=$('#linkInspectStatus'),btn=$('#inspectLinkBtn');
-    if(!rawUrl){st.textContent='Enter a valid https:// URL first.';return;}
-    btn.disabled=true;st.textContent='Inspecting URL & generating thumbnail…';
-    try{
-      const slug=slugifyClient($('#p_sl').value.trim()||$('#p_te').value.trim()||'app');
-      const d=await api('/admin/links/inspect',{method:'POST',body:JSON.stringify({url:rawUrl,slug})});
-      if(!$('#p_te').value.trim()&&d.title)$('#p_te').value=d.title;
-      if(!page&&!$('#p_sl').value.trim())$('#p_sl').value=slugifyClient($('#p_te').value.trim()||d.domain||'app');
-      if(!$('#p_de').value.trim()&&d.description)$('#p_de').value=d.description;
-      if(!$('#p_tsum_en').value.trim()&&d.description)$('#p_tsum_en').value=d.description.slice(0,220);
-      if(d.recommended_thumb&&!$('#p_thumb').value.trim()){
-        $('#p_thumb').value=d.recommended_thumb;
-        updateThumbPreview();
-      }
-      st.textContent='Ready — title, summary & thumbnail populated.';
-    }catch(e){st.textContent=e.message;}
-    finally{btn.disabled=false;}
-  };
-
-  $('#editorBack').onclick=()=>{ed.classList.add('hidden');ed.classList.remove('workspace-active');setRoute({editorSlug:null,editorNew:false})};
-  $('#canP').onclick=()=>{ed.classList.add('hidden');ed.classList.remove('workspace-active');setRoute({editorSlug:null,editorNew:false})};
-  if(restoring)setTimeout(()=>{restoreDraft();updateThumbPreview();},60);
-  $('#prevP').onclick=(e)=>{
-    const slug=slugifyClient($('#p_sl').value.trim()||$('#p_te').value.trim());
-    if(!slug){e.preventDefault();$('#savePageStatus').textContent='Set title/slug first.';return}
-    $('#prevP').href='/_preview/'+encodeURIComponent(slug);
-  };
-
-  $('#uploadZip').onclick=async()=>{
-    const f=$('#zipFile').files[0];
-    const st=$('#zipStatus');
-    if(!f){st.textContent='Choose a .zip or .html file first.';return;}
-    const slug=slugifyClient($('#p_sl').value.trim()||$('#p_te').value.trim()||f.name.replace(/\.(zip|html?)$/i,''));
-    if(!slug){st.textContent='Set Title or slug first.';return;}
-    $('#p_sl').value=slug;
-    if(!$('#p_te').value.trim())$('#p_te').value=f.name.replace(/\.(zip|html?)$/i,'').replace(/[-_]+/g,' ');
-    try{
-      if(/\.html?$/i.test(f.name)){
-        st.textContent='Uploading single HTML file…';
-        entryFile='index.html';
-        fileList=['index.html'];
-        const buf=await f.arrayBuffer();
-        const r=await fetch('/api/admin/pages/asset',{
-          method:'POST',
-          headers:{'content-type':'text/html; charset=utf-8','x-page-slug':slug,'x-department-id':String(dept.id),'x-rel-path':encodeURIComponent('index.html')},
-          body:buf
-        });
+        await saveAfterZip(slug);
+      }catch(e){msg.textContent=e.message;$('#shZipUp',body).disabled=false;}
+    };
+    $('#shZipPaste',body).onclick=async()=>{
+      const rawHtml=$('#shZipHtml',body).value.trim();
+      if(!rawHtml||rawHtml.length<20){msg.textContent='Paste valid HTML first.';return;}
+      const slug=page?st.slug:autoShortSlug(st.title_en||'page',existingSlugs);
+      $('#shZipPaste',body).disabled=true;
+      try{
+        msg.textContent='Uploading HTML…';entryFile='index.html';fileList=['index.html'];
+        const r=await fetch('/api/admin/pages/asset',{method:'POST',headers:{'content-type':'text/html; charset=utf-8','x-page-slug':slug,'x-department-id':String(dept.id),'x-rel-path':encodeURIComponent('index.html')},body:rawHtml});
         const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');
-        $('#zipList').innerHTML='<li>index.html (ready)</li>';
-      }else{
-        st.textContent='Reading ZIP…';
-        const zip=await JSZip.loadAsync(f);
-        const names=[];
-        zip.forEach((path,entry)=>{if(!entry.dir)names.push(path.replace(/\\/g,'/'))});
-        let indexPath=names.find(n=>n==='index.html')||names.find(n=>n.endsWith('/index.html'))||names.find(n=>/\.html?$/i.test(n));
-        if(!indexPath)throw new Error('ZIP must contain index.html');
-        entryFile=indexPath.includes('/')?indexPath.split('/').pop():indexPath;
-        let prefix='';
-        const parts=indexPath.split('/');
-        if(parts.length>1){prefix=parts.slice(0,-1).join('/')+'/';entryFile=parts[parts.length-1]}
-        fileList=names;
-        $('#zipList').innerHTML=names.slice(0,40).map(n=>`<li>${esc(n)}</li>`).join('')+(names.length>40?'<li>…</li>':'');
-        st.textContent=`Uploading ${names.length} files…`;
-        let done=0;
-        for(const path of names){
-          const entry=zip.file(path);
-          if(!entry)continue;
-          let rel=path.replace(/\\/g,'/');
-          if(prefix&&rel.startsWith(prefix))rel=rel.slice(prefix.length);
-          if(!rel||rel.includes('..'))continue;
-          const buf=await entry.async('arraybuffer');
-          const ct=guessType(rel);
-          const r=await fetch('/api/admin/pages/asset',{
-            method:'POST',
-            headers:{'content-type':ct,'x-page-slug':slug,'x-department-id':String(dept.id),'x-rel-path':encodeURIComponent(rel)},
-            body:buf
-          });
-          const d=await r.json();
-          if(!r.ok)throw new Error(d.error||'Upload failed: '+rel);
-          done++;
-          st.textContent=`Uploaded ${done}/${names.length}…`;
+        await saveAfterZip(slug);
+      }catch(e){msg.textContent=e.message;$('#shZipPaste',body).disabled=false;}
+    };
+  }
+
+  function openBlockEditSheet(idx){
+    const b=blocks[idx];if(!b)return;
+    const fields=[];
+    if(b.type==='heading'){fields.push({name:'text',label:'Heading EN',type:'text',default:b.text||''},{name:'text_ne',label:'Heading NE',type:'text',default:b.text_ne||''},{name:'level',label:'Level (1-4)',type:'number',default:b.level||2});}
+    else if(b.type==='paragraph'){fields.push({name:'text',label:'Text EN',type:'textarea',rows:4,default:b.text||''},{name:'text_ne',label:'Text NE',type:'textarea',rows:4,default:b.text_ne||''});}
+    else if(b.type==='quote'){fields.push({name:'text',label:'Quote EN',type:'textarea',rows:3,default:b.text||''},{name:'text_ne',label:'Quote NE',type:'textarea',rows:3,default:b.text_ne||''},{name:'cite',label:'Source',type:'text',default:b.cite||''});}
+    else if(b.type==='image'){fields.push({name:'url',label:'Image URL',type:'text',default:b.url||''},{name:'alt',label:'Alt EN',type:'text',default:b.alt||''},{name:'caption',label:'Caption EN',type:'text',default:b.caption||''});}
+    else if(b.type==='video'){fields.push({name:'url',label:'Video URL',type:'text',default:b.url||''});}
+    else if(b.type==='button'){fields.push({name:'text',label:'Label EN',type:'text',default:b.text||''},{name:'text_ne',label:'Label NE',type:'text',default:b.text_ne||''},{name:'url',label:'Link',type:'text',default:b.url||'#'});}
+    else if(b.type==='hero'){fields.push({name:'title',label:'Title EN',type:'text',default:b.title||''},{name:'title_ne',label:'Title NE',type:'text',default:b.title_ne||''},{name:'subtitle',label:'Subtitle EN',type:'text',default:b.subtitle||''},{name:'button_url',label:'Link',type:'text',default:b.button_url||'#'});}
+    else if(b.type==='spacer'){fields.push({name:'height',label:'Height (px)',type:'number',default:b.height||32});}
+    else if(b.type==='html'){fields.push({name:'html',label:'HTML',type:'code',rows:6,default:b.html||''},{name:'html_ne',label:'HTML NE (optional)',type:'code',rows:4,default:b.html_ne||''});}
+    else if(b.type==='columns'){fields.push({name:'cols_en',label:'Columns EN (separate by ---)',type:'textarea',rows:4,default:(b.columns||[]).map(c=>c.text||'').join('\n---\n')},{name:'cols_ne',label:'Columns NE (separate by ---)',type:'textarea',rows:4,default:(b.columns||[]).map(c=>c.text_ne||'').join('\n---\n')});}
+    else if(b.type==='cards'){fields.push({name:'cards_json',label:'Cards JSON',type:'code',rows:6,default:JSON.stringify(b.cards||[],null,2)});}
+    openFormSheet({
+      title:`Edit ${b.type.toUpperCase()}`,
+      subtitle:'Block '+(idx+1),
+      submitLabel:'OK',
+      fields,
+      onSubmit:payload=>{
+        if(b.type==='columns'){
+          const enP=String(payload.cols_en||'').split(/\n---\n/),neP=String(payload.cols_ne||'').split(/\n---\n/);
+          b.columns=Array.from({length:Math.max(enP.length,neP.length)},(_,k)=>({text:enP[k]||'',text_ne:neP[k]||''}));
+        }else if(b.type==='cards'){
+          const arr=JSON.parse(payload.cards_json||'[]');
+          if(!Array.isArray(arr))throw new Error('Cards must be a JSON array');
+          b.cards=arr;
+        }else{
+          Object.entries(payload).forEach(([k,v])=>{b[k]=(k==='level'||k==='height')?Number(v||0):v;});
         }
+        draw();
       }
-      await api('/admin/pages',{method:'POST',body:JSON.stringify({
-        slug,title_en:$('#p_te').value.trim()||slug,title_ne:$('#p_tn').value.trim(),
-        description_en:$('#p_de').value.trim(),description_ne:$('#p_dn').value.trim(),
-        department_id:dept.id,category_id:$('#p_cat').value?Number($('#p_cat').value):null,
-        published:$('#p_pub').checked,is_popular:$('#p_pop').checked,
-        thumbnail_image:$('#p_thumb').value.trim(),thumbnail_title_en:$('#p_ttitle_en').value.trim(),thumbnail_title_ne:$('#p_ttitle_ne').value.trim(),
-        thumbnail_summary_en:$('#p_tsum_en').value.trim(),thumbnail_summary_ne:$('#p_tsum_ne').value.trim(),thumbnail_alt:$('#p_talt').value.trim(),
-        thumbnail_focal_x:Number($('#p_fx').value||50),thumbnail_focal_y:Number($('#p_fy').value||50),
-        source_type:'zip',entry_file:entryFile,
-        content:{files:fileList,entry:entryFile}
-      })});
-      zipReady=true;mode='zip';
-      st.textContent='OK — uploaded & saved. Click Preview or Publish.';
-      $('#prevP').href='/_preview/'+encodeURIComponent(slug);
-    }catch(e){st.textContent='Error: '+e.message;}
-  };
+    });
+  }
 
-  $('#uploadPastedHtml').onclick=async()=>{
-    const rawHtml=$('#zipPasteHtml').value.trim();
-    const st=$('#zipStatus');
-    if(!rawHtml||rawHtml.length<20){st.textContent='Paste valid HTML code first.';return;}
-    const slug=slugifyClient($('#p_sl').value.trim()||$('#p_te').value.trim());
-    if(!slug||!$('#p_te').value.trim()){st.textContent='Set Title EN and URL Slug first.';return;}
-    $('#p_sl').value=slug;
-    const btn=$('#uploadPastedHtml');
-    btn.disabled=true;
-    try{
-      st.textContent='Uploading HTML code…';
-      entryFile='index.html';
-      fileList=['index.html'];
-      const r=await fetch('/api/admin/pages/asset',{
-        method:'POST',
-        headers:{'content-type':'text/html; charset=utf-8','x-page-slug':slug,'x-department-id':String(dept.id),'x-rel-path':encodeURIComponent('index.html')},
-        body:rawHtml
+  function openAddBlockSheet(){
+    const types=[
+      {t:'heading',label:'Heading'},{t:'paragraph',label:'Paragraph'},
+      {t:'image',label:'Image'},{t:'video',label:'Video'},
+      {t:'hero',label:'Hero Banner'},{t:'button',label:'Button / Link'},
+      {t:'quote',label:'Quote'},{t:'columns',label:'Columns'},
+      {t:'cards',label:'Cards Grid'},{t:'html',label:'Custom HTML'},
+      {t:'spacer',label:'Spacer'},{t:'divider',label:'Divider'}
+    ];
+    openActionSheet({
+      title:'Add Block',
+      subtitle:'Choose block type',
+      actions:types.map(x=>({label:x.label,onClick:()=>{
+        const t=x.t;
+        const defs={heading:{type:t,text:'',text_ne:'',level:2},paragraph:{type:t,text:'',text_ne:''},image:{type:t,url:'',alt:'',alt_ne:'',caption:'',caption_ne:''},video:{type:t,url:''},hero:{type:t,title:'',title_ne:'',subtitle:'',subtitle_ne:'',image:'',button_text:'Explore',button_text_ne:'',button_url:'#'},columns:{type:t,columns:[{text:'',text_ne:''},{text:'',text_ne:''}]},cards:{type:t,cards:[{icon:'✦',title:'',title_ne:'',text:'',text_ne:'',url:'#',linktext:'Explore →',linktext_ne:'हेर्नुहोस् →'}]},spacer:{type:t,height:32},button:{type:t,text:'',text_ne:'',url:'#'},quote:{type:t,text:'',text_ne:'',cite:'',cite_ne:''},divider:{type:t},html:{type:t,html:'',html_ne:''}};
+        blocks.push(defs[t]||{type:t,text:''});
+        draw();
+        if(t!=='divider')openBlockEditSheet(blocks.length-1);
+      }}))
+    });
+  }
+
+  function draw(){
+    const slugNow=resolvedSlug();
+    ed.innerHTML=`
+      <div class="prop-crumb" style="margin-bottom:8px">
+        <div class="prop-crumb-l">
+          <button type="button" class="prop-crumb-back" id="edBackBtn">← Pages</button>
+          <h2 style="font-size:16px">${page?'Edit Page':'New Page'}</h2>
+        </div>
+        ${page?`<a class="btn btn-ghost" href="/_preview/${encodeURIComponent(page.slug)}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:12px;text-decoration:none">Preview ↗</a>`:''}
+      </div>
+
+      <div class="site-sub-tabs" style="margin-bottom:10px">
+        <button type="button" class="${mode==='link'?'on':''}" data-em="link">Link</button>
+        <button type="button" class="${mode==='zip'?'on':''}" data-em="zip">HTML / ZIP</button>
+        <button type="button" class="${mode==='blocks'?'on':''}" data-em="blocks">Blocks</button>
+      </div>
+
+      <div class="at-grid">
+        <button type="button" class="at-tile ${st.title_en.trim()?'filled':''}" id="tTitleEn">
+          <span class="at-lbl">Title EN <i class="at-dot"></i></span>
+          <span class="at-val">${esc(clip(st.title_en,'Tap to add'))}</span>
+        </button>
+        <button type="button" class="at-tile ${st.title_ne.trim()?'filled':''}" id="tTitleNe">
+          <span class="at-lbl">Title NE <i class="at-dot"></i></span>
+          <span class="at-val">${esc(clip(st.title_ne,'Optional'))}</span>
+        </button>
+        <button type="button" class="at-tile ${st.description_en.trim()?'filled':''}" id="tDescEn">
+          <span class="at-lbl">Desc EN <i class="at-dot"></i></span>
+          <span class="at-val">${esc(clip(st.description_en,'Tap to add'))}</span>
+        </button>
+        <button type="button" class="at-tile ${st.description_ne.trim()?'filled':''}" id="tDescNe">
+          <span class="at-lbl">Desc NE <i class="at-dot"></i></span>
+          <span class="at-val">${esc(clip(st.description_ne,'Optional'))}</span>
+        </button>
+        <button type="button" class="at-tile ${st.published?'is-on':''}" id="tPub">
+          <span class="at-lbl">Status <i class="at-dot"></i></span>
+          <span class="at-val">${st.published?'Live (Published)':'Draft (Hidden)'}</span>
+        </button>
+        <button type="button" class="at-tile ${st.is_popular?'filled':''}" id="tPop">
+          <span class="at-lbl">Homepage <i class="at-dot"></i></span>
+          <span class="at-val">${st.is_popular?'Featured':'Normal'}</span>
+        </button>
+
+        ${mode==='link'?`
+        <button type="button" class="at-tile is-full ${st.external_url.trim()?'filled':''}" id="tExtUrl">
+          <span class="at-lbl">App / Link URL <i class="at-dot"></i></span>
+          <span class="at-val">${esc(clip(st.external_url,'https://...'))}</span>
+        </button>`:''}
+
+        ${mode==='zip'?`
+        <button type="button" class="at-tile is-full ${(fileList.length||isZipExisting||zipReady)?'filled':''}" id="tZipBtn">
+          <span class="at-lbl">HTML / ZIP Package <i class="at-dot"></i></span>
+          <span class="at-val">${fileList.length||isZipExisting||zipReady?esc(entryFile)+' (ready · tap to replace)':'Tap to upload or paste HTML'}</span>
+        </button>`:''}
+
+        <button type="button" class="at-tile is-full ${st.thumbnail_image?'filled':''}" id="tImgBtn" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+          <div style="min-width:0;flex:1">
+            <span class="at-lbl">Image (≤ 50 KB) <i class="at-dot"></i></span>
+            <span class="at-val">${st.thumbnail_image?'Image set · tap to change':'Optional · auto compressed'}</span>
+          </div>
+          ${st.thumbnail_image?`<img src="${esc(st.thumbnail_image)}" alt="" class="at-thumb-mini">`:''}
+        </button>
+      </div>
+
+      ${mode==='blocks'?`
+      <div class="prop-list" style="margin:10px 0">
+        <div class="prop-head">
+          <h2 style="margin:0;font-size:14px">Blocks (${blocks.length})</h2>
+          <button type="button" class="btn btn-ghost" id="blkAddBtn" style="padding:5px 10px;font-size:12px">＋ Add Block</button>
+        </div>
+        ${blocks.map((b,i)=>{
+          const prev=String(b.text||b.title||b.url||b.html||'').replace(/\s+/g,' ').trim();
+          return `<div class="name-row" data-blk-row="${i}">
+            <span class="name-row-pill">${esc(b.type)}</span>
+            <span class="name-row-title" style="font-size:13.5px;font-weight:500">${esc(clip(prev,'Tap to edit'))}</span>
+            <button type="button" class="icon-dots" data-blk-more="${i}" aria-label="Block actions">⋮</button>
+          </div>`;
+        }).join('')||'<p class="muted" style="padding:12px;margin:0">No blocks yet.</p>'}
+      </div>`:''}
+
+      <p id="savePageStatus" class="hint-micro" style="margin:8px 0 0">${page?'Live URL preserved: /'+esc(page.slug):'Short URL auto-generated: /'+esc(slugNow)}</p>
+      <div class="row" style="justify-content:space-between;gap:8px;margin-top:10px">
+        <div>${page?'<button type="button" class="btn danger" id="delP" style="padding:8px 12px;font-size:12.5px">Delete</button>':''}</div>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn btn-ghost" id="canP">Cancel</button>
+          <button type="button" class="btn gold" id="saveP">Save Page</button>
+        </div>
+      </div>`;
+
+    $('#edBackBtn',ed).onclick=closeEditor;
+    $('#canP',ed).onclick=closeEditor;
+    $$('[data-em]',ed).forEach(b=>b.onclick=()=>{mode=b.dataset.em;draw();});
+
+    $('#tTitleEn',ed).onclick=()=>openSingleFieldSheet({
+      title:'Title (EN)',value:st.title_en,placeholder:'Page title in English',required:true,
+      extraBtnLabel:st.title_ne.trim()?'⇄ From NE':'',
+      onExtraBtn:async()=>await autoTranslateText(st.title_ne,'ne','en')||st.title_en,
+      onOk:v=>{st.title_en=v.trim();draw();}
+    });
+    $('#tTitleNe',ed).onclick=()=>openSingleFieldSheet({
+      title:'Title (NE)',value:st.title_ne,placeholder:'पेजको नाम नेपालीमा',
+      extraBtnLabel:st.title_en.trim()?'⇄ From EN':'',
+      onExtraBtn:async()=>await autoTranslateText(st.title_en,'en','ne')||st.title_ne,
+      onOk:v=>{st.title_ne=v.trim();draw();}
+    });
+    $('#tDescEn',ed).onclick=()=>openSingleFieldSheet({
+      title:'Description (EN)',type:'textarea',rows:3,value:st.description_en,placeholder:'Short summary',
+      extraBtnLabel:st.description_ne.trim()?'⇄ From NE':'',
+      onExtraBtn:async()=>await autoTranslateText(st.description_ne,'ne','en')||st.description_en,
+      onOk:v=>{st.description_en=v.trim();draw();}
+    });
+    $('#tDescNe',ed).onclick=()=>openSingleFieldSheet({
+      title:'Description (NE)',type:'textarea',rows:3,value:st.description_ne,placeholder:'छोटो विवरण',
+      extraBtnLabel:st.description_en.trim()?'⇄ From EN':'',
+      onExtraBtn:async()=>await autoTranslateText(st.description_en,'en','ne')||st.description_ne,
+      onOk:v=>{st.description_ne=v.trim();draw();}
+    });
+    $('#tPub',ed).onclick=async()=>{
+      if(st.published&&page?.published){
+        if(!(await askConfirm('यो पेज अहिले Live छ र Google Search मा हुन सक्छ। Draft मा सार्ने हो?','Move to Draft?','Move to Draft',true)))return;
+      }
+      st.published=!st.published;draw();
+    };
+    $('#tPop',ed).onclick=()=>{st.is_popular=!st.is_popular;draw();};
+    const extBtn=$('#tExtUrl',ed);
+    if(extBtn)extBtn.onclick=()=>openSingleFieldSheet({
+      title:'App / Link URL',type:'url',value:st.external_url,placeholder:'https://your-app.example.com',required:true,
+      extraBtnLabel:'Inspect',
+      onExtraBtn:async raw=>{
+        const u=String(raw||'').trim();if(!u)throw new Error('Enter URL first');
+        const d=await api('/admin/links/inspect',{method:'POST',body:JSON.stringify({url:u,slug:resolvedSlug()})});
+        if(!st.title_en&&d.title)st.title_en=d.title;
+        if(!st.description_en&&d.description)st.description_en=d.description;
+        if(!st.thumbnail_image&&d.recommended_thumb)st.thumbnail_image=d.recommended_thumb;
+        showToast('Details fetched','ok');
+        return u;
+      },
+      onOk:v=>{st.external_url=v.trim();draw();}
+    });
+    const zipBtn=$('#tZipBtn',ed);
+    if(zipBtn)zipBtn.onclick=openZipSheet;
+    $('#tImgBtn',ed).onclick=openImageSheet;
+
+    if(mode==='blocks'){
+      $('#blkAddBtn',ed).onclick=openAddBlockSheet;
+      const openBlkMenu=i=>openActionSheet({
+        title:`Block ${i+1} · ${blocks[i]?.type||''}`,
+        actions:[
+          blocks[i]?.type!=='divider'?{label:'Edit',onClick:()=>openBlockEditSheet(i)}:null,
+          i>0?{label:'Move Up ↑',onClick:()=>{[blocks[i-1],blocks[i]]=[blocks[i],blocks[i-1]];draw();}}:null,
+          i<blocks.length-1?{label:'Move Down ↓',onClick:()=>{[blocks[i+1],blocks[i]]=[blocks[i],blocks[i+1]];draw();}}:null,
+          {label:'Remove',danger:true,onClick:()=>{blocks.splice(i,1);draw();}}
+        ]
       });
-      const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');
-      $('#zipList').innerHTML='<li>index.html (uploaded from pasted HTML)</li>';
-      await api('/admin/pages',{method:'POST',body:JSON.stringify({
-        slug,title_en:$('#p_te').value.trim()||slug,title_ne:$('#p_tn').value.trim(),
-        description_en:$('#p_de').value.trim(),description_ne:$('#p_dn').value.trim(),
-        department_id:dept.id,category_id:$('#p_cat').value?Number($('#p_cat').value):null,
-        published:$('#p_pub').checked,is_popular:$('#p_pop').checked,
-        thumbnail_image:$('#p_thumb').value.trim(),thumbnail_title_en:$('#p_ttitle_en').value.trim(),thumbnail_title_ne:$('#p_ttitle_ne').value.trim(),
-        thumbnail_summary_en:$('#p_tsum_en').value.trim(),thumbnail_summary_ne:$('#p_tsum_ne').value.trim(),thumbnail_alt:$('#p_talt').value.trim(),
-        thumbnail_focal_x:Number($('#p_fx').value||50),thumbnail_focal_y:Number($('#p_fy').value||50),
-        source_type:'zip',entry_file:'index.html',
-        content:{files:['index.html'],entry:'index.html'}
-      })});
-      zipReady=true;mode='zip';
-      st.textContent='OK — Pasted HTML uploaded & saved! Check Published and click Preview.';
-      $('#prevP').href='/_preview/'+encodeURIComponent(slug);
-    }catch(e){st.textContent='Error: '+e.message;}
-    finally{btn.disabled=false;}
-  };
-
-  // optional blocks + SortableJS drag reorder
-  const canvas=$('#canvas');
-  let sortableInst=null;
-  const blkTimers=new Map();
-  const blkPairMap={text:['text','text_ne'],text_ne:['text','text_ne'],cite:['cite','cite_ne'],cite_ne:['cite','cite_ne'],title:['title','title_ne'],title_ne:['title','title_ne'],subtitle:['subtitle','subtitle_ne'],subtitle_ne:['subtitle','subtitle_ne'],button_text:['button_text','button_text_ne'],button_text_ne:['button_text','button_text_ne'],alt:['alt','alt_ne'],alt_ne:['alt','alt_ne'],caption:['caption','caption_ne'],caption_ne:['caption','caption_ne']};
-  function scheduleBlockAutoTranslate(idx,key){
-    if(!$('#p_autotr',ed)?.checked)return;
-    const pair=blkPairMap[key];
-    if(!pair)return;
-    const [enK,neK]=pair;
-    const isEnToNe=key===enK;
-    const srcK=isEnToNe?enK:neK,dstK=isEnToNe?neK:enK;
-    const timerKey=idx+':'+srcK;
-    clearTimeout(blkTimers.get(timerKey));
-    blkTimers.set(timerKey,setTimeout(async()=>{
-      const b=blocks[idx];if(!b)return;
-      const val=String(b[srcK]||'').trim();
-      if(!val||String(b[dstK]||'').trim())return;
-      const st=$('#p_tr_status',ed);
-      if(st)st.textContent=`Translating block (${isEnToNe?'EN → NE':'NE → EN'})…`;
-      const out=await autoTranslateText(val,isEnToNe?'en':'ne',isEnToNe?'ne':'en');
-      if(out&&!String(b[dstK]||'').trim()){
-        b[dstK]=out;
-        const targetEl=canvas?.querySelector(`[data-i="${idx}"][data-field="${dstK}"]`);
-        if(targetEl)targetEl.value=out;
-        if(st)st.textContent=`Block auto-translated (${isEnToNe?'EN → NE':'NE → EN'}) ✓`;
-      }
-    },700));
-  }
-  function drawBlocks(){
-    if(!canvas)return;
-    canvas.innerHTML=blocks.map((b,i)=>{
-      const field=(key,label,val,area=false)=>'<div><label>'+label+'</label>'+(area?'<textarea data-field="'+key+'" data-i="'+i+'" rows="3">'+esc(val||'')+'</textarea>':'<input data-field="'+key+'" data-i="'+i+'" value="'+esc(val||'')+'">')+'</div>';
-      const bi=(enKey,neKey,label,area=false)=>'<div class="grid2">'+field(enKey,label+' (EN)',b[enKey],area)+field(neKey,label+' (NE)',b[neKey],area)+'</div>';
-      let fields='';
-      if(b.type==='heading')fields=bi('text','text_ne','Heading text')+field('level','Level (1–4)',b.level||2);
-      else if(b.type==='paragraph')fields=bi('text','text_ne','Paragraph',true);
-      else if(b.type==='quote')fields=bi('text','text_ne','Quote',true)+bi('cite','cite_ne','Citation');
-      else if(b.type==='image')fields=field('url','Image URL',b.url)+bi('alt','alt_ne','Alt text')+bi('caption','caption_ne','Caption')+'<div class="row"><label class="btn" style="display:inline-block;cursor:pointer">＋ Add Image<input type="file" accept="image/*" data-upload="'+i+'" hidden></label><button type="button" class="btn" data-library="'+i+'">Media Library</button></div>';
-      else if(b.type==='video')fields=field('url','Video URL or uploaded video URL',b.url)+'<div class="row"><label class="btn" style="display:inline-block;cursor:pointer">＋ Add Video<input type="file" accept="video/*" data-upload="'+i+'" hidden></label><button type="button" class="btn" data-library="'+i+'">Media Library</button></div>';
-      else if(b.type==='button')fields=bi('text','text_ne','Button label')+field('url','Button link',b.url);
-      else if(b.type==='hero')fields=bi('title','title_ne','Hero title')+bi('subtitle','subtitle_ne','Hero subtitle')+field('image','Background image URL',b.image)+bi('button_text','button_text_ne','Button text')+field('button_url','Button URL',b.button_url);
-      else if(b.type==='spacer')fields=field('height','Height (px)',b.height||32);
-      else if(b.type==='columns')fields='<div class="grid2"><div><label>Columns EN (separate by ---)</label><textarea data-json-cols-en="'+i+'" rows="3">'+esc((b.columns||[]).map(c=>c.text||'').join('\n---\n'))+'</textarea></div><div><label>Columns NE (separate by ---)</label><textarea data-json-cols-ne="'+i+'" rows="3">'+esc((b.columns||[]).map(c=>c.text_ne||'').join('\n---\n'))+'</textarea></div></div>';
-      else if(b.type==='cards')fields='<label>Cards JSON ([{title,title_ne,text,text_ne,icon,url,linktext,linktext_ne}])</label><textarea data-json-cards="'+i+'" rows="5">'+esc(JSON.stringify(b.cards||[],null,2))+'</textarea>';
-      else if(b.type==='html')fields=field('html','HTML code (EN / Default)',b.html,true)+field('html_ne','HTML code (NE optional — leave blank to reuse default HTML)',b.html_ne,true);
-      else fields='<p class="muted">Divider block</p>';
-      return '<div class="block" data-idx="'+i+'" style="display:block;margin:10px 0;padding:12px;border:1px solid #dce3ed;border-radius:10px;background:#fff"><div class="row" style="justify-content:space-between"><span class="row"><span class="handle" style="position:static;cursor:grab;font-size:16px" title="Drag to reorder">⠿</span><b>'+esc(b.type.toUpperCase())+'</b></span><div class="row"><button type="button" class="btn" data-up="'+i+'" '+(i===0?'disabled':'')+'>↑</button><button type="button" class="btn" data-down="'+i+'" '+(i===blocks.length-1?'disabled':'')+'>↓</button><button type="button" class="btn danger" data-rm="'+i+'">Remove</button></div></div><div style="margin-top:8px">'+fields+'</div></div>';
-    }).join('')||'<p class="muted">No blocks yet. Add a block from the buttons.</p>';
-    canvas.querySelectorAll('[data-rm]').forEach(btn=>btn.onclick=()=>{blocks.splice(+btn.dataset.rm,1);drawBlocks()});
-    canvas.querySelectorAll('[data-up]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.up;if(i>0){[blocks[i-1],blocks[i]]=[blocks[i],blocks[i-1]];drawBlocks()}});
-    canvas.querySelectorAll('[data-down]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.down;if(i<blocks.length-1){[blocks[i+1],blocks[i]]=[blocks[i],blocks[i+1]];drawBlocks()}});
-    canvas.querySelectorAll('[data-field]').forEach(el=>el.oninput=()=>{const idx=+el.dataset.i,b=blocks[idx],k=el.dataset.field;b[k]=k==='level'||k==='height'?Number(el.value):el.value;scheduleBlockAutoTranslate(idx,k);});
-    canvas.querySelectorAll('[data-json-cols-en]').forEach(el=>el.oninput=()=>{const b=blocks[+el.dataset.jsonColsEn];const parts=el.value.split(/\n---\n/);const prev=b.columns||[];b.columns=Array.from({length:Math.max(parts.length,prev.length)},(_,k)=>({text:parts[k]??'',text_ne:prev[k]?.text_ne??''}));});
-    canvas.querySelectorAll('[data-json-cols-ne]').forEach(el=>el.oninput=()=>{const b=blocks[+el.dataset.jsonColsNe];const parts=el.value.split(/\n---\n/);const prev=b.columns||[];b.columns=Array.from({length:Math.max(parts.length,prev.length)},(_,k)=>({text:prev[k]?.text??'',text_ne:parts[k]??''}));});
-    canvas.querySelectorAll('[data-json-cards]').forEach(el=>el.oninput=()=>{try{const arr=JSON.parse(el.value);if(Array.isArray(arr))blocks[+el.dataset.jsonCards].cards=arr}catch{}});
-    canvas.querySelectorAll('[data-library]').forEach(btn=>btn.onclick=async()=>{
-      const idx=+btn.dataset.library,block=blocks[idx];
-      try{
-        const all=await api('/admin/media?department_id='+encodeURIComponent(dept.id));
-        const allowed=all.filter(m=>block.type==='image'?(m.content_type||'').startsWith('image/'):(m.content_type||'').startsWith('video/'));
-        if(!allowed.length){$('#savePageStatus').textContent='No matching uploads in Media Library yet.';return}
-        const card=btn.closest('.block'),select=document.createElement('select');
-        select.style.marginTop='8px';select.innerHTML='<option value="">Choose an uploaded '+block.type+'…</option>'+allowed.map(m=>'<option value="'+esc(m.url)+'">'+esc(m.name)+' · '+Math.ceil((m.size||0)/1024)+' KB</option>').join('');
-        const previous=card.querySelector('[data-library-select]');if(previous)previous.remove();
-        select.setAttribute('data-library-select','');card.appendChild(select);
-        select.onchange=()=>{if(select.value){block.url=select.value;drawBlocks()}};
-      }catch(e){$('#savePageStatus').textContent=e.message}
-    });
-    canvas.querySelectorAll('[data-upload]').forEach(el=>el.onchange=async()=>{
-      const file=el.files&&el.files[0];if(!file)return;
-      const idx=+el.dataset.upload,st=$('#savePageStatus');if(st)st.textContent='Uploading '+file.name+'…';
-      try{
-        const slug=slugifyClient($('#p_sl').value.trim()||$('#p_te').value.trim()||'page');
-        const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),rel='builder/'+Date.now()+'-'+safe;
-        const r=await fetch('/api/admin/pages/asset',{method:'POST',headers:{'content-type':file.type||'application/octet-stream','x-page-slug':slug,'x-department-id':String(dept.id),'x-rel-path':encodeURIComponent(rel)},body:file});
-        const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');
-        blocks[idx].url=d.url||('/media/pages/'+slug+'/'+rel);drawBlocks();if(st)st.textContent='Uploaded '+file.name;
-      }catch(err){if(st)st.textContent=err.message}
-    });
-    if(sortableInst){try{sortableInst.destroy()}catch{}}
-    if(window.Sortable&&blocks.length>1){
-      sortableInst=Sortable.create(canvas,{handle:'.handle',animation:150,onEnd:(evt)=>{if(evt.oldIndex===evt.newIndex)return;const moved=blocks.splice(evt.oldIndex,1)[0];blocks.splice(evt.newIndex,0,moved);drawBlocks()}});
+      $$('[data-blk-more]',ed).forEach(b=>b.onclick=e=>{e.stopPropagation();openBlkMenu(Number(b.dataset.blkMore));});
+      $$('[data-blk-row]',ed).forEach(row=>{
+        const i=Number(row.dataset.blkRow);
+        attachLongPress(row,()=>openBlkMenu(i));
+        row.onclick=e=>{if(e.target.closest('button')||row.dataset.lpHeld)return;if(blocks[i]?.type!=='divider')openBlockEditSheet(i);};
+      });
     }
-  }
-  drawBlocks();
-  $$('[data-add]',ed).forEach(btn=>btn.onclick=()=>{
-    const t=btn.dataset.add;
-    selectEditorMode('blocks');
-    const defaults={heading:{type:t,text:'New heading',text_ne:'',level:2},paragraph:{type:t,text:'Write your paragraph here.',text_ne:''},image:{type:t,url:'',alt:'',alt_ne:'',caption:'',caption_ne:''},video:{type:t,url:''},hero:{type:t,title:'Hero heading',title_ne:'',subtitle:'',subtitle_ne:'',image:'',button_text:'Explore',button_text_ne:'',button_url:'#'},columns:{type:t,columns:[{text:'Column 1',text_ne:''},{text:'Column 2',text_ne:''}]},cards:{type:t,cards:[{icon:'✦',title:'Card title',title_ne:'',text:'Card description',text_ne:'',url:'#',linktext:'Explore →',linktext_ne:'हेर्नुहोस् →'}]},spacer:{type:t,height:32},button:{type:t,text:'Learn more',text_ne:'थप हेर्नुहोस्',url:'#'},quote:{type:t,text:'Quote text',text_ne:'',cite:'',cite_ne:''},divider:{type:t},html:{type:t,html:'',html_ne:''}};
-    blocks.push(defaults[t]||{type:t,text:''});
-    drawBlocks();
-  });
 
-  $('#saveP').onclick=async()=>{
-    const st=$('#savePageStatus');
-    const titleEn=$('#p_te').value.trim();
-    const slug=slugifyClient($('#p_sl').value.trim()||titleEn);
-    if(!titleEn){st.textContent='Title EN is required.';return;}
-    if(!slug){st.textContent='Valid slug is required.';return;}
-    if(mode==='link'&&!$('#p_ext_url').value.trim()){st.textContent='External URL is required for App/Link mode.';return;}
-    $('#saveP').disabled=true;st.textContent='Saving & indexing Q&As…';
-    try{
-      const payload={
-        slug,title_en:titleEn,title_ne:$('#p_tn').value.trim(),
-        description_en:$('#p_de').value.trim(),description_ne:$('#p_dn').value.trim(),
-        department_id:dept.id,category_id:$('#p_cat').value?Number($('#p_cat').value):null,
-        published:$('#p_pub').checked,is_popular:$('#p_pop').checked,
-        thumbnail_image:$('#p_thumb').value.trim(),thumbnail_title_en:$('#p_ttitle_en').value.trim(),thumbnail_title_ne:$('#p_ttitle_ne').value.trim(),
-        thumbnail_summary_en:$('#p_tsum_en').value.trim(),thumbnail_summary_ne:$('#p_tsum_ne').value.trim(),thumbnail_alt:$('#p_talt').value.trim(),
-        thumbnail_focal_x:Number($('#p_fx').value||50),thumbnail_focal_y:Number($('#p_fy').value||50)
-      };
-      if(mode==='link'){
-        payload.source_type='link';
-        payload.external_url=$('#p_ext_url').value.trim();
-      }else if(mode==='zip'||zipReady){
-        payload.source_type='zip';
-        payload.entry_file=entryFile||'index.html';
-        payload.content={files:fileList,entry:entryFile};
-      }else{
-        payload.source_type='blocks';
-        payload.content=blocks;
-      }
-      const r=await api('/admin/pages',{method:'POST',body:JSON.stringify(payload)});
-      st.textContent='Saved /'+r.slug;
-      setRoute({editorSlug:null,editorNew:false,deptSub:'pages'});openDeptHub(dept.id,'pages');
-    }catch(e){st.textContent=e.message;}
-    finally{$('#saveP').disabled=false;}
-  };
+    const delBtn=$('#delP',ed);
+    if(delBtn)delBtn.onclick=()=>confirmDeletePage(page,()=>openDeptHub(dept.id,'pages'));
+
+    $('#saveP',ed).onclick=async()=>{
+      const msg=$('#savePageStatus',ed);
+      if(!st.title_en.trim()){msg.textContent='Tap Title EN first.';msg.style.color='#b91c1c';return;}
+      if(mode==='link'&&!st.external_url.trim()){msg.textContent='Tap App / Link URL first.';msg.style.color='#b91c1c';return;}
+      $('#saveP',ed).disabled=true;msg.style.color='';msg.textContent='Saving…';
+      try{
+        const r=await api('/admin/pages',{method:'POST',body:JSON.stringify(buildPayload())});
+        showToast('Saved /'+r.slug,'ok');
+        setRoute({editorSlug:null,editorNew:false,deptSub:'pages'});
+        openDeptHub(dept.id,'pages');
+      }catch(e){msg.style.color='#b91c1c';msg.textContent=e.message;}
+      finally{const sb=$('#saveP',ed);if(sb)sb.disabled=false;}
+    };
+  }
+  draw();
 }
 function slugifyClient(s){return String(s||'').toLowerCase().trim().replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')}
+const SLUG_STOP_WORDS=new Set(['a','an','the','and','or','of','to','in','on','for','with','by','at','from','is','are','was','be','how','my','our','your','this','that','new','guide','page','app','granshi']);
+function autoShortSlug(title,existingSlugs=[]){
+  const raw=slugifyClient(title);
+  const parts=raw.split('-').filter(Boolean);
+  let base=parts.find(w=>w.length>=2&&!SLUG_STOP_WORDS.has(w))||parts[0]||'';
+  if(!base)base='page-'+Date.now().toString(36).slice(-4);
+  base=base.slice(0,22).replace(/-+$/,'');
+  const taken=new Set((existingSlugs||[]).map(x=>String(x||'').toLowerCase()));
+  if(!taken.has(base))return base;
+  let n=2;
+  while(taken.has(base+'-'+n)&&n<999)n++;
+  return base+'-'+n;
+}
+async function compressImageUnder50KB(file){
+  if(!file)return null;
+  const maxBytes=50*1024;
+  const type=String(file.type||'').toLowerCase();
+  if(type==='image/svg+xml'||!/^image\/(jpeg|jpg|png|webp|bmp)$/i.test(type)||file.size<=maxBytes){
+    return {blob:file,name:file.name||'image',type:file.type||'image/png',origSize:file.size||0,size:file.size||0,compressed:false};
+  }
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{
+      const i=new Image();
+      i.onload=()=>res(i);
+      i.onerror=()=>rej(new Error('Image decode failed'));
+      i.src=url;
+    });
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d');
+    const testBlob=(mime,q)=>new Promise(r=>canvas.toBlob(r,mime,q));
+    const maxDims=[1200,900,720,560,440,360,280];
+    const quals=[0.8,0.68,0.56,0.44,0.34,0.25];
+    let best=null;
+    const mimes=['image/webp','image/jpeg'];
+    for(const mime of mimes){
+      let supported=true;
+      for(const dim of maxDims){
+        const scale=Math.min(1,dim/Math.max(img.naturalWidth||1,img.naturalHeight||1));
+        canvas.width=Math.max(1,Math.round((img.naturalWidth||1)*scale));
+        canvas.height=Math.max(1,Math.round((img.naturalHeight||1)*scale));
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        if(mime==='image/jpeg'){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);}
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        for(const q of quals){
+          const blob=await testBlob(mime,q);
+          if(!blob||blob.type!==mime){supported=false;break;}
+          if(!best||blob.size<best.size)best=blob;
+          if(blob.size<=maxBytes){
+            const ext=mime==='image/webp'?'.webp':'.jpg';
+            const cleanName=(file.name||'image').replace(/\.[^.]+$/,'')+ext;
+            return {blob,name:cleanName,type:mime,origSize:file.size,size:blob.size,compressed:true};
+          }
+        }
+        if(!supported)break;
+      }
+      if(best&&best.size<=maxBytes)break;
+    }
+    if(best&&best.size<file.size){
+      const ext=best.type==='image/webp'?'.webp':'.jpg';
+      const cleanName=(file.name||'image').replace(/\.[^.]+$/,'')+ext;
+      return {blob:best,name:cleanName,type:best.type,origSize:file.size,size:best.size,compressed:true};
+    }
+    return {blob:file,name:file.name||'image',type:file.type||'image/png',origSize:file.size,size:file.size,compressed:false};
+  }catch{
+    return {blob:file,name:file.name||'image',type:file.type||'image/png',origSize:file.size,size:file.size,compressed:false};
+  }finally{
+    URL.revokeObjectURL(url);
+  }
+}
+function openSingleFieldSheet({title,subtitle='',value='',placeholder='',type='text',rows=4,required=false,extraBtnLabel='',onExtraBtn,onOk}){
+  const {body,close}=openSheetBase(title,subtitle);
+  const inputHtml=type==='textarea'
+    ?`<textarea id="sfsVal" rows="${rows}" placeholder="${esc(placeholder)}" ${required?'required':''}>${esc(value||'')}</textarea>`
+    :`<input id="sfsVal" type="${['url','email','number'].includes(type)?type:'text'}" value="${esc(value??'')}" placeholder="${esc(placeholder)}" ${required?'required':''}>`;
+  body.innerHTML=`<form id="sfsForm">
+    ${inputHtml}
+    <p id="sfsErr" class="muted" style="color:#b91c1c;margin:4px 0 8px"></p>
+    <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div>${extraBtnLabel?`<button type="button" class="btn btn-ghost" id="sfsExtra" style="padding:7px 11px;font-size:12.5px">${esc(extraBtnLabel)}</button>`:''}</div>
+      <div class="row" style="gap:8px">
+        <button type="button" class="btn btn-ghost" id="sfsCancel">Cancel</button>
+        <button type="submit" class="btn gold" id="sfsOk">OK</button>
+      </div>
+    </div>
+  </form>`;
+  const inp=$('#sfsVal',body);
+  setTimeout(()=>{try{inp?.focus();if(type!=='textarea'&&type!=='number')inp?.setSelectionRange?.(inp.value.length,inp.value.length);}catch{}},60);
+  $('#sfsCancel',body).onclick=close;
+  if(extraBtnLabel&&onExtraBtn){
+    $('#sfsExtra',body).onclick=async()=>{
+      const btn=$('#sfsExtra',body);btn.disabled=true;
+      try{const out=await onExtraBtn(inp.value);if(typeof out==='string')inp.value=out;}
+      catch(e){$('#sfsErr',body).textContent=e.message||'Failed';}
+      finally{btn.disabled=false;}
+    };
+  }
+  $('#sfsForm',body).onsubmit=async e=>{
+    e.preventDefault();
+    const v=inp.value;
+    if(required&&!String(v).trim()){$('#sfsErr',body).textContent='Required';return;}
+    try{await onOk?.(v);close();}
+    catch(err){$('#sfsErr',body).textContent=err.message||'Invalid value';}
+  };
+}
 function guessType(name){
   const n=name.toLowerCase();
   if(n.endsWith('.html')||n.endsWith('.htm'))return 'text/html; charset=utf-8';
@@ -1803,11 +1877,19 @@ function renderDeptMedia(sv,dept,media){
       <input type="file" id="repPick" class="hidden">`;
     $$('[data-mf]',sv).forEach(b=>b.onclick=()=>{filter=b.dataset.mf;drawMedia()});
     $('#deptDirectFile',sv).onchange=async(ev)=>{
-      const file=ev.target.files?.[0];if(!file)return;
-      const st=$('#deptMediaUpStatus',sv);st.textContent='Uploading '+file.name+'…';
+      const raw=ev.target.files?.[0];if(!raw)return;
+      const st=$('#deptMediaUpStatus',sv);
       try{
-        const r=await fetch('/api/admin/media/upload',{method:'POST',headers:{'content-type':file.type||'application/octet-stream','x-file-name':encodeURIComponent(file.name),'x-department-id':String(dept.id)},body:file});
+        let uploadBody=raw,uploadName=raw.name,uploadType=raw.type||'application/octet-stream';
+        if(/^image\/(jpeg|jpg|png|webp|bmp)$/i.test(uploadType)&&raw.size>50*1024){
+          st.textContent='Compressing image under 50 KB…';
+          const comp=await compressImageUnder50KB(raw);
+          uploadBody=comp.blob;uploadName=comp.name;uploadType=comp.type;
+        }
+        st.textContent=`Uploading ${uploadName} (${formatBytes(uploadBody.size)})…`;
+        const r=await fetch('/api/admin/media/upload',{method:'POST',headers:{'content-type':uploadType,'x-file-name':encodeURIComponent(uploadName),'x-department-id':String(dept.id)},body:uploadBody});
         const d=await r.json();if(!r.ok)throw new Error(d.error||'Upload failed');
+        showToast(`Uploaded · ${formatBytes(uploadBody.size)}`,'ok');
         openDeptHub(dept.id,'media');
       }catch(e){st.textContent=e.message;}
       ev.target.value='';
@@ -2026,78 +2108,202 @@ async function renderComments(v){
 }
 async function renderMenus(v){
   const list=await api('/admin/menus');
-  v.innerHTML=`<div class="box" style="margin-top:0"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Header Menus</h3><button class="btn gold" id="nm">+ Add Menu</button></div>
-    ${list.map(m=>`<div class="item"><div><b>${esc(m.label_en)}</b><div class="hub-ev-meta"><span>${m.visible?'Visible':'Hidden'}</span><span>·</span><span>Order ${Number(m.sort_order||0)}</span><span>·</span><span>${esc(m.url)}</span></div></div>
-      <div class="row"><button class="btn btn-ghost" data-e="${m.id}">Edit</button><button class="btn danger" data-d="${m.id}">Delete</button></div></div>`).join('')||'<p class="muted">No menu items yet.</p>'}
-    <div id="mEd" class="hidden"></div></div>`;
-  $('#nm',v).onclick=()=>editMenu(null,v);
-  $$('[data-e]',v).forEach(b=>b.onclick=()=>editMenu(list.find(x=>x.id==b.dataset.e),v));
-  $$('[data-d]',v).forEach(b=>b.onclick=async()=>{if(!await askConfirm('Delete this menu item?','Delete menu?','Delete',true))return;await api('/admin/menus/'+b.dataset.d,{method:'DELETE'});renderMenus(v)});
-}
-function editMenu(m,container=document){
-  const ed=$('#mEd',container);ed.classList.remove('hidden');
-  ed.innerHTML=`<div class="sec-divider"></div><h4 style="margin-top:0">${m?'Edit':'New'} menu item</h4>
-    <div class="grid2">
-      <div><label>Label EN</label><input id="m_en" value="${esc(m?.label_en||'')}"></div>
-      <div><label>Label NE</label><input id="m_ne" value="${esc(m?.label_ne||'')}"></div>
-      <div><label>URL</label><input id="m_url" value="${esc(m?.url||'#')}"></div>
-      <div><label>Sort order</label><input id="m_sort" type="number" value="${m?.sort_order??0}"></div>
+  const openMenuSheet=(m)=>openFormSheet({
+    title:m?'Edit Menu':'New Menu',
+    subtitle:'Header navigation link',
+    submitLabel:'Save',
+    fields:[
+      {name:'label_en',label:'Name (EN)',type:'text',required:true,default:m?.label_en||'',placeholder:'e.g. Home'},
+      {name:'label_ne',label:'Name (NE)',type:'text',default:m?.label_ne||'',placeholder:'गृहपृष्ठ'},
+      {name:'url',label:'Link / URL',type:'text',required:true,default:m?.url||'/',placeholder:'/ or https://...'},
+      {name:'sort_order',label:'Order',type:'number',default:m?.sort_order??list.length},
+      {name:'visible',label:'Visible in menu',type:'checkbox',default:m?.visible!==0}
+    ],
+    onSubmit:async p=>{
+      await api('/admin/menus',{method:'POST',body:JSON.stringify({
+        id:m?.id,label_en:String(p.label_en||'').trim(),label_ne:String(p.label_ne||'').trim(),
+        url:String(p.url||'#').trim(),sort_order:Number(p.sort_order||0),visible:Boolean(p.visible)
+      })});
+      showToast(m?'Menu updated':'Menu added','ok');
+      renderMenus(v);
+    }
+  });
+  const openMenuRowActions=(m,idx)=>openActionSheet({
+    title:m.label_en||'Menu',
+    subtitle:(m.visible===0?'Hidden':'Visible')+' · '+String(m.url||''),
+    actions:[
+      {label:'Edit',onClick:()=>openMenuSheet(m)},
+      {label:m.visible===0?'Show in Menu':'Hide from Menu',onClick:async()=>{
+        await api('/admin/menus',{method:'POST',body:JSON.stringify({
+          id:m.id,label_en:m.label_en||'',label_ne:m.label_ne||'',url:m.url||'#',
+          sort_order:Number(m.sort_order||0),visible:m.visible===0
+        })});
+        showToast(m.visible===0?'Shown':'Hidden','ok');renderMenus(v);
+      }},
+      idx>0?{label:'Move Up ↑',onClick:async()=>{
+        const prev=list[idx-1];
+        await api('/admin/menus',{method:'POST',body:JSON.stringify({id:m.id,label_en:m.label_en,label_ne:m.label_ne||'',url:m.url||'#',sort_order:Number(prev.sort_order||0)-1,visible:m.visible!==0})});
+        renderMenus(v);
+      }}:null,
+      idx<list.length-1?{label:'Move Down ↓',onClick:async()=>{
+        const next=list[idx+1];
+        await api('/admin/menus',{method:'POST',body:JSON.stringify({id:m.id,label_en:m.label_en,label_ne:m.label_ne||'',url:m.url||'#',sort_order:Number(next.sort_order||0)+1,visible:m.visible!==0})});
+        renderMenus(v);
+      }}:null,
+      {label:'Delete',danger:true,onClick:async()=>{
+        if(!await askConfirm(`Delete menu "${m.label_en}"?`,'Delete Menu','Delete',true))return;
+        await api('/admin/menus/'+m.id,{method:'DELETE'});
+        showToast('Menu deleted','ok');renderMenus(v);
+      }}
+    ]
+  });
+  v.innerHTML=`<div class="prop-list" style="margin-top:0">
+    <div class="prop-head">
+      <div>
+        <h2 style="margin:0;font-size:15px">Header Menus (${list.length})</h2>
+        <p class="hint-micro" style="margin:2px 0 0">Tap to edit · Long-press to hide, reorder or delete</p>
+      </div>
+      <button class="btn gold" id="nm" type="button" style="padding:7px 12px;font-size:12.5px">＋ Add</button>
     </div>
-    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="m_vis" ${m?.visible!==0?'checked':''} style="width:auto;margin:0"> Visible</label>
-    <div class="row" style="margin-top:10px"><button class="btn gold" id="sm">Save</button><button class="btn btn-ghost" id="cm">Cancel</button></div>`;
-  $('#cm',ed).onclick=()=>ed.classList.add('hidden');
-  $('#sm',ed).onclick=async()=>{await api('/admin/menus',{method:'POST',body:JSON.stringify({id:m?.id,label_en:$('#m_en',ed).value.trim(),label_ne:$('#m_ne',ed).value.trim(),url:$('#m_url',ed).value.trim(),sort_order:Number($('#m_sort',ed).value||0),visible:$('#m_vis',ed).checked})});renderMenus(container)};
+    ${list.map((m,i)=>`<div class="name-row" data-mn-row="${i}" role="button" tabindex="0">
+      <span class="sdot ${m.visible===0?'':'live'}" title="${m.visible===0?'Hidden':'Visible'}"></span>
+      <span class="name-row-title">${esc(m.label_en||m.label_ne||'Menu')}</span>
+      <button type="button" class="icon-dots" data-mn-more="${i}" aria-label="Menu actions">⋮</button>
+    </div>`).join('')||'<p class="muted" style="padding:14px">No menu items yet.</p>'}
+  </div>`;
+  $('#nm',v).onclick=()=>openMenuSheet(null);
+  $$('[data-mn-more]',v).forEach(b=>b.onclick=e=>{e.stopPropagation();const i=Number(b.dataset.mnMore);if(list[i])openMenuRowActions(list[i],i);});
+  $$('[data-mn-row]',v).forEach(row=>{
+    const i=Number(row.dataset.mnRow),m=list[i];if(!m)return;
+    attachLongPress(row,()=>openMenuRowActions(m,i));
+    row.onclick=e=>{if(e.target.closest('button')||row.dataset.lpHeld)return;openMenuSheet(m);};
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMenuSheet(m);}};
+  });
 }
 async function renderSettings(v){
   const d=await api('/admin/overview');const s=d.settings||{};
-  v.innerHTML=`<div class="box"><h3 style="margin-top:0">Site Settings</h3>
-    <div class="grid2">
-      <div><label>Brand</label><input id="s_b" value="${esc(s.brand_name||'')}"></div>
-      <div><label>Tagline</label><input id="s_t" value="${esc(s.tagline||'')}"></div>
-      <div><label>Contact email (matches Resend)</label><input id="s_m" value="${esc(s.contact_email||'info@gopalkoirala.com.np')}"></div>
-      <div><label>Primary color</label><input id="s_p" value="${esc(s.primary_color||'#101a2c')}"></div>
-      <div><label>Accent color</label><input id="s_a" value="${esc(s.accent_color||'#e5c77e')}"></div>
-    </div>
-    <label>Footer text</label><input id="s_f" value="${esc(s.footer_text||'')}">
-    <label style="display:block;margin-top:6px"><input type="checkbox" id="s_comments" ${s.comments_enabled==='0'?'':'checked'} style="width:auto;margin-right:6px">Enable private feedback to Admin</label>
-    <details style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary style="cursor:pointer;font-weight:600">Optional Hero &amp; About text</summary>
-      <div class="grid2" style="margin-top:8px">
-        <div><label>Hero image URL</label><div class="row" style="align-items:center"><input id="s_h" value="${esc(s.hero_image||'')}" style="flex:1;margin:0"><label class="btn" style="cursor:pointer;white-space:nowrap">Upload<input type="file" id="s_h_file" accept="image/*" hidden></label></div><span id="s_h_st" class="muted"></span></div>
-        <div><label>Hero title EN</label><input id="s_hte" value="${esc(s.hero_title_en||'')}"></div>
-        <div><label>Hero title NE</label><input id="s_htn" value="${esc(s.hero_title_ne||'')}"></div>
+  const clipS=(val,fb='Empty')=>{const t=String(val||'').trim();return t?(t.length>24?t.slice(0,24)+'…':t):fb;};
+  const saveKey=async(patch,msg='Saved')=>{
+    await api('/admin/settings',{method:'POST',body:JSON.stringify(patch)});
+    Object.assign(s,patch);
+    showToast(msg,'ok');drawSiteTiles();
+  };
+  const siteFields=[
+    {k:'brand_name',label:'Brand',type:'text'},
+    {k:'tagline',label:'Tagline',type:'text'},
+    {k:'contact_email',label:'Contact Email',type:'email',ph:'info@gopalkoirala.com.np'},
+    {k:'footer_text',label:'Footer Text',type:'text'},
+    {k:'primary_color',label:'Primary Color',type:'text',ph:'#101a2c'},
+    {k:'accent_color',label:'Accent Color',type:'text',ph:'#e5c77e'},
+    {k:'hero_title_en',label:'Hero Title EN',type:'text'},
+    {k:'hero_title_ne',label:'Hero Title NE',type:'text'},
+    {k:'hero_desc_en',label:'Hero Desc EN',type:'textarea'},
+    {k:'hero_desc_ne',label:'Hero Desc NE',type:'textarea'},
+    {k:'about_en',label:'About EN',type:'textarea'},
+    {k:'about_ne',label:'About NE',type:'textarea'}
+  ];
+  const policyLabels=[
+    ['about','About Granshi'],
+    ['contact','Contact'],
+    ['privacy','Privacy Policy'],
+    ['terms','Terms & Conditions'],
+    ['disclaimer','Disclaimer'],
+    ['cookies','Cookie Policy'],
+    ['copyright','Copyright Policy']
+  ];
+  const openHeroImgSheet=()=>{
+    const {body,close}=openSheetBase('Hero Image (≤ 50 KB)','Auto-compressed for fast loading');
+    body.innerHTML=`
+      ${s.hero_image?`<div style="text-align:center;margin-bottom:10px"><img src="${esc(s.hero_image)}" alt="" style="max-height:140px;max-width:100%;border-radius:10px;border:1px solid #e2e8f0"></div>`:'<p class="muted" style="text-align:center">No hero image set.</p>'}
+      <div class="row" style="gap:8px;justify-content:center">
+        <label class="btn gold" style="cursor:pointer">Upload Photo<input type="file" id="shHeroFile" accept="image/*" hidden></label>
+        ${s.hero_image?'<button type="button" class="btn btn-ghost" id="shHeroClr">Remove</button>':''}
       </div>
-      <label>Hero desc EN</label><textarea id="s_hde" rows="2">${esc(s.hero_desc_en||'')}</textarea>
-      <label>Hero desc NE</label><textarea id="s_hdn" rows="2">${esc(s.hero_desc_ne||'')}</textarea>
-      <label>About EN</label><textarea id="s_ae" rows="2">${esc(s.about_en||'')}</textarea>
-      <label>About NE</label><textarea id="s_an" rows="2">${esc(s.about_ne||'')}</textarea>
-    </details>
-    <div class="row" style="margin-top:10px"><button class="btn gold" id="ss">Save site settings</button><span id="ssStatus" class="muted"></span></div></div>
-    <details class="ov-tools-fold"><summary>Public Information &amp; Policy Pages (7)</summary><div style="margin-top:10px"><p class="muted" style="margin-top:0">Shown in footer links.</p><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>About Granshi / ग्रान्शीको बारेमा</b></summary><label>English</label><textarea id="legal_about_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_about_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Contact / सम्पर्क</b></summary><label>English</label><textarea id="legal_contact_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_contact_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Privacy Policy / गोपनीयता नीति</b></summary><label>English</label><textarea id="legal_privacy_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_privacy_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Terms &amp; Conditions / प्रयोगका सर्तहरू</b></summary><label>English</label><textarea id="legal_terms_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_terms_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Disclaimer / अस्वीकरण</b></summary><label>English</label><textarea id="legal_disclaimer_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_disclaimer_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Cookie Policy / कुकी नीति</b></summary><label>English</label><textarea id="legal_cookies_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_cookies_ne" rows="5"></textarea></details><details style="margin:8px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><summary><b>Copyright Policy / प्रतिलिपि अधिकार नीति</b></summary><label>English</label><textarea id="legal_copyright_en" rows="5"></textarea><label>नेपाली</label><textarea id="legal_copyright_ne" rows="5"></textarea></details><button class="btn gold" id="saveLegal">Save public pages</button><span class="muted" id="legalStatus"></span></div></details>
-    <details class="ov-tools-fold"><summary>AdSense Readiness</summary><div style="margin-top:10px"><p class="muted" style="margin-top:0">Ads remain off until approval and consent setup are complete.</p><label>AdSense Publisher ID</label><input id="adsPublisher" value="${esc(s.adsense_publisher_id||'')}" placeholder="ca-pub-..."><button class="btn" id="saveAds">Save Publisher ID</button><span id="adsStatus" class="muted"></span></div></details>`;
-  $('#s_h_file').onchange=async(ev)=>{
-    const file=ev.target.files?.[0];if(!file)return;
-    const st=$('#s_h_st');st.textContent='Uploading…';
-    try{
-      const r=await fetch('/api/admin/media/upload',{method:'POST',headers:{'content-type':file.type||'image/png','x-file-name':encodeURIComponent(file.name)},body:file});
-      const res=await r.json();if(!r.ok)throw new Error(res.error||'Upload failed');
-      $('#s_h').value=res.url;st.textContent='Uploaded ✓';
-    }catch(e){st.textContent=e.message;}
-    ev.target.value='';
+      <p id="shHeroSt" class="muted" style="text-align:center;margin:8px 0 0"></p>`;
+    $('#shHeroFile',body).onchange=async ev=>{
+      const raw=ev.target.files?.[0];if(!raw)return;
+      const msg=$('#shHeroSt',body);msg.textContent='Compressing under 50 KB…';
+      try{
+        const comp=await compressImageUnder50KB(raw);
+        msg.textContent=`Uploading (${formatBytes(comp.size)})…`;
+        const r=await fetch('/api/admin/media/upload',{method:'POST',headers:{'content-type':comp.type||'image/webp','x-file-name':encodeURIComponent(comp.name)},body:comp.blob});
+        const res=await r.json();if(!r.ok)throw new Error(res.error||'Upload failed');
+        await saveKey({hero_image:res.url},`Hero updated · ${formatBytes(comp.size)}`);
+        close();
+      }catch(e){msg.textContent=e.message;}
+      ev.target.value='';
+    };
+    const clr=$('#shHeroClr',body);
+    if(clr)clr.onclick=async()=>{await saveKey({hero_image:''},'Hero removed');close();};
   };
-  $('#ss').onclick=async()=>{
-    const st=$('#ssStatus');st.textContent='Saving…';
-    await api('/admin/settings',{method:'POST',body:JSON.stringify({
-      brand_name:$('#s_b').value,tagline:$('#s_t').value,contact_email:$('#s_m').value,hero_image:$('#s_h').value,
-      hero_title_en:$('#s_hte').value,hero_title_ne:$('#s_htn').value,hero_desc_en:$('#s_hde').value,hero_desc_ne:$('#s_hdn').value,
-      primary_color:$('#s_p').value,accent_color:$('#s_a').value,about_en:$('#s_ae').value,about_ne:$('#s_an').value,footer_text:$('#s_f').value,
-      comments_enabled:$('#s_comments').checked?'1':'0'
-    })});
-    st.textContent='Saved ✓';
-  };
+  function drawSiteTiles(){
+    const fbOn=s.comments_enabled!=='0';
+    v.innerHTML=`
+      <div class="at-grid" style="margin-top:0">
+        ${siteFields.map((f,i)=>`<button type="button" class="at-tile ${String(s[f.k]||'').trim()?'filled':''}" data-sf="${i}">
+          <span class="at-lbl">${esc(f.label)} <i class="at-dot"></i></span>
+          <span class="at-val">${esc(clipS(s[f.k],'Empty'))}</span>
+        </button>`).join('')}
+        <button type="button" class="at-tile ${fbOn?'is-on':''}" id="sfFeedback">
+          <span class="at-lbl">Feedback <i class="at-dot"></i></span>
+          <span class="at-val">${fbOn?'Enabled':'Off'}</span>
+        </button>
+        <button type="button" class="at-tile ${s.adsense_publisher_id?'filled':''}" id="sfAds">
+          <span class="at-lbl">AdSense ID <i class="at-dot"></i></span>
+          <span class="at-val">${esc(clipS(s.adsense_publisher_id,'Not set'))}</span>
+        </button>
+        <button type="button" class="at-tile is-full ${s.hero_image?'filled':''}" id="sfHero" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+          <div style="min-width:0;flex:1">
+            <span class="at-lbl">Hero Image (≤ 50 KB) <i class="at-dot"></i></span>
+            <span class="at-val">${s.hero_image?'Set · tap to change':'Optional · auto compressed'}</span>
+          </div>
+          ${s.hero_image?`<img src="${esc(s.hero_image)}" alt="" class="at-thumb-mini">`:''}
+        </button>
+      </div>
+      <div class="prop-list" style="margin-top:12px">
+        <div class="prop-head"><h2 style="margin:0;font-size:14px">Policy &amp; Info Pages (7)</h2></div>
+        ${policyLabels.map(([slug,lbl])=>`<div class="name-row" data-pol="${slug}" role="button" tabindex="0">
+          <span class="sdot live"></span>
+          <span class="name-row-title">${esc(lbl)}</span>
+          <span class="muted" style="font-size:12px">Edit ›</span>
+        </div>`).join('')}
+      </div>`;
+    $$('[data-sf]',v).forEach(btn=>{
+      const f=siteFields[Number(btn.dataset.sf)];if(!f)return;
+      btn.onclick=()=>openSingleFieldSheet({
+        title:f.label,type:f.type==='textarea'?'textarea':(f.type==='email'?'email':'text'),
+        rows:4,value:s[f.k]||'',placeholder:f.ph||'',
+        onOk:async val=>{await saveKey({[f.k]:val.trim()},f.label+' saved');}
+      });
+    });
+    $('#sfFeedback',v).onclick=()=>saveKey({comments_enabled:fbOn?'0':'1'},fbOn?'Feedback off':'Feedback on');
+    $('#sfHero',v).onclick=openHeroImgSheet;
+    $('#sfAds',v).onclick=()=>openSingleFieldSheet({
+      title:'AdSense Publisher ID',subtitle:'Ads stay off until approval & consent are complete',
+      value:s.adsense_publisher_id||'',placeholder:'ca-pub-...',
+      onOk:async val=>{
+        const id=val.trim();
+        if(id&&!/^ca-pub-\d+$/.test(id))throw new Error('Use format ca-pub-123456...');
+        await saveKey({adsense_publisher_id:id,ads_enabled:'0'},'AdSense ID saved');
+      }
+    });
+    $$('[data-pol]',v).forEach(row=>{
+      const slug=row.dataset.pol;
+      const lbl=policyLabels.find(x=>x[0]===slug)?.[1]||slug;
+      row.onclick=()=>openFormSheet({
+        title:lbl,subtitle:'Shown in website footer',submitLabel:'Save',
+        fields:[
+          {name:'en',label:'English',type:'textarea',rows:6,default:s['legal_'+slug+'_en']||policyDefaults[slug].en},
+          {name:'ne',label:'नेपाली',type:'textarea',rows:6,default:s['legal_'+slug+'_ne']||policyDefaults[slug].ne}
+        ],
+        onSubmit:async p=>{
+          await saveKey({['legal_'+slug+'_en']:p.en,['legal_'+slug+'_ne']:p.ne},lbl+' saved');
+        }
+      });
+    });
+  }
   const policyDefaults={"about":{"en":"About Granshi\n\nGranshi is an independently operated personal website created to share knowledge, practical skills, learning resources, useful information, creative ideas and entertainment. It is a place to learn from one another, exchange experiences and explore topics from everyday knowledge to more advanced subjects.\n\nGranshi is not a government website, public authority, school, university or formal professional institution, and it is not affiliated with any of them. The website is maintained as a personal project.\n\nOur aim is to publish original, useful and clearly presented material. We do not claim that every page is perfect or that every view represents a universally accepted opinion. We welcome thoughtful feedback, corrections and suggestions. When an error is brought to our attention, we will review it and make a reasonable correction or update.\n\nWe do not knowingly publish material intended to insult, threaten, harass, mislead or deliberately harm a person, group or organisation. If any content unintentionally resembles or affects someone, we sincerely apologise. Please contact us with the page link and details so we can review the concern and take appropriate action.\n\nThank you for visiting, learning with us and helping Granshi improve.","ne":"ग्रान्शीको बारेमा\n\nGranshi व्यक्तिगत प्रयासमा सञ्चालन गरिएको स्वतन्त्र वेबसाइट हो। यसको उद्देश्य ज्ञान, सीप, सिकाइका सामग्री, उपयोगी जानकारी, सिर्जनात्मक विचार र मनोरञ्जनात्मक सामग्री साझा गर्नु हो। दैनिक जीवनका सामान्य ज्ञानदेखि उन्नत विषयसम्म एकअर्काबाट सिक्ने, अनुभव साटासाट गर्ने र नयाँ कुरा खोज्ने साझा स्थानका रूपमा Granshi विकास गर्ने हाम्रो चाहना हो।\n\nGranshi कुनै सरकारी वेबसाइट, सार्वजनिक निकाय, विद्यालय, विश्वविद्यालय वा औपचारिक व्यावसायिक संस्थाको वेबसाइट होइन र त्यस्ता निकायसँग यसको सम्बन्ध वा आबद्धता छैन। यो व्यक्तिगत परियोजनाका रूपमा सञ्चालन हुन्छ।\n\nहाम्रो उद्देश्य मौलिक, उपयोगी र बुझ्न सजिलो सामग्री प्रस्तुत गर्नु हो। यहाँका सबै सामग्री पूर्ण छन् वा सबै विचार सबैले स्वीकार गर्नैपर्छ भन्ने हाम्रो दाबी छैन। तपाईंका सुझाव, प्रश्न, आलोचना र सुधारका कुरा स्वागतयोग्य छन्। कुनै त्रुटि औँल्याइएमा हामी समीक्षा गरी आवश्यक सुधार वा अद्यावधिक गर्नेछौँ।\n\nकुनै व्यक्ति, समूह वा संस्थालाई अपमान, धम्की, दुर्व्यवहार, भ्रम वा जानाजानी हानि पुर्‍याउने उद्देश्यले सामग्री प्रकाशित गर्ने हाम्रो मनसाय छैन। कुनै सामग्री संयोगवश कसैसँग मेल खान गएमा वा कसैलाई असर परेको महसुस भएमा हामी हृदयदेखि क्षमाप्रार्थी छौँ। कृपया सम्बन्धित पेजको लिंक र विवरणसहित जानकारी दिनुहोस्, हामी उचित समीक्षा र आवश्यक कदम चाल्नेछौँ।\n\nGranshi मा आउनुभएको, सिक्नुभएको र यसलाई अझ राम्रो बनाउन सहयोग गर्नुभएकोमा धन्यवाद।"},"contact":{"en":"We welcome questions, suggestions, corrections, collaboration ideas and reports about content.\n\nEmail: info@gopalkoirala.com.np\n\nYou can also use the contact form available on the website. When reporting a problem, please include the page link and explain what should be reviewed. We will make a reasonable effort to read and respond to genuine messages.\n\nPlease do not send passwords, financial details or other sensitive personal information.","ne":"तपाईंका प्रश्न, सुझाव, सुधारका प्रस्ताव, सहकार्यका विचार तथा सामग्रीसम्बन्धी गुनासो हामीलाई स्वागत छ।\n\nइमेल: info@gopalkoirala.com.np\n\nवेबसाइटमा उपलब्ध Contact Form बाट पनि सन्देश पठाउन सक्नुहुन्छ। कुनै सामग्री सच्याउन वा समीक्षा गराउन चाहनुहुन्छ भने सम्बन्धित पेजको लिंक र स्पष्ट विवरण दिनुहोस्। हामी वास्तविक र उपयोगी सन्देश पढ्ने तथा सम्भव भएसम्म जवाफ दिने प्रयास गर्नेछौँ।\n\nकृपया पासवर्ड, बैंक विवरण वा अन्य संवेदनशील व्यक्तिगत जानकारी सामान्य फारम वा इमेलमार्फत नपठाउनुहोस्।"},"privacy":{"en":"Granshi is a personally operated website. We aim to collect only information that is reasonably needed to operate the website and respond to visitors.\n\nIf you contact us, submit a form or post feedback, we may receive details such as your name, email address and message. These details are used to respond, review suggestions, moderate feedback and maintain the website. Basic technical information may also be processed by our hosting and security providers to deliver and protect the service.\n\nWe do not sell visitors' personal information. We do not ask visitors to send sensitive personal information through ordinary forms or email.\n\nSome services used to host, protect, deliver email or operate website features may process technical information on our behalf. If analytics or advertising services are added in the future, their relevant cookies or similar technologies and data practices will be explained here and through any required consent choices before those optional technologies are enabled.\n\nYou may contact us at info@gopalkoirala.com.np with a privacy question or a request concerning information you have submitted. We may need to retain limited records where reasonably necessary for security, administration or legitimate operational purposes.\n\nThis page should be updated whenever the website's actual features, providers or data practices materially change.","ne":"Granshi व्यक्तिगत रूपमा सञ्चालन हुने वेबसाइट हो। वेबसाइट चलाउन र आगन्तुकका सन्देशको जवाफ दिन आवश्यक पर्ने सीमित जानकारी मात्र प्रयोग गर्ने हाम्रो प्रयास हुन्छ।\n\nतपाईंले Contact Form, इमेल वा टिप्पणीमार्फत सम्पर्क गर्दा नाम, इमेल ठेगाना र सन्देशजस्ता विवरण हामीकहाँ आउन सक्छन्। ती विवरण जवाफ दिन, सुझाव समीक्षा गर्न, टिप्पणी व्यवस्थापन गर्न र वेबसाइट सञ्चालन गर्न प्रयोग गरिन्छन्। वेबसाइट उपलब्ध गराउन र सुरक्षित राख्न होस्टिङ तथा सुरक्षा सेवा प्रदायकले सामान्य प्राविधिक जानकारी पनि प्रशोधन गर्न सक्छन्।\n\nहामी आगन्तुकका व्यक्तिगत विवरण बिक्री गर्दैनौँ। सामान्य फारम वा इमेलमार्फत संवेदनशील व्यक्तिगत जानकारी माग्ने हाम्रो उद्देश्य छैन।\n\nवेबसाइट होस्ट गर्ने, सुरक्षा दिने, इमेल पठाउने वा अन्य सुविधा सञ्चालन गर्ने सेवा प्रदायकले सेवा दिन आवश्यक प्राविधिक जानकारी प्रशोधन गर्न सक्छन्। भविष्यमा Analytics वा विज्ञापन सेवा थपिएमा तिनका सम्बन्धित Cookies वा यस्तै प्रविधि तथा डेटा प्रयोगबारे यहाँ र आवश्यक सहमति सूचनामा स्पष्ट जानकारी दिइनेछ। आवश्यक पर्ने अवस्थामा आगन्तुकको छनोट नलिई वैकल्पिक प्रविधि सक्रिय गरिने छैन।\n\nतपाईंले पठाउनुभएको जानकारीबारे प्रश्न वा अनुरोध भए info@gopalkoirala.com.np मा सम्पर्क गर्न सक्नुहुन्छ। सुरक्षा, प्रशासन वा वेबसाइट सञ्चालनका उचित कारणले केही सीमित अभिलेख राख्नुपर्ने हुन सक्छ।\n\nवेबसाइटका सुविधा, सेवा प्रदायक वा जानकारी प्रशोधन गर्ने तरिकामा महत्त्वपूर्ण परिवर्तन भएमा यो पृष्ठ पनि अद्यावधिक गरिनेछ।"},"terms":{"en":"By using Granshi, you agree to use the website respectfully and lawfully.\n\nGranshi provides general knowledge, learning material, creative content, tools and entertainment. Please do not misuse the website, attempt to disrupt or damage its services, bypass security, impersonate another person, submit unlawful or abusive material, or knowingly infringe another person's rights.\n\nYou remain responsible for material you submit, including comments and messages. Do not share private, confidential or sensitive information in public comments or ordinary contact forms.\n\nWe make reasonable efforts to present useful and accurate information, but content may contain mistakes, become outdated or be incomplete. We may correct, update, move or remove content and may change website features when needed.\n\nSome pages may refer to external websites or services. Those are operated by third parties, and Granshi does not control their content or practices.\n\nGranshi is an independently operated personal website, not a government service or formal educational institution. Please read the Disclaimer for more information about the nature of the content.","ne":"Granshi प्रयोग गर्दा वेबसाइटलाई सम्मानजनक र कानुनसम्मत तरिकाले प्रयोग गर्न सहमत भएको मानिन्छ।\n\nGranshi मा सामान्य ज्ञान, सिकाइ सामग्री, सिर्जनात्मक सामग्री, उपयोगी उपकरण र मनोरञ्जन उपलब्ध गराइन्छ। कृपया वेबसाइटको दुरुपयोग नगर्नुहोस्, सेवा अवरुद्ध वा क्षति पुर्‍याउने प्रयास नगर्नुहोस्, सुरक्षा छल्ने काम नगर्नुहोस्, अरूको पहिचान नक्कल नगर्नुहोस्, गैरकानुनी वा अपमानजनक सामग्री नपठाउनुहोस् र अरूको अधिकार उल्लङ्घन नगर्नुहोस्।\n\nतपाईंले पठाउने टिप्पणी, सन्देश वा अन्य सामग्रीको जिम्मेवारी तपाईं स्वयंको हुनेछ। सार्वजनिक टिप्पणी वा सामान्य सम्पर्क फारममा निजी, गोप्य वा संवेदनशील जानकारी नराख्नुहोस्।\n\nहामी उपयोगी र सही जानकारी दिने प्रयास गर्छौँ, तर सामग्रीमा त्रुटि हुन, पुरानो हुन वा अपूर्ण रहन सक्छ। आवश्यकताअनुसार सामग्री सच्याउन, अद्यावधिक गर्न, सार्न वा हटाउन तथा वेबसाइटका सुविधा परिवर्तन गर्न सकिन्छ।\n\nकेही पेजमा बाह्य वेबसाइट वा सेवाका लिंक हुन सक्छन्। ती सम्बन्धित तेस्रो पक्षले सञ्चालन गर्ने भएकाले तिनको सामग्री वा कार्यशैलीमाथि Granshi को नियन्त्रण हुँदैन।\n\nGranshi स्वतन्त्र व्यक्तिगत वेबसाइट हो, सरकारी सेवा वा औपचारिक शैक्षिक संस्था होइन। सामग्रीको प्रकृतिबारे थप जानकारीका लागि Disclaimer पृष्ठ पनि पढ्नुहोस्।"},"disclaimer":{"en":"Content on Granshi is shared in good faith for general information, learning, creativity and entertainment. It is not a substitute for advice from a qualified professional. In particular, articles and examples should not be treated as medical, legal, financial or other professional advice.\n\nWe try to check information and keep it useful, but we cannot promise that every item is complete, current, suitable for every situation or free from error. Please verify important matters with reliable and appropriate sources before acting on them.\n\nTools, calculators, games, demonstrations and examples are provided for general use and enjoyment. Results may be approximate and should not be relied on for important decisions.\n\nWe do not knowingly intend to publish content that harms or targets anyone. If something unintentionally causes concern or appears inaccurate, please contact us. We are willing to review it, apologise where appropriate and make corrections.","ne":"Granshi मा प्रकाशित सामग्री सद्भावपूर्वक सामान्य जानकारी, सिकाइ, सिर्जनात्मकता र मनोरञ्जनका लागि साझा गरिन्छ। यो योग्य विशेषज्ञबाट लिनुपर्ने सल्लाहको विकल्प होइन। विशेषगरी लेख तथा उदाहरणलाई स्वास्थ्य, कानुनी, आर्थिक वा अन्य व्यावसायिक सल्लाहका रूपमा लिनु हुँदैन।\n\nहामी जानकारी जाँच्ने र उपयोगी बनाउने प्रयास गर्छौँ, तर सबै सामग्री पूर्ण, अद्यावधिक, हरेक परिस्थितिमा उपयुक्त वा त्रुटिरहित हुने प्रत्याभूति दिन सक्दैनौँ। कुनै महत्त्वपूर्ण निर्णय गर्नुअघि सम्बन्धित विश्वसनीय र आधिकारिक स्रोतबाट पुष्टि गर्नुहोस्।\n\nTools, Calculator, Games, प्रदर्शन तथा उदाहरणहरू सामान्य प्रयोग र मनोरञ्जनका लागि हुन्। तिनबाट प्राप्त नतिजा अनुमानित हुन सक्छन् र महत्त्वपूर्ण निर्णयको एकमात्र आधार बनाउनु हुँदैन।\n\nकसैलाई लक्षित गरी वा जानाजानी हानि पुर्‍याउने उद्देश्यले सामग्री प्रकाशित गरिँदैन। कुनै सामग्रीले अनपेक्षित रूपमा समस्या पारेको वा गलत जानकारी दिएको लागेमा हामीलाई जानकारी दिनुहोस्। हामी समीक्षा गर्ने, आवश्यक परे क्षमा माग्ने र सुधार गर्नेछौँ।"},"cookies":{"en":"A cookie is a small file or similar piece of storage that a website may use to remember settings or support features.\n\nGranshi may use essential browser storage or similar technologies where needed for basic website functions, security or preferences. If optional analytics or advertising services are introduced, they may use cookies or similar identifiers to measure visits or provide advertisements.\n\nWhere visitor consent is required, optional analytics and advertising technologies should remain disabled until the visitor has been given a clear choice. Visitors can also manage or clear cookies through their browser settings.\n\nThe actual cookies and providers may change as website features change. This page will be updated to describe the technologies actually in use. Until optional services are configured, do not assume that analytics or advertising cookies are active.","ne":"Cookie भनेको वेबसाइटले सेटिङ सम्झन वा केही सुविधा सञ्चालन गर्न प्रयोग गर्न सक्ने सानो फाइल वा यस्तै प्रकारको भण्डारण हो।\n\nGranshi ले वेबसाइटका आधारभूत सुविधा, सुरक्षा वा प्रयोगकर्ताका प्राथमिकता कायम राख्न आवश्यक Browser Storage वा यस्तै प्रविधि प्रयोग गर्न सक्छ। भविष्यमा वैकल्पिक Analytics वा विज्ञापन सेवा थपिएमा आगन्तुकको भ्रमण मापन गर्न वा विज्ञापन देखाउन Cookies वा यस्तै पहिचान प्रविधि प्रयोग हुन सक्छन्।\n\nजहाँ आगन्तुकको सहमति आवश्यक हुन्छ, त्यहाँ स्पष्ट छनोटको अवसर नदिएसम्म वैकल्पिक Analytics र विज्ञापन प्रविधि बन्द रहनुपर्छ। आगन्तुकले Browser Settings बाट पनि Cookies व्यवस्थापन वा हटाउन सक्छन्।\n\nवेबसाइटका सुविधा परिवर्तनसँगै प्रयोग हुने Cookies र सेवा प्रदायक पनि परिवर्तन हुन सक्छन्। वास्तवमा प्रयोगमा रहेका प्रविधिबारे यो पृष्ठ अद्यावधिक गरिनेछ। वैकल्पिक सेवा जडान नभएसम्म Analytics वा विज्ञापनका Cookies सक्रिय छन् भनेर नबुझ्नुहोस्।"},"copyright":{"en":"We respect the work and rights of authors, photographers, artists, educators and other creators. We aim to publish original material or use material that we have permission or an appropriate right to use.\n\nVisitors must not copy, republish, sell or otherwise reuse protected material from Granshi or from other creators without permission or a lawful basis. Where practical, sources and creator credits should be acknowledged.\n\nIf you believe that material published on Granshi uses your work or affects your rights improperly, please email info@gopalkoirala.com.np. Include the page address, identify the material concerned, explain your connection to the original work and provide enough information for us to review the request.\n\nWe will consider genuine reports and, where appropriate, correct, credit, restrict or remove the material. We also welcome corrections to inaccurate attributions.","ne":"हामी लेखक, फोटोग्राफर, कलाकार, शिक्षक तथा अन्य सिर्जनाकर्ताको सिर्जना र अधिकारको सम्मान गर्छौँ। मौलिक सामग्री प्रकाशित गर्ने वा अनुमति अथवा उचित अधिकार भएको सामग्री मात्र प्रयोग गर्ने हाम्रो प्रयास हुन्छ।\n\nअनुमति वा कानुनी आधारबिना Granshi वा अन्य सिर्जनाकर्ताको संरक्षित सामग्री प्रतिलिपि गर्ने, पुनःप्रकाशन गर्ने, बिक्री गर्ने वा अन्य तरिकाले पुनःप्रयोग नगर्नुहोस्। सम्भव भएसम्म स्रोत र सिर्जनाकर्ताको नाम उल्लेख गर्नुपर्छ।\n\nGranshi मा प्रकाशित कुनै सामग्रीले तपाईंको सिर्जना वा अधिकार अनुचित रूपमा प्रयोग गरेको लागेमा info@gopalkoirala.com.np मा इमेल पठाउनुहोस्। सम्बन्धित पेजको लिंक, कुन सामग्रीबारे उजुरी हो, मौलिक सिर्जनासँग तपाईंको सम्बन्ध र समीक्षा गर्न आवश्यक विवरण उपलब्ध गराउनुहोस्।\n\nहामी वास्तविक उजुरी समीक्षा गर्नेछौँ र उपयुक्त भए सामग्री सच्याउने, श्रेय थप्ने, पहुँच सीमित गर्ने वा हटाउने कदम चाल्नेछौँ। गलत श्रेय वा स्रोत उल्लेखबारे सुधारका सुझाव पनि स्वागत छ।"}};
-  for(const slug of ["about","contact","privacy","terms","disclaimer","cookies","copyright"]){document.getElementById('legal_'+slug+'_en').value=s['legal_'+slug+'_en']||policyDefaults[slug].en;document.getElementById('legal_'+slug+'_ne').value=s['legal_'+slug+'_ne']||policyDefaults[slug].ne;}
-  document.getElementById('saveLegal').onclick=async()=>{const payload={};for(const slug of ["about","contact","privacy","terms","disclaimer","cookies","copyright"]){payload['legal_'+slug+'_en']=document.getElementById('legal_'+slug+'_en').value;payload['legal_'+slug+'_ne']=document.getElementById('legal_'+slug+'_ne').value;}try{await api('/admin/settings',{method:'POST',body:JSON.stringify(payload)});document.getElementById('legalStatus').textContent=' Saved.';}catch(e){document.getElementById('legalStatus').textContent=' '+e.message;}};
-  document.getElementById('saveAds').onclick=async()=>{const id=document.getElementById('adsPublisher').value.trim();if(id&&!/^ca-pub-\d+$/.test(id)){document.getElementById('adsStatus').textContent=' Invalid publisher ID.';return;}try{await api('/admin/settings',{method:'POST',body:JSON.stringify({adsense_publisher_id:id,ads_enabled:'0'})});document.getElementById('adsStatus').textContent=' Saved. Ads remain off.';}catch(e){document.getElementById('adsStatus').textContent=' '+e.message;}};
+  drawSiteTiles();
 }
 
 /* ---- Granshi Central: Android-Style Shared Apps, Notices, Inbox & Settings ---- */
@@ -2176,8 +2382,15 @@ window.addEventListener('popstate',()=>{
     return;
   }
   const dh=document.getElementById('deptHub'),de=document.getElementById('deptEd'),pe=document.getElementById('pageEd');
-  if((pe&&!pe.classList.contains('hidden'))||(de&&!de.classList.contains('hidden'))||(dh&&!dh.classList.contains('hidden'))){
-    [pe,de,dh].forEach(el=>{if(el)el.classList.add('hidden');});
+  if(pe&&!pe.classList.contains('hidden')){
+    pe.classList.add('hidden');pe.classList.remove('workspace-active');
+    const pl=pe.previousElementSibling;if(pl&&pl.classList)pl.classList.remove('hidden');
+    return;
+  }
+  if((de&&!de.classList.contains('hidden'))||(dh&&!dh.classList.contains('hidden'))){
+    [de,dh].forEach(el=>{if(el){el.classList.add('hidden');el.classList.remove('workspace-active');}});
+    const lw=document.getElementById('deptListWrap')||document.getElementById('deptList');
+    if(lw)lw.classList.remove('hidden');
     return;
   }
   if(_hubFocusAppId){
@@ -2819,9 +3032,21 @@ async function renderSingleAppWorkspace(v,a,availPages,pages,depts,bridgeSecretR
     await renderDepartments(body);
     const rt=getRoute();if(rt.deptId)await openDeptHub(Number(rt.deptId),rt.deptSub||'pages',rt.editorSlug||null,!!rt.editorNew);
   }else if(a.is_builtin&&_hubPropTab==='site'){
-    body.innerHTML='<div id="wsSiteSlot"></div><div id="wsMenuSlot" style="margin-top:12px"></div><div id="wsLinksSlot" style="margin-top:12px"></div>';
-    await renderSettings($('#wsSiteSlot',body));
-    await Promise.all([renderMenus($('#wsMenuSlot',body)),renderUsefulLinks($('#wsLinksSlot',body))]);
+    let siteSub=window._wsSiteSub||'menus';
+    const drawSiteSub=async()=>{
+      window._wsSiteSub=siteSub;
+      body.innerHTML=`<div class="site-sub-tabs">
+        <button type="button" class="${siteSub==='menus'?'on':''}" data-ssub="menus">Menus</button>
+        <button type="button" class="${siteSub==='site'?'on':''}" data-ssub="site">Site</button>
+        <button type="button" class="${siteSub==='links'?'on':''}" data-ssub="links">Links</button>
+      </div><div id="wsSubSlot"></div>`;
+      $$('[data-ssub]',body).forEach(b=>b.onclick=()=>{siteSub=b.dataset.ssub;drawSiteSub();});
+      const slot=$('#wsSubSlot',body);
+      if(siteSub==='menus')await renderMenus(slot);
+      else if(siteSub==='site')await renderSettings(slot);
+      else await renderUsefulLinks(slot);
+    };
+    await drawSiteSub();
   }else if(a.is_builtin&&_hubPropTab==='health'){
     drawGranshiHealthPanel(body,pages,depts);
   }else if(!a.is_builtin&&_hubPropTab==='tools'){
