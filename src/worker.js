@@ -1390,7 +1390,9 @@ function injectSeoHead(html, tags) {
 }
 
 function sanitizeZipToolInternalLinks(html, currentSlug) {
-  const safeSlug = encodeURIComponent(String(currentSlug || ""));
+  const rawSlug = String(currentSlug || "");
+  const safeSlug = encodeURIComponent(rawSlug);
+  const pageBase = safeSlug ? `/${safeSlug}` : "/";
   let out = String(html || "");
   // Rewrite hardcoded ZIP language-switcher anchors (swEn / swNe) to the real current slug with clean EN URL.
   if (safeSlug) {
@@ -1410,6 +1412,24 @@ function sanitizeZipToolInternalLinks(html, currentSlug) {
       /(<a\b[^>]*\bhref=["'])[^"']*?(["'][^>]*\bid=["']swNe["'])/gi,
       `$1/${safeSlug}?lang=ne$2`
     );
+    // Because ZIP pages inject <base href="/_p/{slug}/">, relative/empty/hash/index.html hrefs resolve into /_p/{slug}/.
+    // Rewrite them to the real canonical page URL so Googlebot and users never hit /_p/ redirects, duplicates, or 404s.
+    out = out.replace(
+      /(<a\b[^>]*\bhref=["'])(?:\.\/)?(?:index\.html)?(["'])/gi,
+      `$1${pageBase}$2`
+    );
+    out = out.replace(
+      /(<a\b[^>]*\bhref=["'])(?:\.\/)?(?:index\.html)?\?lang=en(["'])/gi,
+      `$1${pageBase}$2`
+    );
+    out = out.replace(
+      /(<a\b[^>]*\bhref=["'])(?:\.\/)?(?:index\.html)?\?lang=ne(["'])/gi,
+      `$1${pageBase}?lang=ne$2`
+    );
+    out = out.replace(
+      /(<a\b[^>]*\bhref=["'])#([^"']+)(["'])/gi,
+      `$1${pageBase}#$2$3`
+    );
   }
   // Remove redundant ?lang=en from internal JS onclick redirects (location.pathname+'?lang=en' -> location.pathname)
   out = out.replace(/location\.pathname\s*\+\s*['"]\?lang=en['"]/gi, "location.pathname");
@@ -1419,8 +1439,12 @@ function sanitizeZipToolInternalLinks(html, currentSlug) {
   });
   out = out.replace(/(\bhref=["']\/[^"'#]*\?[^"'#]*?)&amp;lang=en(?=&|["'#])/gi, "$1");
   out = out.replace(/(\bhref=["']\/[^"'#]*\?[^"'#]*?)&lang=en(?=&|["'#])/gi, "$1");
-  // Rewrite legacy /dept/smart-tools links inside uploaded tools to /tools
-  out = out.replace(/(\bhref=["'])\/dept\/smart-tools(\?lang=ne)?(["'#])/gi, "$1/tools$2$3");
+  // Rewrite legacy /dept/<slug> links inside uploaded tools directly to clean /<slug> (avoid 301 hops)
+  out = out.replace(/(\bhref=["'])\/dept\/([^"'?#]+)(\?lang=ne)?(["'#])/gi, (_m, pre, dSlug, qs, tail) => {
+    const low = String(dSlug || "").replace(/\/+$/, "").toLowerCase();
+    const mapped = LEGACY_DEPT_REDIRECTS[low] || low;
+    return `${pre}/${encodeURIComponent(mapped)}${qs || ""}${tail}`;
+  });
   return out;
 }
 
@@ -1436,15 +1460,14 @@ function pageHasNepaliContent(page) {
   return false;
 }
 
-function granshiHeader(lang = "en", settings = {}, pathname = "") {
+function granshiHeader(lang = "en", settings = {}, pathname = "", hasNepaliVariant = true) {
   const shortBrand = String(settings.brand_name || "Granshi").split("—")[0].trim() || "Granshi";
   const initial = shortBrand.slice(0, 1).toUpperCase();
   const homeUrl = lang === "ne" ? "/?lang=ne" : "/";
-  const cleanPath = pathname ? normalizeSeoPathname(pathname) : "";
-  const switchHref = lang === "en"
-    ? (cleanPath ? cleanPath + "?lang=ne" : "?lang=ne")
-    : (cleanPath || "./");
-  return '<header id="granshi-site-header"><div class="granshi-header-inner"><a class="granshi-header-logo" href="' + homeUrl + '" aria-label="' + escapeHtml(shortBrand) + ' Home"><span class="granshi-header-mark" aria-hidden="true">' + escapeHtml(initial) + '</span><span class="granshi-header-wordmark">' + escapeHtml(shortBrand) + '</span></a><nav class="granshi-header-actions" aria-label="Website controls"><a class="granshi-header-home" href="' + homeUrl + '">' + (lang === "en" ? "← Home" : "← गृहपृष्ठ") + '</a><a class="granshi-header-language" href="' + escapeHtml(switchHref) + '">' + (lang === "en" ? "नेपाली" : "English") + '</a></nav></div></header>';
+  const cleanPath = normalizeSeoPathname(pathname || "/");
+  const switchHref = lang === "en" ? cleanPath + "?lang=ne" : cleanPath;
+  const switchRel = lang === "en" && !hasNepaliVariant ? ' rel="nofollow"' : "";
+  return '<header id="granshi-site-header"><div class="granshi-header-inner"><a class="granshi-header-logo" href="' + homeUrl + '" aria-label="' + escapeHtml(shortBrand) + ' Home"><span class="granshi-header-mark" aria-hidden="true">' + escapeHtml(initial) + '</span><span class="granshi-header-wordmark">' + escapeHtml(shortBrand) + '</span></a><nav class="granshi-header-actions" aria-label="Website controls"><a class="granshi-header-home" href="' + homeUrl + '">' + (lang === "en" ? "← Home" : "← गृहपृष्ठ") + '</a><a class="granshi-header-language" href="' + escapeHtml(switchHref) + '"' + switchRel + '>' + (lang === "en" ? "नेपाली" : "English") + '</a></nav></div></header>';
 }
 
 const GRANSHI_HEADER_CSS = `
@@ -1527,7 +1550,7 @@ function pageChrome(title, desc, bodyHtml, settings, lang = "en", seo = null) {
         noindex: !!seo.noindex,
       })
     : "";
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(fullTitle)}</title><meta name="description" content="${escapeHtml(desc || "")}">${seoTags}<meta name="theme-color" content="${escapeHtml(primary)}"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${escapeHtml(shortBrand)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--navy:${escapeHtml(primary)};--gold:${escapeHtml(accent)};--paper:#faf9f6;--surface:#ffffff;--ink:#111827;--muted:#525d70;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.7;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}.wrap{width:min(1060px,92%);margin:auto}.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:9px;font-weight:600;font-size:14px;background:var(--navy);color:#fff}${GRANSHI_HEADER_CSS}.page-hero{background:var(--surface);border-bottom:1px solid var(--line);padding:42px 0 32px}.page-hero h1{margin:0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.15;letter-spacing:-0.02em;color:var(--ink);text-wrap:balance;max-width:24ch}.page-hero p{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:16px}article{padding:36px 0 56px}article.wrap{max-width:min(800px,92%)}.blk-h{margin:30px 0 12px;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;line-height:1.25;color:var(--ink)}.blk-p{line-height:1.78;color:#27303f;margin:0 0 16px;font-size:16px}.blk-img{margin:24px 0}.blk-img img{max-width:100%;border-radius:12px;border:1px solid var(--line)}.blk-img figcaption{font-size:13px;color:var(--muted);margin-top:8px}.blk-quote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 4px;margin:26px 0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:1.12rem;color:var(--ink)}.blk-quote p{margin:0}.blk-quote cite{display:block;margin-top:8px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-style:normal;color:var(--muted)}.blk-hr{border:0;border-top:1px solid var(--line);margin:32px 0}.blk-cols{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:18px;margin:22px 0}.blk-col{background:var(--surface);padding:18px;border-radius:12px;border:1px solid var(--line)}.blk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:22px 0}.blk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}.blk-card h3{margin:6px 0 8px;font-size:16px}.blk-card p{margin:0 0 10px;color:var(--muted);font-size:14px}.blk-card a{font-size:13px;font-weight:600;color:var(--navy)}.blk-hero{min-height:260px;background-size:cover;background-position:center;color:#fff;border-radius:16px;position:relative;margin:12px 0 28px;overflow:hidden}.blk-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0f172ae6,#0f172a70)}.blk-hero-inner{position:relative;padding:38px}.blk-video{position:relative;padding-bottom:56.25%;height:0;margin:22px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.blk-video iframe,.blk-video video{position:absolute;inset:0;width:100%;height:100%}footer.site-foot{background:var(--navy);color:#cbd5e1;padding:32px 0 28px;font-size:13.5px}.legal-footer-policies{margin:16px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;text-align:left}.legal-footer-policies summary{cursor:pointer;color:#f5e4ba;font-weight:600;font-size:13px}.legal-footer-policies nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}.legal-footer-policies a{color:#cbd5e1;font-size:12.5px}.legal-footer-policies a:hover{color:#fff}@media(max-width:700px){.blk-cols{grid-template-columns:1fr}.page-hero{padding:30px 0 24px}}</style></head><body>${granshiHeader(lang, settings, seo?.pathname || "")}${bodyHtml}<footer class="site-foot"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${escapeHtml(settings.footer_text || "© Granshi — Gopal Prasad Koirala")}</span></div><details class="legal-footer-policies"><summary>${lang === "ne" ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary><nav aria-label="About and website policies"><a href="/legal/about${qs}">${lang === "ne" ? "हाम्रोबारे" : "About"}</a><a href="/legal/contact${qs}">${lang === "ne" ? "सम्पर्क" : "Contact"}</a><a href="/legal/privacy${qs}">${lang === "ne" ? "गोपनीयता नीति" : "Privacy Policy"}</a><a href="/legal/terms${qs}">${lang === "ne" ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a><a href="/legal/disclaimer${qs}">${lang === "ne" ? "अस्वीकरण" : "Disclaimer"}</a><a href="/legal/cookies${qs}">${lang === "ne" ? "कुकी नीति" : "Cookie Policy"}</a><a href="/legal/copyright${qs}">${lang === "ne" ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a></nav></details><div style="margin:14px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;font-size:12px;line-height:1.65;color:#94a3b8">${noteHtml}</div></div></footer></body></html>`;
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(fullTitle)}</title><meta name="description" content="${escapeHtml(desc || "")}">${seoTags}<meta name="theme-color" content="${escapeHtml(primary)}"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${escapeHtml(shortBrand)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--navy:${escapeHtml(primary)};--gold:${escapeHtml(accent)};--paper:#faf9f6;--surface:#ffffff;--ink:#111827;--muted:#525d70;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.7;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}.wrap{width:min(1060px,92%);margin:auto}.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:9px;font-weight:600;font-size:14px;background:var(--navy);color:#fff}${GRANSHI_HEADER_CSS}.page-hero{background:var(--surface);border-bottom:1px solid var(--line);padding:42px 0 32px}.page-hero h1{margin:0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.15;letter-spacing:-0.02em;color:var(--ink);text-wrap:balance;max-width:24ch}.page-hero p{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:16px}article{padding:36px 0 56px}article.wrap{max-width:min(800px,92%)}.blk-h{margin:30px 0 12px;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;line-height:1.25;color:var(--ink)}.blk-p{line-height:1.78;color:#27303f;margin:0 0 16px;font-size:16px}.blk-img{margin:24px 0}.blk-img img{max-width:100%;border-radius:12px;border:1px solid var(--line)}.blk-img figcaption{font-size:13px;color:var(--muted);margin-top:8px}.blk-quote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 4px;margin:26px 0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:1.12rem;color:var(--ink)}.blk-quote p{margin:0}.blk-quote cite{display:block;margin-top:8px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-style:normal;color:var(--muted)}.blk-hr{border:0;border-top:1px solid var(--line);margin:32px 0}.blk-cols{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:18px;margin:22px 0}.blk-col{background:var(--surface);padding:18px;border-radius:12px;border:1px solid var(--line)}.blk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:22px 0}.blk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}.blk-card h3{margin:6px 0 8px;font-size:16px}.blk-card p{margin:0 0 10px;color:var(--muted);font-size:14px}.blk-card a{font-size:13px;font-weight:600;color:var(--navy)}.blk-hero{min-height:260px;background-size:cover;background-position:center;color:#fff;border-radius:16px;position:relative;margin:12px 0 28px;overflow:hidden}.blk-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0f172ae6,#0f172a70)}.blk-hero-inner{position:relative;padding:38px}.blk-video{position:relative;padding-bottom:56.25%;height:0;margin:22px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.blk-video iframe,.blk-video video{position:absolute;inset:0;width:100%;height:100%}footer.site-foot{background:var(--navy);color:#cbd5e1;padding:32px 0 28px;font-size:13.5px}.legal-footer-policies{margin:16px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;text-align:left}.legal-footer-policies summary{cursor:pointer;color:#f5e4ba;font-weight:600;font-size:13px}.legal-footer-policies nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}.legal-footer-policies a{color:#cbd5e1;font-size:12.5px}.legal-footer-policies a:hover{color:#fff}@media(max-width:700px){.blk-cols{grid-template-columns:1fr}.page-hero{padding:30px 0 24px}}</style></head><body>${granshiHeader(lang, settings, seo?.pathname || "", seo ? seo.hasNepaliVariant !== false : true)}${bodyHtml}<footer class="site-foot"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${escapeHtml(settings.footer_text || "© Granshi — Gopal Prasad Koirala")}</span></div><details class="legal-footer-policies"><summary>${lang === "ne" ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary><nav aria-label="About and website policies"><a href="/legal/about${qs}">${lang === "ne" ? "हाम्रोबारे" : "About"}</a><a href="/legal/contact${qs}">${lang === "ne" ? "सम्पर्क" : "Contact"}</a><a href="/legal/privacy${qs}">${lang === "ne" ? "गोपनीयता नीति" : "Privacy Policy"}</a><a href="/legal/terms${qs}">${lang === "ne" ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a><a href="/legal/disclaimer${qs}">${lang === "ne" ? "अस्वीकरण" : "Disclaimer"}</a><a href="/legal/cookies${qs}">${lang === "ne" ? "कुकी नीति" : "Cookie Policy"}</a><a href="/legal/copyright${qs}">${lang === "ne" ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a></nav></details><div style="margin:14px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;font-size:12px;line-height:1.65;color:#94a3b8">${noteHtml}</div></div></footer></body></html>`;
 }
 
 async function sendEmail(env, { to, subject, html, replyTo, attachments = [], from = "info@gopalkoirala.com.np" }) {
@@ -4212,14 +4235,31 @@ export default {
       u.pathname.startsWith("/_p/") ||
       u.pathname.startsWith("/media/") ||
       u.pathname.startsWith("/download/") ||
+      u.pathname.startsWith("/games/") ||
       u.pathname === "/sitemap.xml" ||
       u.pathname === "/robots.txt";
-    // Consolidate /index.html -> / and redundant ?lang=en -> clean URL (301) for public GET/HEAD pages.
+    // Consolidate www/http, /index.html, trailing slashes, and redundant ?lang=en into ONE single 301 hop.
     if (isPublicHtmlMethod && !isExcludedFromCanonical) {
-      let needsRedirect = false;
       const target = new URL(u.toString());
+      let needsRedirect = false;
+      const canonicalBase = seoOrigin(u);
+      const hostLower = target.hostname.toLowerCase();
+      if (hostLower === "www.gopalkoirala.com.np" || (hostLower === "gopalkoirala.com.np" && target.protocol !== "https:")) {
+        const cu = new URL(canonicalBase);
+        target.protocol = cu.protocol;
+        target.host = cu.host;
+        needsRedirect = true;
+      }
       if (target.pathname === "/index.html") {
         target.pathname = "/";
+        needsRedirect = true;
+      } else if (target.pathname.endsWith("/index.html")) {
+        target.pathname = target.pathname.slice(0, -"/index.html".length) || "/";
+        needsRedirect = true;
+      }
+      const lastSeg = target.pathname.split("/").pop() || "";
+      if (target.pathname.length > 1 && target.pathname.endsWith("/") && !lastSeg.includes(".")) {
+        target.pathname = target.pathname.replace(/\/+$/, "") || "/";
         needsRedirect = true;
       }
       if (target.searchParams.get("lang") === "en") {
@@ -4276,9 +4316,15 @@ export default {
     const privMatch = u.pathname.match(/^\/apps\/([^/]+)\/privacy\/?$/);
     if (privMatch && (req.method === "GET" || req.method === "HEAD")) {
       await ensureHubTables(env);
-      const privAppId = normalizeHubAppId(decodeURIComponent(privMatch[1] || ""));
+      let decodedPrivId = "";
+      try { decodedPrivId = decodeURIComponent(privMatch[1] || ""); } catch { decodedPrivId = privMatch[1] || ""; }
+      const privAppId = normalizeHubAppId(decodedPrivId);
       const a = privAppId ? await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1").bind(privAppId).first().catch(() => null) : null;
       if (a) {
+        if (decodedPrivId !== a.app_id) {
+          const qsCanon = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
+          return Response.redirect(`${seoOrigin(u)}/apps/${encodeURIComponent(a.app_id)}/privacy${qsCanon}`, 301);
+        }
         const settings = await getSettings(env);
         const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
         const ne = lang === "ne";
@@ -4328,9 +4374,15 @@ export default {
       await ensureHubTables(env);
       const rawSeg = u.pathname.slice("/apps/".length).replace(/\/+$/, "");
       if (rawSeg && !rawSeg.includes("/")) {
-        const detailAppId = normalizeHubAppId(decodeURIComponent(rawSeg));
+        let decodedDetailId = "";
+        try { decodedDetailId = decodeURIComponent(rawSeg); } catch { decodedDetailId = rawSeg; }
+        const detailAppId = normalizeHubAppId(decodedDetailId);
         const a = detailAppId ? await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1").bind(detailAppId).first().catch(() => null) : null;
         if (a) {
+          if (decodedDetailId !== a.app_id) {
+            const qsCanon = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
+            return Response.redirect(`${seoOrigin(u)}/apps/${encodeURIComponent(a.app_id)}${qsCanon}`, 301);
+          }
           const settings = await getSettings(env);
           const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
           const ne = lang === "ne";
@@ -4602,33 +4654,51 @@ export default {
     if (u.pathname === "/sitemap.xml") {
       const origin = seoOrigin(u);
       const xmlEscape = (value) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+      const reservedSlugs = new Set(["admin", "api", "media", "legal", "sitemap", "robots", "apps", "download", "games", "index.html"]);
       const urls = new Map();
-      const addUrl = (path, updatedAt = "") => {
-        const loc = origin + path;
-        const entry = { loc, updatedAt: String(updatedAt || "") };
+      const addUrl = (path, updatedAt = "", hasNe = true) => {
+        const cleanPath = normalizeSeoPathname(path);
+        const loc = origin + cleanPath;
+        const entry = { loc, updatedAt: String(updatedAt || ""), hasNe: !!hasNe };
         const previous = urls.get(loc);
-        if (!previous || entry.updatedAt > previous.updatedAt) urls.set(loc, entry);
+        if (!previous || entry.updatedAt > previous.updatedAt) {
+          urls.set(loc, { loc, updatedAt: entry.updatedAt || previous?.updatedAt || "", hasNe: entry.hasNe || !!previous?.hasNe });
+        }
       };
-      addUrl("/");
+      addUrl("/", "", true);
       const pubAppsRows = await safeAll(env, "SELECT app_id, updated_at FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1 ORDER BY sort_order ASC");
       if (pubAppsRows.length > 0) {
-        addUrl("/apps");
+        addUrl("/apps", "", true);
         for (const pa of pubAppsRows) {
-          addUrl("/apps/" + encodeURIComponent(pa.app_id), pa.updated_at);
-          addUrl("/apps/" + encodeURIComponent(pa.app_id) + "/privacy", pa.updated_at);
+          const aid = normalizeHubAppId(pa.app_id);
+          if (!aid) continue;
+          addUrl("/apps/" + encodeURIComponent(aid), pa.updated_at, true);
+          addUrl("/apps/" + encodeURIComponent(aid) + "/privacy", pa.updated_at, true);
         }
       }
-      const pages = await safeAll(env, "SELECT slug,updated_at FROM pages WHERE published=1 AND slug IS NOT NULL AND slug<>'' ORDER BY updated_at DESC LIMIT 5000");
-      for (const page of pages) addUrl("/" + encodeURIComponent(String(page.slug).split("/").pop()), page.updated_at);
+      const pages = await safeAll(env, "SELECT slug,title_en,title_ne,description_ne,content,template,updated_at FROM pages WHERE published=1 AND slug IS NOT NULL AND slug<>'' ORDER BY updated_at DESC LIMIT 5000");
+      for (const page of pages) {
+        const rawSlug = String(page.slug || "").trim().replace(/^\/+|\/+$/g, "");
+        if (!rawSlug || rawSlug.includes("/") || rawSlug.includes(".") || reservedSlugs.has(rawSlug.toLowerCase())) continue;
+        const isZip = String(page.template || "").startsWith("zip:");
+        addUrl("/" + encodeURIComponent(rawSlug), page.updated_at, isZip ? true : pageHasNepaliContent(page));
+      }
       const departments = await safeAll(env, "SELECT slug FROM departments WHERE visible=1 AND slug IS NOT NULL AND slug<>'' ORDER BY sort_order LIMIT 500");
-      for (const dept of departments) addUrl("/" + encodeURIComponent(dept.slug));
-      for (const slug of ["about","contact","privacy","terms","disclaimer","cookies","copyright"]) addUrl("/legal/" + slug);
-      const entries = [...urls.values()].sort((a,b) => a.loc.localeCompare(b.loc)).map(item =>
-        "<url><loc>" + xmlEscape(item.loc) + "</loc>" +
-        (item.updatedAt && !Number.isNaN(Date.parse(item.updatedAt)) ? "<lastmod>" + new Date(item.updatedAt).toISOString() + "</lastmod>" : "") +
-        "</url>"
-      ).join("");
-      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + entries + "</urlset>", {
+      for (const dept of departments) {
+        const dSlug = String(dept.slug || "").trim().replace(/^\/+|\/+$/g, "");
+        if (!dSlug || dSlug.includes("/") || dSlug.includes(".") || reservedSlugs.has(dSlug.toLowerCase())) continue;
+        addUrl("/" + encodeURIComponent(dSlug), "", true);
+      }
+      for (const slug of ["about","contact","privacy","terms","disclaimer","cookies","copyright"]) addUrl("/legal/" + slug, "", true);
+      const entries = [...urls.values()].sort((a,b) => a.loc.localeCompare(b.loc)).map(item => {
+        const parsedDate = item.updatedAt ? Date.parse(item.updatedAt) : NaN;
+        const lastmod = !Number.isNaN(parsedDate) ? "<lastmod>" + new Date(parsedDate).toISOString().slice(0, 10) + "</lastmod>" : "";
+        const alternates = item.hasNe
+          ? `<xhtml:link rel="alternate" hreflang="en" href="${xmlEscape(item.loc)}"/><xhtml:link rel="alternate" hreflang="ne" href="${xmlEscape(item.loc + "?lang=ne")}"/><xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(item.loc)}"/>`
+          : "";
+        return "<url><loc>" + xmlEscape(item.loc) + "</loc>" + lastmod + alternates + "</url>";
+      }).join("");
+      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + entries + "</urlset>", {
         headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=300" }
       });
     }
@@ -4643,18 +4713,23 @@ export default {
       const qs = lang === "ne" ? "?lang=ne" : "";
       const depts = await safeAll(env, "SELECT id,slug,name_en,name_ne FROM departments WHERE visible=1 ORDER BY sort_order LIMIT 200");
       const pgs = await safeAll(env, "SELECT slug,title_en,title_ne,updated_at FROM pages WHERE published=1 ORDER BY updated_at DESC LIMIT 500");
+      const pubApps = await safeAll(env, "SELECT app_id,name FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND COALESCE(show_in_public,1)=1 ORDER BY COALESCE(sort_order,0) ASC, name ASC").catch(() => []);
       const title = lang === "ne" ? "वेबसाइट निर्देशिका (Sitemap)" : "Site Directory";
-      const deptLinks = depts.map(d => `<li><a href="/${escapeHtml(d.slug||d.id)}${qs}">${escapeHtml(lang==="ne"&&d.name_ne?d.name_ne:d.name_en)}</a></li>`).join("");
-      const pageLinks = pgs.map(p => `<li><a href="/${escapeHtml(p.slug)}${qs}">${escapeHtml(lang==="ne"&&p.title_ne?p.title_ne:p.title_en)}</a> <small style="color:#64748b">${escapeHtml(String(p.updated_at||"").slice(0,10))}</small></li>`).join("");
+      const deptLinks = depts.map(d => `<li><a href="/${encodeURIComponent(String(d.slug||d.id))}${qs}">${escapeHtml(lang==="ne"&&d.name_ne?d.name_ne:d.name_en)}</a></li>`).join("");
+      const appLinks = pubApps.length ? `<li><a href="/apps${qs}">${lang==="ne"?"सबै ग्रान्शी एप्स":"All Granshi Apps"}</a></li>` + pubApps.map(a => `<li><a href="/apps/${encodeURIComponent(a.app_id)}${qs}">${escapeHtml(a.name)}</a> · <a href="/apps/${encodeURIComponent(a.app_id)}/privacy${qs}">${lang==="ne"?"गोपनीयता":"Privacy"}</a></li>`).join("") : "";
+      const pageLinks = pgs.map(p => `<li><a href="/${encodeURIComponent(String(p.slug||""))}${qs}">${escapeHtml(lang==="ne"&&p.title_ne?p.title_ne:p.title_en)}</a> <small style="color:#64748b">${escapeHtml(String(p.updated_at||"").slice(0,10))}</small></li>`).join("");
       const legalLinks = ["about","contact","privacy","terms","disclaimer","cookies","copyright"].map(s => `<li><a href="/legal/${s}${qs}">${escapeHtml(s[0].toUpperCase()+s.slice(1))}</a></li>`).join("");
-      const bodyHtml = `<section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${lang==="ne"?"वेबसाइटमा प्रकाशित विभाग, लेख, उपकरण तथा नीति पृष्ठहरूको पूर्ण सूची। (Search Engine का लागि XML संस्करण /sitemap.xml मा उपलब्ध छ।)":"Complete directory of published departments, articles, tools, and policy pages. (Machine-readable XML for search engines lives at /sitemap.xml.)"}</p></div></section><article class="wrap"><div class="blk-cols"><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"विभागहरू":"Departments"}</h2><ul style="line-height:2">${deptLinks||"<li>—</li>"}</ul><h2 class="blk-h">${lang==="ne"?"जानकारी तथा नीतिहरू":"Information & Policies"}</h2><ul style="line-height:2">${legalLinks}</ul></div><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"प्रकाशित पेज तथा उपकरणहरू":"Published Pages & Tools"}</h2><ul style="line-height:2">${pageLinks||"<li>—</li>"}</ul></div></div></article>`;
+      const bodyHtml = `<section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${lang==="ne"?"वेबसाइटमा प्रकाशित विभाग, लेख, उपकरण, एप तथा नीति पृष्ठहरूको पूर्ण सूची। (Search Engine का लागि XML संस्करण /sitemap.xml मा उपलब्ध छ।)":"Complete directory of published departments, articles, tools, apps, and policy pages. (Machine-readable XML for search engines lives at /sitemap.xml.)"}</p></div></section><article class="wrap"><div class="blk-cols"><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"विभागहरू":"Departments"}</h2><ul style="line-height:2">${deptLinks||"<li>—</li>"}</ul>${appLinks?`<h2 class="blk-h">${lang==="ne"?"ग्रान्शी एप्स":"Granshi Apps"}</h2><ul style="line-height:2">${appLinks}</ul>`:""}<h2 class="blk-h">${lang==="ne"?"जानकारी तथा नीतिहरू":"Information & Policies"}</h2><ul style="line-height:2">${legalLinks}</ul></div><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"प्रकाशित पेज तथा उपकरणहरू":"Published Pages & Tools"}</h2><ul style="line-height:2">${pageLinks||"<li>—</li>"}</ul></div></div></article>`;
       return new Response(pageChrome(title, "Site directory and published links", bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/sitemap", hasNepaliVariant: true }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=120" } });
     }
     if (u.pathname.startsWith("/api/")) {
       try {
-        return await api(req, env, ctx);
+        const apiRes = await api(req, env, ctx);
+        const ah = new Headers(apiRes.headers);
+        if (!ah.has("x-robots-tag")) ah.set("x-robots-tag", "noindex, nofollow");
+        return new Response(apiRes.body, { status: apiRes.status, statusText: apiRes.statusText, headers: ah });
       } catch (e) {
-        return json({ error: "Server error", detail: String(e) }, 500);
+        return json({ error: "Server error", detail: String(e) }, 500, { "x-robots-tag": "noindex, nofollow" });
       }
     }
     if (u.pathname.startsWith("/media/")) {
@@ -4673,16 +4748,31 @@ export default {
     // Static files for ZIP pages: /_p/{slug}/path
     if (u.pathname.startsWith("/_p/") && env.MEDIA) {
       const rest = u.pathname.slice(4); // slug/path
+      const cleanQs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
       if (rest && (rest.endsWith("/") || !rest.includes("/"))) {
-        const slugOnly = rest.replace(/\/+$/, "");
-        if (slugOnly) return Response.redirect(`${u.origin}/${encodeURIComponent(slugOnly)}${u.search}`, 302);
+        let slugOnly = rest.replace(/\/+$/, "");
+        try { slugOnly = decodeURIComponent(slugOnly); } catch {}
+        if (slugOnly) return Response.redirect(`${seoOrigin(u)}/${encodeURIComponent(slugOnly)}${cleanQs}`, 301);
       }
-      const key = `pages/${rest}`;
-      const obj = await env.MEDIA.get(key);
-      if (!obj) return new Response("Not found", { status: 404 });
+      // Prevent indexing raw ZIP entry HTML directly when navigated to (duplicate without canonical)
+      const entryDocMatch = rest.match(/^([^/]+)\/index\.html$/i);
+      const secDest = String(req.headers.get("sec-fetch-dest") || "").toLowerCase();
+      const acceptHdr = String(req.headers.get("accept") || "").toLowerCase();
+      const isDocNav = secDest === "document" || (!secDest && acceptHdr.includes("text/html"));
+      if (entryDocMatch && (req.method === "GET" || req.method === "HEAD") && isDocNav) {
+        let slugOnly = entryDocMatch[1];
+        try { slugOnly = decodeURIComponent(slugOnly); } catch {}
+        return Response.redirect(`${seoOrigin(u)}/${encodeURIComponent(slugOnly)}${cleanQs}`, 301);
+      }
+      let decodedRest = rest;
+      try { decodedRest = decodeURIComponent(rest); } catch {}
+      const key = `pages/${decodedRest}`;
+      const obj = await env.MEDIA.get(key) || (decodedRest !== rest ? await env.MEDIA.get(`pages/${rest}`) : null);
+      if (!obj) return new Response("Not found", { status: 404, headers: { "x-robots-tag": "noindex" } });
       const h = new Headers();
       obj.writeHttpMetadata(h);
       h.set("cache-control", "public, max-age=120");
+      h.set("x-robots-tag", "noindex");
       return new Response(obj.body, { headers: h });
     }
     // Admin/public preview of zip or blocks page (auth for unpublished)
@@ -4771,13 +4861,16 @@ export default {
     }
     // Legacy /dept/:slug URL -> 301 redirect to clean /:slug
     if (u.pathname.startsWith("/dept/")) {
-      const slug = u.pathname.slice(6).replace(/\/$/, "");
+      const rawDeptSeg = u.pathname.slice(6).replace(/\/+$/, "");
+      let slug = rawDeptSeg;
+      try { slug = decodeURIComponent(rawDeptSeg); } catch {}
       if (slug) {
         try {
           const dept = await findVisibleDepartment(env, slug) || (LEGACY_DEPT_REDIRECTS[slug.toLowerCase()] ? await findVisibleDepartment(env, LEGACY_DEPT_REDIRECTS[slug.toLowerCase()]) : null);
           if (dept) {
-            const target = `/${encodeURIComponent(dept.slug || dept.id)}${u.search}`;
-            return Response.redirect(new URL(target, u.origin).toString(), 301);
+            const cleanQs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
+            const target = `/${encodeURIComponent(dept.slug || dept.id)}${cleanQs}`;
+            return Response.redirect(new URL(target, seoOrigin(u)).toString(), 301);
           }
         } catch (_) {}
       }
@@ -4787,34 +4880,54 @@ export default {
       !u.pathname.startsWith("/admin") &&
       !u.pathname.startsWith("/_")
     ) {
-      const slug = u.pathname.slice(1).replace(/\/$/, "").split("/")[0];
-      if (slug && !slug.includes(".")) {
+      const segs = u.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+      let slug = segs[0] || "";
+      try { slug = decodeURIComponent(slug); } catch {}
+      if (segs.length === 1 && slug && !slug.includes(".")) {
+        const cleanQs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
         try {
-          const page = await env.DB.prepare(
+          let page = await env.DB.prepare(
             "SELECT * FROM pages WHERE slug=? AND published=1"
           )
             .bind(slug)
             .first();
+          if (!page) {
+            const ciPage = await env.DB.prepare(
+              "SELECT slug FROM pages WHERE LOWER(slug)=LOWER(?) AND published=1 LIMIT 1"
+            ).bind(slug).first().catch(() => null);
+            if (ciPage?.slug && ciPage.slug !== slug) {
+              return Response.redirect(new URL("/" + encodeURIComponent(ciPage.slug) + cleanQs, seoOrigin(u)).toString(), 301);
+            }
+          }
           if (page) return await renderAnyPage(page, env, u);
         } catch (_) {}
-        const reserved = new Set(["api", "media", "legal", "sitemap", "robots", "admin"]);
+        const reserved = new Set(["api", "media", "legal", "sitemap", "robots", "admin", "apps", "download"]);
         if (!reserved.has(slug.toLowerCase())) {
           try {
-            const dept = await findVisibleDepartment(env, slug);
-            if (dept) return await renderDepartmentPage(dept, env, u);
+            let dept = await findVisibleDepartment(env, slug);
+            if (!dept) {
+              const allDepts = await safeAll(env, "SELECT id,slug FROM departments WHERE visible=1");
+              dept = allDepts.find((d) => d.slug && String(d.slug).toLowerCase() === slug.toLowerCase()) || null;
+            }
+            if (dept) {
+              const canonicalDeptSlug = String(dept.slug || dept.id);
+              if (dept.slug && slug !== canonicalDeptSlug) {
+                return Response.redirect(new URL("/" + encodeURIComponent(canonicalDeptSlug) + cleanQs, seoOrigin(u)).toString(), 301);
+              }
+              return await renderDepartmentPage(dept, env, u);
+            }
           } catch (_) {}
           // Verified legacy slug redirects: only 301 when the destination is a real published target.
           const legacyTarget = LEGACY_SLUG_REDIRECTS[slug.toLowerCase()];
           if (legacyTarget && (req.method === "GET" || req.method === "HEAD")) {
-            const qs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
             if (legacyTarget === "/") {
-              return Response.redirect(new URL("/" + qs, u.origin).toString(), 301);
+              return Response.redirect(new URL("/" + cleanQs, seoOrigin(u)).toString(), 301);
             }
             const targetSlug = legacyTarget.replace(/^\//, "");
             try {
               const targetPage = await env.DB.prepare("SELECT slug FROM pages WHERE slug=? AND published=1").bind(targetSlug).first();
               if (targetPage) {
-                return Response.redirect(new URL("/" + encodeURIComponent(targetPage.slug) + qs, u.origin).toString(), 301);
+                return Response.redirect(new URL("/" + encodeURIComponent(targetPage.slug) + cleanQs, seoOrigin(u)).toString(), 301);
               }
             } catch (_) {}
           }
@@ -4822,6 +4935,11 @@ export default {
       }
     }
     const assetRes = await env.ASSETS.fetch(req);
+    if (u.pathname.startsWith("/admin")) {
+      const adh = new Headers(assetRes.headers);
+      adh.set("x-robots-tag", "noindex, nofollow");
+      return new Response(assetRes.body, { status: assetRes.status, statusText: assetRes.statusText, headers: adh });
+    }
     if (u.pathname === "/" && assetRes.ok && (assetRes.headers.get("content-type") || "").includes("text/html")) {
       const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
       const settings = await getSettings(env);
@@ -4848,7 +4966,9 @@ export default {
     if (assetRes.status === 404 && !u.pathname.split("/").pop()?.includes(".")) {
       const segs = u.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
       if (segs.length === 1) {
-        const trySlug = normalizeHubAppId(decodeURIComponent(segs[0]));
+        let decodedSeg = segs[0];
+        try { decodedSeg = decodeURIComponent(segs[0]); } catch {}
+        const trySlug = normalizeHubAppId(decodedSeg);
         if (trySlug) {
           await ensureHubTables(env);
           const matchedApp = await env.DB.prepare(
@@ -4856,7 +4976,7 @@ export default {
           ).bind(trySlug, trySlug).first().catch(() => null);
           if (matchedApp?.app_id) {
             const langQs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
-            return Response.redirect(seoOrigin(u) + "/apps/" + encodeURIComponent(matchedApp.app_id) + langQs, 302);
+            return Response.redirect(seoOrigin(u) + "/apps/" + encodeURIComponent(matchedApp.app_id) + langQs, 301);
           }
         }
       }
@@ -4866,7 +4986,11 @@ export default {
       const body404 = `<section class="page-hero"><div class="wrap"><h1>404</h1><p>${lang === "ne" ? "माफ गर्नुहोला, तपाईंले खोज्नुभएको पृष्ठ भेटिएन वा प्रकाशित गरिएको छैन।" : "Sorry, the page you requested could not be found or is not published."}</p><p style="margin-top:18px"><a class="btn" href="/${lang === "ne" ? "?lang=ne" : ""}">${lang === "ne" ? "गृहपृष्ठमा फर्कनुहोस्" : "Back to Home"}</a></p></div></section>`;
       return new Response(pageChrome(title, "", body404, settings, lang, { noindex: true }), {
         status: 404,
-        headers: { "content-type": "text/html; charset=utf-8" },
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "x-robots-tag": "noindex, follow",
+          "cache-control": "no-store",
+        },
       });
     }
     return assetRes;
@@ -4984,7 +5108,7 @@ async function renderAnyPage(page, env, u) {
       );
     }
     let html = await obj.text();
-    const base = `/_p/${page.slug}/`;
+    const base = `/_p/${encodeURIComponent(page.slug)}/`;
     if (/<base\s/i.test(html)) {
       html = html.replace(/<base[^>]*>/i, `<base href="${base}">`);
     } else if (/<head[^>]*>/i.test(html)) {

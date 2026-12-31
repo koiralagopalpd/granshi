@@ -782,7 +782,7 @@ footer{
 var lang="en",settings={},menus=[],departments=[],popular=[],allPages=[],serverSearchResults=null;
 var publicApps=[];
 var totalPublished=0,serverTotalPublished=0,hasMoreServer=false,activeDept="all",filterQuery="",shownCount=36,loadingMore=false,searchTimer=0;
-var extGamesMeta={apk_url:"",hub_url:"/games/"},extGamesRaw=[],mergedExtGamesCount=0;
+var extGamesMeta={apk_url:"",hub_url:"/games/"},extGamesRaw=[],mergedExtGamesCount=0,extGamesLoaded=false;
 var PAGE_STEP=36;
 
 /* Smart keyword aliases for fast bilingual internal tool search */
@@ -1034,7 +1034,7 @@ function fillDeptPagesBox(box,d){
       box.appendChild(a);
     });
     var viewAll=el("a","nav-dept-all",t("View all →","सबै हेर्नुहोस् →"));
-    viewAll.href=isGamesDeptObj(d)?safeUrl(extGamesMeta.hub_url||"/games/"):withLang("/"+encodeURIComponent(d.slug||d.id));
+    viewAll.href=(isGamesDeptObj(d)&&extGamesLoaded)?safeUrl(extGamesMeta.hub_url||"/games/"):withLang("/"+encodeURIComponent(d.slug||d.id));
     viewAll.addEventListener("click",function(){closeMobileNav();});
     box.appendChild(viewAll);
   }else if(hasMoreServer&&!deptPagesCache[deptId]){
@@ -1364,7 +1364,7 @@ function renderContent(){
         gp.style.color="#cbd5e1";
         empty.appendChild(gp);
         var playBtn=el("a","btn-secondary",t("Open Games Hub →","खेलहरू खोल्नुहोस् →"));
-        playBtn.href=safeUrl(extGamesMeta.hub_url||"/games/");
+        playBtn.href=extGamesLoaded?safeUrl(extGamesMeta.hub_url||"/games/"):withLang("/"+encodeURIComponent(selDept&&selDept.slug||activeDept||"games"));
         playBtn.style.background="#10b981";
         playBtn.style.borderColor="#10b981";
         playBtn.style.color="#06221a";
@@ -1612,6 +1612,7 @@ function loadExternalGames(){
     .then(function(raw){
       if(!raw)return;
       var norm=normalizeExternalGames(raw);
+      extGamesLoaded=true;
       extGamesMeta=norm.meta;
       extGamesRaw=norm.items;
       if(departments.length){
