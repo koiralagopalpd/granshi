@@ -2664,6 +2664,14 @@ async function api(req, env, ctx = null) {
     if (!isSafeExternalHttpsUrl(adminApiUrl, true)) return json({ error: "Admin Bridge URL must be a valid public https:// URL." }, 400);
     const now = new Date().toISOString();
     const existing = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    const createOnly = x.create_only === true || x.create_only === 1 || x.create_only === "1";
+    const reservedAppIds = new Set(["apps", "admin", "api", "download", "legal", "media", "sitemap", "robots", "games"]);
+    if (!existing && reservedAppIds.has(appId)) {
+      return json({ error: `App ID "${appId}" is reserved by the website. Choose another ID (e.g. ${appId}-app).` }, 400);
+    }
+    if (existing && createOnly) {
+      return json({ error: `App ID "${appId}" already exists (${existing.name}). Pick a different ID or open the existing app to edit it.` }, 409);
+    }
     if (existing) {
       await env.DB.prepare(
         "UPDATE connected_apps SET name=?, app_type=?, page_slug=?, base_url=?, health_url=?, admin_api_url=?, notes=?, description_en=?, description_ne=?, icon_url=?, show_in_public=?, sort_order=?, apk_url=?, latest_version=?, enabled=?, updated_at=? WHERE app_id=?"

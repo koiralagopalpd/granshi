@@ -2508,30 +2508,32 @@ function askConfirm(message,title='Please confirm',confirmLabel='Confirm',danger
   });
 }
 function renderSheetFieldHtml(f,idx){
-  const id=`shf_${idx}_${String(f.name||'').replace(/[^a-zA-Z0-9_-]/g,'')}`;
+  const safeName=String(f.name||'').replace(/[^a-zA-Z0-9_-]/g,'');
+  const id=`shf_${idx}_${safeName}`;
   const label=esc(String(f.label||f.name||'Field'));
   const type=String(f.type||'text').toLowerCase();
   const req=f.required?'required':'';
   const ph=esc(String(f.placeholder||''));
+  const hint=f.hint?`<small class="sh-hint" style="display:block;margin:-8px 0 10px;color:#64748b;font-size:11.5px;line-height:1.35">${esc(String(f.hint))}</small>`:'';
   const defVal=f.default!==undefined&&f.default!==null?String(f.default):(f.value!==undefined&&f.value!==null?String(f.value):'');
   if(type==='textarea'||type==='code'){
     const mono=type==='code'?'font-family:ui-monospace,monospace;font-size:12px;':'';
-    return `<label for="${id}">${label}</label><textarea id="${id}" rows="${f.rows||3}" placeholder="${ph}" style="${mono}" ${req}>${esc(defVal)}</textarea>`;
+    return `<div class="sh-field" data-sh-field="${esc(safeName)}"><label for="${id}">${label}</label><textarea id="${id}" rows="${f.rows||3}" placeholder="${ph}" style="${mono}" ${req}>${esc(defVal)}</textarea>${hint}</div>`;
   }
   if(type==='select'){
     const opts=Array.isArray(f.options)?f.options:[];
-    return `<label for="${id}">${label}</label><select id="${id}" ${req}>${opts.map(o=>{
+    return `<div class="sh-field" data-sh-field="${esc(safeName)}"><label for="${id}">${label}</label><select id="${id}" ${req}>${opts.map(o=>{
       const val=typeof o==='object'?String(o.value??''):String(o);
       const txt=typeof o==='object'?String(o.label??o.value??''):String(o);
       return `<option value="${esc(val)}" ${val===defVal?'selected':''}>${esc(txt)}</option>`;
-    }).join('')}</select>`;
+    }).join('')}</select>${hint}</div>`;
   }
   if(type==='checkbox'){
     const checked=(f.default===true||f.default===1||f.default==='true'||f.value===true||f.value===1||f.value==='true')?'checked':'';
-    return `<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:10px 12px;border:1px solid #e2e7ef;border-radius:10px;background:#f8fafc"><span>${label}</span><input id="${id}" type="checkbox" ${checked} style="width:20px;height:20px;margin:0;flex:0 0 auto"></label>`;
+    return `<div class="sh-field" data-sh-field="${esc(safeName)}"><label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:10px 12px;border:1px solid #e2e7ef;border-radius:10px;background:#f8fafc"><span>${label}</span><input id="${id}" type="checkbox" ${checked} style="width:20px;height:20px;margin:0;flex:0 0 auto"></label>${hint}</div>`;
   }
   const inputType=['number','url','email','date'].includes(type)?type:'text';
-  return `<label for="${id}">${label}</label><input id="${id}" type="${inputType}" value="${esc(defVal)}" placeholder="${ph}" ${req}>`;
+  return `<div class="sh-field" data-sh-field="${esc(safeName)}"><label for="${id}">${label}</label><input id="${id}" type="${inputType}" value="${esc(defVal)}" placeholder="${ph}" ${req}>${hint}</div>`;
 }
 function openFormSheet({title,subtitle='',fields=[],submitLabel='Save',onSubmit,onMount}){
   const {body,close}=openSheetBase(title,subtitle);
@@ -2550,7 +2552,8 @@ function openFormSheet({title,subtitle='',fields=[],submitLabel='Save',onSubmit,
     if(idx<0)return null;
     return form.querySelector(`#shf_${idx}_${String(name).replace(/[^a-zA-Z0-9_-]/g,'')}`);
   };
-  if(typeof onMount==='function')onMount({form,getEl});
+  const getFieldWrap=name=>form.querySelector(`[data-sh-field="${String(name).replace(/[^a-zA-Z0-9_-]/g,'')}"]`);
+  if(typeof onMount==='function')onMount({form,getEl,getFieldWrap});
   form.onsubmit=async ev=>{
     ev.preventDefault();
     const errEl=body.querySelector('#shFormErr');
@@ -2732,24 +2735,24 @@ function bindHubSecretBanner(v,onDone){
 function openAddAppSheet(_availPages,onAdded){
   openFormSheet({
     title:'Add App',
-    subtitle:'Auto-creates /apps/<id> detail page & permanent /download/<id> link',
+    subtitle:'Auto-creates /apps/<id>, /apps/<id>/privacy, auto icon & permanent /download/<id>',
     submitLabel:'Add App',
     fields:[
       {name:'name',label:'App Name *',type:'text',required:true,placeholder:'e.g. G Chautari'},
-      {name:'app_id',label:'App ID *',type:'text',required:true,placeholder:'e.g. g-chautari'},
+      {name:'app_id',label:'App ID * (English, URL-safe)',type:'text',required:true,placeholder:'e.g. g-chautari',hint:'Used for /apps/<id> & /download/<id>. Lowercase letters, numbers, hyphens only.'},
       {name:'app_type',label:'Type',type:'select',default:'apk',options:[{value:'apk',label:'Android APK'},{value:'web',label:'Web App'},{value:'hybrid',label:'Web + APK'}]},
-      {name:'apk_url',label:'Source .apk URL (for APK / Hybrid)',type:'url',placeholder:'https://.../latest.apk'},
-      {name:'base_url',label:'Web App URL (for Web / Hybrid)',type:'url',placeholder:'https://app.example.com'},
+      {name:'apk_url',label:'Source .apk URL (optional — can sync later)',type:'text',placeholder:'https://.../latest.apk or /media/app.apk'},
+      {name:'base_url',label:'Web App URL (for Web / Hybrid)',type:'text',placeholder:'https://app.example.com'},
       {name:'show_in_public',label:'Show on public /apps',type:'checkbox',default:true}
     ],
-    onMount:({getEl})=>{
+    onMount:({getEl,getFieldWrap})=>{
       let touched=false;
       const nm=getEl('name'),idEl=getEl('app_id'),typeEl=getEl('app_type');
-      const apkEl=getEl('apk_url'),webEl=getEl('base_url');
+      const apkWrap=getFieldWrap('apk_url'),webWrap=getFieldWrap('base_url');
       const syncFields=()=>{
         const t=typeEl?.value||'apk';
-        if(apkEl?.parentElement)apkEl.parentElement.style.display=t==='web'?'none':'';
-        if(webEl?.parentElement)webEl.parentElement.style.display=t==='apk'?'none':'';
+        if(apkWrap)apkWrap.style.display=t==='web'?'none':'';
+        if(webWrap)webWrap.style.display=t==='apk'?'none':'';
       };
       if(nm&&idEl){
         nm.addEventListener('input',()=>{if(!touched)idEl.value=slugifyClient(nm.value);});
@@ -2759,14 +2762,20 @@ function openAddAppSheet(_availPages,onAdded){
     },
     onSubmit:async(payload)=>{
       const app_id=slugifyClient(payload.app_id||payload.name);
-      if(!payload.name||!app_id)throw new Error('Name and App ID are required.');
+      if(!payload.name)throw new Error('App Name is required.');
+      if(!app_id)throw new Error('Enter an English App ID (letters, numbers, hyphens), e.g. my-app.');
       const t=payload.app_type||'apk';
+      let apk_url=t==='web'?'':String(payload.apk_url||'').trim();
+      let base_url=t==='apk'?'':String(payload.base_url||'').trim();
+      if(base_url&&!/^https?:\/\//i.test(base_url)&&!base_url.startsWith('/'))base_url='https://'+base_url;
+      if(apk_url&&!/^https?:\/\//i.test(apk_url)&&!apk_url.startsWith('/'))apk_url='https://'+apk_url;
       const body={
+        create_only:true,
         name:payload.name,
         app_id,
         app_type:t,
-        apk_url:t==='web'?'':(payload.apk_url||''),
-        base_url:t==='apk'?'':(payload.base_url||''),
+        apk_url,
+        base_url,
         show_in_public:Boolean(payload.show_in_public)
       };
       const r=await api('/admin/apps',{method:'POST',body:JSON.stringify(body)});
@@ -3681,7 +3690,7 @@ function drawPropInfoPanel(body,a,availPages,refresh){
       {name:'name',label:'App Name *',type:'text',required:true,default:a.name||''},
       {name:'app_type',label:'Type',type:'select',default:a.app_type||'web',options:[{value:'web',label:'Web App'},{value:'apk',label:'Android APK'},{value:'hybrid',label:'Web + APK'}]},
       {name:'page_slug',label:'Linked Granshi Page (optional)',type:'select',default:a.page_slug||'',options:[{value:'',label:'— None —'},...availPages.map(p=>({value:p.slug,label:'/'+p.slug+' — '+(p.title_en||p.title_ne||p.slug)}))]},
-      {name:'apk_url',label:'Fallback .apk Source URL (auto-updated by /api/hub/release)',type:'url',default:a.apk_url||'',placeholder:'https://.../latest.apk'},
+      {name:'apk_url',label:'Fallback .apk Source URL (auto-updated by /api/hub/release)',type:'text',default:a.apk_url||'',placeholder:'https://.../latest.apk or /media/app.apk'},
       {name:'base_url',label:'Web App URL (Web / Hybrid only)',type:'url',default:a.base_url||''},
       {name:'health_url',label:'Health URL (https://)',type:'url',default:a.health_url||''},
       {name:'admin_api_url',label:'Admin Bridge URL',type:'url',default:a.admin_api_url||'',placeholder:'https://your-worker.workers.dev/api/hub/admin'},
