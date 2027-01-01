@@ -1302,6 +1302,7 @@ const CANONICAL_PROD_ORIGIN = "https://gopalkoirala.com.np";
 // Each target is verified against published D1 records before redirecting (never blind 301s).
 const LEGACY_SLUG_REDIRECTS = {
   "explore": "/",
+  "snake-ladder": "/games/?game=snake_ladder",
   "nepal-udharo-daily-cashbook": "/shop-borrowing-account-and-daily-account-book",
   "nepal-bmi-health-guide": "/health-bmi-ideal-weight-and-daily-water-calorie-guide",
   "mobile-phone-hardware-tester": "/mobile-first-advanced-hardware-and-sensor-testing-studio",
@@ -1316,7 +1317,138 @@ const LEGACY_SLUG_REDIRECTS = {
 
 const LEGACY_DEPT_REDIRECTS = {
   "smart-tools": "tools",
+  "games-entertainment": "games",
 };
+
+const _seoRedirectReadyDbs = new WeakSet();
+
+function appendLangNe(target, cleanQs) {
+  const t = String(target || "/");
+  if (!cleanQs) return t;
+  if (t.includes("?")) {
+    if (/[?&]lang=ne(?:&|$)/.test(t)) return t;
+    return `${t}&lang=ne`;
+  }
+  return `${t}${cleanQs}`;
+}
+
+function normalizeRedirectKey(rawPath) {
+  let p = String(rawPath || "").trim();
+  if (!p) return "";
+  p = p.split("#")[0].split("?")[0];
+  if (!p.startsWith("/")) p = "/" + p;
+  if (p.length > 1) p = p.replace(/\/+$/, "");
+  return p.toLowerCase();
+}
+
+function normalizeRedirectTarget(rawTarget) {
+  let t = String(rawTarget || "").trim();
+  if (!t) return "";
+  t = t.split("#")[0];
+  if (!t.startsWith("/")) t = "/" + t;
+  const qIdx = t.indexOf("?");
+  let pathPart = qIdx >= 0 ? t.slice(0, qIdx) : t;
+  const queryPart = qIdx >= 0 ? t.slice(qIdx) : "";
+  if (pathPart === "/games" || pathPart === "/games/") {
+    pathPart = "/games/";
+  } else if (pathPart.length > 1) {
+    pathPart = pathPart.replace(/\/+$/, "");
+  }
+  return pathPart + queryPart;
+}
+
+async function ensureSeoRedirectTable(env) {
+  if (!env?.DB) return false;
+  if (_seoRedirectReadyDbs.has(env.DB)) return true;
+  try {
+    await env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS url_redirects (old_path TEXT PRIMARY KEY, new_path TEXT NOT NULL, reason TEXT DEFAULT 'auto', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
+    ).run();
+    _seoRedirectReadyDbs.add(env.DB);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function recordAutoRedirect(env, oldPath, newPath, reason = "auto") {
+  const fromKey = normalizeRedirectKey(oldPath);
+  const toTarget = normalizeRedirectTarget(newPath);
+  const toKey = normalizeRedirectKey(toTarget);
+  if (!fromKey || !toTarget || fromKey === "/") return;
+  // Ignore pure self-loops (same path with no meaningful query difference).
+  if (fromKey === toKey && !toTarget.includes("?")) return;
+  if (!(await ensureSeoRedirectTable(env))) return;
+  const now = new Date().toISOString();
+  try {
+    await env.DB.prepare(
+      `INSERT INTO url_redirects(old_path, new_path, reason, created_at, updated_at)
+       VALUES(?,?,?,?,?)
+       ON CONFLICT(old_path) DO UPDATE SET new_path=excluded.new_path, reason=excluded.reason, updated_at=excluded.updated_at`
+    ).bind(fromKey, toTarget, String(reason || "auto"), now, now).run();
+    // Flatten any existing chains pointing to oldPath so every redirect resolves in 1 hop.
+    await env.DB.prepare(
+      "UPDATE url_redirects SET new_path=?, updated_at=? WHERE LOWER(new_path)=? AND old_path<>?"
+    ).bind(toTarget, now, fromKey, toKey).run();
+    await env.DB.prepare(
+      "DELETE FROM url_redirects WHERE old_path=LOWER(new_path)"
+    ).run();
+  } catch {}
+}
+
+async function clearAutoRedirect(env, path) {
+  const key = normalizeRedirectKey(path);
+  if (!key) return;
+  if (!(await ensureSeoRedirectTable(env))) return;
+  try {
+    await env.DB.prepare("DELETE FROM url_redirects WHERE old_path=?").bind(key).run();
+  } catch {}
+}
+
+async function purgeAutoRedirectsTo(env, targetPath) {
+  const key = normalizeRedirectKey(targetPath);
+  if (!key || key === "/") return;
+  if (!(await ensureSeoRedirectTable(env))) return;
+  try {
+    await env.DB.prepare(
+      "DELETE FROM url_redirects WHERE LOWER(new_path)=? OR LOWER(new_path) LIKE ?"
+    ).bind(key, `${key}?%`).run();
+  } catch {}
+}
+
+async function resolveVerifiedAutoRedirect(env, rawPath) {
+  const key = normalizeRedirectKey(rawPath);
+  if (!key || key === "/") return null;
+  if (!(await ensureSeoRedirectTable(env))) return null;
+  try {
+    const row = await env.DB.prepare(
+      "SELECT new_path FROM url_redirects WHERE old_path=? LIMIT 1"
+    ).bind(key).first();
+    const target = row?.new_path ? normalizeRedirectTarget(row.new_path) : "";
+    if (!target) return null;
+    if (normalizeRedirectKey(target) === key && !target.includes("?")) return null;
+    if (target === "/" || target === "/games/" || target.startsWith("/games/")) return target;
+    const tPath = target.split("?")[0];
+    const tSegs = tPath.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+    if (tSegs.length === 1) {
+      let tSlug = tSegs[0];
+      try { tSlug = decodeURIComponent(tSlug); } catch {}
+      const livePage = await env.DB.prepare(
+        "SELECT slug FROM pages WHERE LOWER(slug)=LOWER(?) AND published=1 LIMIT 1"
+      ).bind(tSlug).first().catch(() => null);
+      if (livePage?.slug) return `/${encodeURIComponent(livePage.slug)}`;
+      const liveDept = await findVisibleDepartment(env, tSlug).catch(() => null);
+      if (liveDept) {
+        if (String(liveDept.slug || "").toLowerCase() === "games") return "/games/";
+        return `/${encodeURIComponent(liveDept.slug || liveDept.id)}`;
+      }
+      return null;
+    }
+    return target;
+  } catch {
+    return null;
+  }
+}
 
 function seoOrigin(u) {
   try {
@@ -1443,13 +1575,14 @@ function sanitizeZipToolInternalLinks(html, currentSlug) {
   out = out.replace(/(\bhref=["'])\/dept\/([^"'?#]+)(\?lang=ne)?(["'#])/gi, (_m, pre, dSlug, qs, tail) => {
     const low = String(dSlug || "").replace(/\/+$/, "").toLowerCase();
     const mapped = LEGACY_DEPT_REDIRECTS[low] || low;
-    return `${pre}/${encodeURIComponent(mapped)}${qs || ""}${tail}`;
+    const base = mapped === "games" ? "/games/" : `/${encodeURIComponent(mapped)}`;
+    return `${pre}${appendLangNe(base, qs || "")}${tail}`;
   });
   // Rewrite verified legacy page slug hrefs (e.g. class="g-lang" links inside ZIP tools) directly to canonical target
   out = out.replace(/(\bhref=["'])\/([a-z0-9-]+)(\?lang=ne)?(["'#])/gi, (m, pre, slugPart, qs, tail) => {
     const mapped = LEGACY_SLUG_REDIRECTS[String(slugPart || "").toLowerCase()];
     if (!mapped) return m;
-    return `${pre}${mapped}${qs || ""}${tail}`;
+    return `${pre}${appendLangNe(mapped, qs || "")}${tail}`;
   });
   return out;
 }
@@ -3247,7 +3380,7 @@ async function api(req, env, ctx = null) {
     const slug = slugify(x.slug || x.name_en);
     if (!String(x.name_en || "").trim()) return json({ error: "Department name (EN) is required." }, 400);
     if (x.id) {
-      const existing = await env.DB.prepare("SELECT image FROM departments WHERE id=?").bind(x.id).first().catch(() => null);
+      const existing = await env.DB.prepare("SELECT slug, image FROM departments WHERE id=?").bind(x.id).first().catch(() => null);
       const nextImage = String(x.image ?? existing?.image ?? "").trim();
       if (existing?.image && !nextImage && env.MEDIA) {
         const oldKey = extractMediaKeyFromUrl(existing.image);
@@ -3271,6 +3404,14 @@ async function api(req, env, ctx = null) {
           x.id
         )
         .run();
+      await clearAutoRedirect(env, `/${slug}`);
+      await clearAutoRedirect(env, `/dept/${slug}`);
+      const oldDeptSlug = String(existing?.slug || "").trim();
+      if (oldDeptSlug && oldDeptSlug.toLowerCase() !== slug.toLowerCase()) {
+        const nextDeptTarget = slug.toLowerCase() === "games" ? "/games/" : `/${slug}`;
+        await recordAutoRedirect(env, `/${oldDeptSlug}`, nextDeptTarget, "dept_rename");
+        await recordAutoRedirect(env, `/dept/${oldDeptSlug}`, nextDeptTarget, "dept_rename");
+      }
       return json({ ok: true, id: Number(x.id), slug });
     } else {
       const res = await env.DB.prepare(
@@ -3290,6 +3431,8 @@ async function api(req, env, ctx = null) {
           Number(x.sort_order || 0)
         )
         .run();
+      await clearAutoRedirect(env, `/${slug}`);
+      await clearAutoRedirect(env, `/dept/${slug}`);
       return json({ ok: true, id: Number(res.meta?.last_row_id || 0), slug });
     }
   }
@@ -3304,7 +3447,10 @@ async function api(req, env, ctx = null) {
     }
     const deptPages = await safeAll(env, "SELECT slug FROM pages WHERE department_id=?", deptId);
     for (const pg of deptPages) {
-      if (pg?.slug) deletedObjects += await deletePageCascade(env, pg.slug);
+      if (pg?.slug) {
+        deletedObjects += await deletePageCascade(env, pg.slug);
+        await purgeAutoRedirectsTo(env, `/${pg.slug}`);
+      }
     }
     const deptMedia = await safeAll(env, "SELECT key FROM media WHERE department_id=?", deptId);
     if (env.MEDIA) {
@@ -3315,6 +3461,12 @@ async function api(req, env, ctx = null) {
     await env.DB.prepare("DELETE FROM media WHERE department_id=?").bind(deptId).run().catch(() => {});
     await env.DB.prepare("DELETE FROM categories WHERE department_id=?").bind(deptId).run().catch(() => {});
     await env.DB.prepare("DELETE FROM departments WHERE id=?").bind(deptId).run();
+    if (dept?.slug) {
+      await purgeAutoRedirectsTo(env, `/${dept.slug}`);
+      await purgeAutoRedirectsTo(env, `/dept/${dept.slug}`);
+      await recordAutoRedirect(env, `/${dept.slug}`, "/", "dept_deleted");
+      await recordAutoRedirect(env, `/dept/${dept.slug}`, "/", "dept_deleted");
+    }
     return json({ ok: true, deletedPages: deptPages.length, deletedMedia: deptMedia.length, deletedObjects });
   }
   // Department detail bundle (pages + categories + media)
@@ -3451,6 +3603,11 @@ async function api(req, env, ctx = null) {
       content: contentStr,
       published: !!x.published
     }, searchText, rawHtml);
+    await clearAutoRedirect(env, `/${slug}`);
+    const oldPageSlug = x.old_slug ? slugify(x.old_slug) : "";
+    if (oldPageSlug && oldPageSlug.toLowerCase() !== slug.toLowerCase()) {
+      await recordAutoRedirect(env, `/${oldPageSlug}`, `/${slug}`, "page_rename");
+    }
     return json({
       ok: true,
       slug,
@@ -3507,6 +3664,7 @@ async function api(req, env, ctx = null) {
   if (p.startsWith("/api/admin/pages/") && method === "DELETE") {
     const slug = decodeURIComponent(p.slice("/api/admin/pages/".length));
     const deletedObjects = await deletePageCascade(env, slug);
+    await purgeAutoRedirectsTo(env, `/${slug}`);
     return json({ ok: true, deletedObjects });
   }
 
@@ -4873,18 +5031,28 @@ export default {
         return new Response(pageChrome(title, content.slice(0, 155), bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/legal/" + slug, hasNepaliVariant: true }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
       }
     }
-    // Legacy /dept/:slug URL -> 301 redirect to clean /:slug
+    // Legacy /dept/:slug URL -> 301 redirect to clean /:slug (or /games/ directly in 1 hop)
     if (u.pathname.startsWith("/dept/")) {
       const rawDeptSeg = u.pathname.slice(6).replace(/\/+$/, "");
       let slug = rawDeptSeg;
       try { slug = decodeURIComponent(rawDeptSeg); } catch {}
       if (slug) {
+        const cleanQs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
+        const mappedDeptSlug = LEGACY_DEPT_REDIRECTS[slug.toLowerCase()];
         try {
-          const dept = await findVisibleDepartment(env, slug) || (LEGACY_DEPT_REDIRECTS[slug.toLowerCase()] ? await findVisibleDepartment(env, LEGACY_DEPT_REDIRECTS[slug.toLowerCase()]) : null);
+          if (slug.toLowerCase() === "games" || mappedDeptSlug === "games") {
+            return Response.redirect(new URL(appendLangNe("/games/", cleanQs), seoOrigin(u)).toString(), 301);
+          }
+          const dept = await findVisibleDepartment(env, slug) || (mappedDeptSlug ? await findVisibleDepartment(env, mappedDeptSlug) : null);
           if (dept) {
-            const cleanQs = u.searchParams.get("lang") === "ne" ? "?lang=ne" : "";
-            const target = `/${encodeURIComponent(dept.slug || dept.id)}${cleanQs}`;
+            const target = String(dept.slug || "").toLowerCase() === "games"
+              ? appendLangNe("/games/", cleanQs)
+              : `/${encodeURIComponent(dept.slug || dept.id)}${cleanQs}`;
             return Response.redirect(new URL(target, seoOrigin(u)).toString(), 301);
+          }
+          const autoTarget = await resolveVerifiedAutoRedirect(env, `/dept/${slug}`) || await resolveVerifiedAutoRedirect(env, `/${slug}`);
+          if (autoTarget) {
+            return Response.redirect(new URL(appendLangNe(autoTarget, cleanQs), seoOrigin(u)).toString(), 301);
           }
         } catch (_) {}
       }
@@ -4931,19 +5099,39 @@ export default {
               return await renderDepartmentPage(dept, env, u);
             }
           } catch (_) {}
-          // Verified legacy slug redirects: only 301 when the destination is a real published target.
-          const legacyTarget = LEGACY_SLUG_REDIRECTS[slug.toLowerCase()];
-          if (legacyTarget && (req.method === "GET" || req.method === "HEAD")) {
-            if (legacyTarget === "/") {
-              return Response.redirect(new URL("/" + cleanQs, seoOrigin(u)).toString(), 301);
-            }
-            const targetSlug = legacyTarget.replace(/^\//, "");
-            try {
-              const targetPage = await env.DB.prepare("SELECT slug FROM pages WHERE slug=? AND published=1").bind(targetSlug).first();
-              if (targetPage) {
-                return Response.redirect(new URL("/" + encodeURIComponent(targetPage.slug) + cleanQs, seoOrigin(u)).toString(), 301);
+          if (req.method === "GET" || req.method === "HEAD") {
+            // Verified legacy slug redirects: allow / and /games/* directly; verify D1 targets before 301.
+            const legacyTarget = LEGACY_SLUG_REDIRECTS[slug.toLowerCase()];
+            if (legacyTarget) {
+              if (legacyTarget === "/" || legacyTarget.startsWith("/games/")) {
+                return Response.redirect(new URL(appendLangNe(legacyTarget, cleanQs), seoOrigin(u)).toString(), 301);
               }
-            } catch (_) {}
+              const targetSlug = legacyTarget.replace(/^\//, "");
+              try {
+                const targetPage = await env.DB.prepare("SELECT slug FROM pages WHERE slug=? AND published=1").bind(targetSlug).first();
+                if (targetPage) {
+                  return Response.redirect(new URL("/" + encodeURIComponent(targetPage.slug) + cleanQs, seoOrigin(u)).toString(), 301);
+                }
+              } catch (_) {}
+            }
+            // Verified legacy department slug aliases (e.g. /games-entertainment -> /games/).
+            const legacyDeptSlug = LEGACY_DEPT_REDIRECTS[slug.toLowerCase()];
+            if (legacyDeptSlug) {
+              if (legacyDeptSlug === "games") {
+                return Response.redirect(new URL(appendLangNe("/games/", cleanQs), seoOrigin(u)).toString(), 301);
+              }
+              try {
+                const targetDept = await findVisibleDepartment(env, legacyDeptSlug);
+                if (targetDept) {
+                  return Response.redirect(new URL(`/${encodeURIComponent(targetDept.slug || targetDept.id)}${cleanQs}`, seoOrigin(u)).toString(), 301);
+                }
+              } catch (_) {}
+            }
+            // Dynamic auto-managed redirect registry (auto-updated on dept/page create, edit, delete).
+            const autoTarget = await resolveVerifiedAutoRedirect(env, `/${slug}`);
+            if (autoTarget) {
+              return Response.redirect(new URL(appendLangNe(autoTarget, cleanQs), seoOrigin(u)).toString(), 301);
+            }
           }
         }
       }
