@@ -2799,14 +2799,38 @@ function openAddAppSheet(_availPages,onAdded){
 
 async function toggleMaintenanceConfirm(a,refresh){
   const next=!a.maintenance_mode;
-  openConfirmSheet({
-    title:next?'Turn ON Maintenance?':'Turn OFF Maintenance?',
-    message:next?`Visitors of "${a.name}" will receive the maintenance notice until you turn it back off.`:`"${a.name}" will return to normal operation.`,
-    confirmLabel:next?'Turn ON':'Turn OFF',
-    danger:next,
-    onConfirm:async()=>{
-      await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify({maintenance_mode:next})});
-      showToast(next?'Maintenance ON':'Maintenance OFF','ok');
+  if(!next){
+    openConfirmSheet({
+      title:`Turn OFF Maintenance · ${a.name}?`,
+      message:`"${a.name}" will return to normal operation and its temporary Maintenance message will automatically clear (Broadcast Notice stays untouched).`,
+      confirmLabel:'OK · Turn OFF',
+      danger:false,
+      onConfirm:async()=>{
+        await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify({maintenance_mode:false})});
+        showToast('Maintenance OFF · message cleared','ok');
+        refresh();
+      }
+    });
+    return;
+  }
+  openFormSheet({
+    title:`Turn ON Maintenance · ${a.name}`,
+    subtitle:'Write the notice shown inside the Maintenance banner/page and tap OK.',
+    submitLabel:'OK · Turn ON Maintenance',
+    fields:[
+      {name:'maintenance_msg_ne',label:'Maintenance Message (NE)',type:'textarea',rows:2,default:a.maintenance_msg_ne||'केही समयको लागि मर्मत तथा सुधार कार्य भइरहेको छ। छिट्टै पुनः खुल्नेछ।',placeholder:'केही समयमा पुनः खुल्नेछ।'},
+      {name:'maintenance_msg_en',label:'Maintenance Message (EN)',type:'textarea',rows:2,default:a.maintenance_msg_en||'Scheduled maintenance is in progress. Please check back shortly.',placeholder:'Back shortly for updates.'}
+    ],
+    onSubmit:async(payload)=>{
+      await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{
+        method:'POST',
+        body:JSON.stringify({
+          maintenance_mode:true,
+          maintenance_msg_ne:payload.maintenance_msg_ne,
+          maintenance_msg_en:payload.maintenance_msg_en
+        })
+      });
+      showToast('Maintenance ON · banner live','ok');
       refresh();
     }
   });
@@ -3191,59 +3215,145 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
   }
 }
 
+const HUB_FESTIVAL_PRESETS=[
+  {
+    id:'dashain',label:'🪔 दशैं',
+    ne:'बडादशैंको हार्दिक मंगलमय शुभकामना! परिवार र आफन्तजनमा सुख, शान्ति र समृद्धि छाओस्।',
+    en:'Wishing everyone a joyful and prosperous Dashain!',
+    html:`<div style="background:linear-gradient(120deg,#7c2d12,#b45309 55%,#d97706);color:#fff7ed;padding:12px 16px;text-align:center;font-weight:700;letter-spacing:.01em">🪔 बडादशैंको हार्दिक मंगलमय शुभकामना — ग्रान्शी परिवार 🌸</div>`
+  },
+  {
+    id:'tihar',label:'✨ तिहार',
+    ne:'शुभ दिपावली तथा तिहारको पावन अवसरमा हार्दिक शुभकामना!',
+    en:'Warm wishes for a bright and blessed Tihar & Deepawali!',
+    html:`<div style="background:linear-gradient(120deg,#1e1b4b,#581c87 55%,#a21caf);color:#fef9c3;padding:12px 16px;text-align:center;font-weight:700">✨ शुभ दिपावली (तिहार) को उज्यालो शुभकामना 🪔🌸</div>`
+  },
+  {
+    id:'newyear',label:'🎉 नयाँ वर्ष',
+    ne:'नयाँ वर्षको हार्दिक मंगलमय शुभकामना! नयाँ ऊर्जा र सफलताको कामना।',
+    en:'Happy New Year! Wishing you peace, growth, and success ahead.',
+    html:`<div style="background:linear-gradient(120deg,#0f172a,#1e3a8a 60%,#0f766e);color:#fef3c7;padding:12px 16px;text-align:center;font-weight:700">🎉 नयाँ वर्षको हार्दिक मंगलमय शुभकामना! ✨</div>`
+  },
+  {
+    id:'alert',label:'📢 विशेष सूचना',
+    ne:'महत्त्वपूर्ण जानकारी: नयाँ सेवा र सुधारहरू थपिएका छन्।',
+    en:'Important announcement: New updates & tools are now live.',
+    html:`<div style="background:linear-gradient(120deg,#064e3b,#047857);color:#ecfdf5;padding:12px 16px;text-align:center;font-weight:700">📢 विशेष सूचना — आजै नयाँ सुविधा र उपकरणहरू प्रयोग गरी हेर्नुहोस् →</div>`
+  }
+];
+
+function safePreviewHtmlFragment(raw){
+  const str=String(raw||'').trim();
+  if(!str)return null;
+  try{
+    const doc=new DOMParser().parseFromString('<div>'+str+'</div>','text/html');
+    const root=doc.body&&doc.body.firstChild;
+    if(!root)return null;
+    const badTags={SCRIPT:1,IFRAME:1,OBJECT:1,EMBED:1,FORM:1,INPUT:1,TEXTAREA:1,SELECT:1,OPTION:1,META:1,LINK:1,BASE:1};
+    const clean=node=>{
+      if(node.nodeType===3)return document.createTextNode(node.nodeValue||'');
+      if(node.nodeType!==1)return null;
+      const tag=String(node.tagName||'').toUpperCase();
+      if(badTags[tag])return null;
+      if(tag==='STYLE'){
+        const css=String(node.textContent||'');
+        if(/@import|expression\s*\(|javascript:/i.test(css))return null;
+        const st=document.createElement('style');st.textContent=css;return st;
+      }
+      const out=document.createElement(tag.toLowerCase());
+      for(const a of node.attributes||[]){
+        const ln=a.name.toLowerCase(),val=String(a.value||'');
+        if(ln.startsWith('on'))continue;
+        if((ln==='href'||ln==='src'||ln==='xlink:href')&&/^\s*(javascript:|vbscript:|data:text\/html)/i.test(val))continue;
+        if(ln==='style'&&/expression\s*\(|javascript:|@import/i.test(val))continue;
+        try{out.setAttribute(a.name,val);}catch(_){}
+      }
+      for(const ch of node.childNodes){const c=clean(ch);if(c)out.appendChild(c);}
+      return out;
+    };
+    const wrap=document.createElement('div');
+    wrap.style.cssText='width:100%;overflow:hidden;border-radius:8px;border:1px solid #e2e8f0';
+    for(const ch of root.childNodes){const c=clean(ch);if(c)wrap.appendChild(c);}
+    return wrap.childNodes.length?wrap:null;
+  }catch(_){return null;}
+}
+
 async function renderCentralNotices(v){
-  const data=await api('/admin/apps');
+  const [data,heroData]=await Promise.all([
+    api('/admin/apps'),
+    api('/admin/hero-slides').catch(()=>({slides:[],pages:[]}))
+  ]);
   const apps=Array.isArray(data.apps)?data.apps:[];
-  const openEditNotice=a=>openFormSheet({
-    title:`Notice & Maintenance · ${a.name}`,
-    subtitle:'Published to /api/public/app-config/'+a.app_id,
-    submitLabel:'Save',
-    fields:[
-      {name:'maintenance_mode',label:'Maintenance Mode (pause service)',type:'checkbox',default:Boolean(a.maintenance_mode)},
-      {name:'maintenance_msg_ne',label:'Maintenance Message (NE)',type:'text',default:a.maintenance_msg_ne||'',placeholder:'केही समयमा पुनः खुल्नेछ।'},
-      {name:'maintenance_msg_en',label:'Maintenance Message (EN)',type:'text',default:a.maintenance_msg_en||'',placeholder:'Back shortly for updates.'},
-      {name:'notice_level',label:'Notice Level',type:'select',default:a.notice_level||'info',options:[{value:'info',label:'Info'},{value:'warn',label:'Warning'},{value:'critical',label:'Critical'}]},
-      {name:'notice_ne',label:'Notice (NE)',type:'textarea',rows:2,default:a.notice_ne||'',placeholder:'एपभित्र देखिने सूचना'},
-      {name:'notice_en',label:'Notice (EN)',type:'textarea',rows:2,default:a.notice_en||'',placeholder:'Optional notice banner'}
-    ],
-    onSubmit:async(payload)=>{
-      await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify(payload)});
-      showToast('Saved','ok');
-      renderCentralNotices(v);
-    }
-  });
+  const slides=Array.isArray(heroData.slides)?heroData.slides:[];
+  const pubPages=Array.isArray(heroData.pages)?heroData.pages:[];
+
+  const openEditBroadcast=a=>{
+    const {body,close}=openSheetBase(`Broadcast Notice · ${a.name}`,'Independent of Maintenance Mode · supports text & Custom HTML');
+    body.innerHTML=`<form id="ebForm">
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Notice Level</label>
+      <select id="ebLevel"><option value="info" ${a.notice_level==='info'?'selected':''}>Info</option><option value="warn" ${a.notice_level==='warn'?'selected':''}>Warning</option><option value="critical" ${a.notice_level==='critical'?'selected':''}>Critical</option></select>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Quick Festival / Special Templates</label>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0 10px">
+        ${HUB_FESTIVAL_PRESETS.map((p,idx)=>`<button type="button" class="btn btn-ghost" data-eb-tpl="${idx}" style="padding:5px 9px;font-size:12px">${esc(p.label)}</button>`).join('')}
+      </div>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Notice Text (NE)</label>
+      <textarea id="ebNe" rows="2" placeholder="प्रयोगकर्तालाई देखिने सूचना">${esc(a.notice_ne||'')}</textarea>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Notice Text (EN)</label>
+      <textarea id="ebEn" rows="2" placeholder="Optional banner text">${esc(a.notice_en||'')}</textarea>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Custom HTML Banner (optional — safe HTML/CSS, scripts stripped)</label>
+      <textarea id="ebHtml" rows="4" style="font-family:ui-monospace,monospace;font-size:12.5px" placeholder="<div style=&quot;...&quot;>चाडपर्व शुभकामना वा विशेष ब्यानर HTML</div>">${esc(a.notice_html||'')}</textarea>
+      <div id="ebPrevWrap" style="margin:6px 0 10px"></div>
+      <p id="ebErr" class="muted" style="color:#b91c1c;margin:0 0 8px"></p>
+      <div class="row" style="justify-content:space-between;gap:8px">
+        <button type="button" class="btn btn-ghost" id="ebClear">Clear Notice</button>
+        <button type="submit" class="btn gold">Save Notice</button>
+      </div>
+    </form>`;
+    const renderPrev=()=>{
+      const box=$('#ebPrevWrap',body);box.innerHTML='';
+      const frag=safePreviewHtmlFragment($('#ebHtml',body).value);
+      if(frag){const lb=document.createElement('div');lb.className='hint-micro';lb.textContent='Safe HTML Preview:';box.appendChild(lb);box.appendChild(frag);}
+    };
+    renderPrev();
+    $('#ebHtml',body).oninput=renderPrev;
+    $$('[data-eb-tpl]',body).forEach(b=>b.onclick=()=>{
+      const p=HUB_FESTIVAL_PRESETS[Number(b.dataset.ebTpl)];if(!p)return;
+      $('#ebNe',body).value=p.ne;$('#ebEn',body).value=p.en;$('#ebHtml',body).value=p.html;renderPrev();
+    });
+    $('#ebClear',body).onclick=async()=>{
+      try{
+        await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify({notice_en:'',notice_ne:'',notice_html:''})});
+        close();showToast('Broadcast notice cleared','ok');renderCentralNotices(v);
+      }catch(e){$('#ebErr',body).textContent=e.message;}
+    };
+    $('#ebForm',body).onsubmit=async e=>{
+      e.preventDefault();$('#ebErr',body).textContent='';
+      try{
+        await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/config',{method:'POST',body:JSON.stringify({
+          notice_level:$('#ebLevel',body).value,
+          notice_ne:$('#ebNe',body).value.trim(),
+          notice_en:$('#ebEn',body).value.trim(),
+          notice_html:$('#ebHtml',body).value.trim()
+        })});
+        close();showToast('Broadcast notice saved','ok');renderCentralNotices(v);
+      }catch(err){$('#ebErr',body).textContent=err.message||'Failed';}
+    };
+  };
+
   const openRowMenu=a=>openActionSheet({
     title:a.name,
-    subtitle:a.maintenance_mode?'Maintenance ON':'Normal',
+    subtitle:(a.maintenance_mode?'Maintenance ON':'Normal')+(a.notice_html?' · Custom HTML Notice':''),
     actions:[
-      {label:'Edit Notice & Maintenance',onClick:()=>openEditNotice(a)},
-      {label:a.maintenance_mode?'Turn OFF Maintenance':'Turn ON Maintenance',onClick:()=>toggleMaintenanceConfirm(a,()=>renderCentralNotices(v))},
+      {label:a.maintenance_mode?'Turn OFF Maintenance (clears message)':'Turn ON Maintenance (write message)…',onClick:()=>toggleMaintenanceConfirm(a,()=>renderCentralNotices(v))},
+      {label:'Edit Broadcast Notice / HTML Banner',onClick:()=>openEditBroadcast(a)},
       {label:'Open App Overview',onClick:()=>{_hubFocusAppId=a.app_id;_hubPropTab='overview';tab('apps');}},
       {label:'Copy Remote Config URL',onClick:()=>copyHubText(location.origin+'/api/public/app-config/'+encodeURIComponent(a.app_id),'Config URL copied')},
       ...(a.is_builtin?[]:[{label:'Copy Web Guard Script',onClick:()=>copyHubText('<script src="'+location.origin+'/embed/app-guard.js?app='+encodeURIComponent(a.app_id)+'" defer><\/'+'script>','Embed script copied — paste inside external app HTML <head> or <body>')}])
     ]
   });
 
-  const maintCount=apps.filter(a=>a.maintenance_mode).length;
-  const activeNoticeCount=apps.filter(a=>a.notice_en||a.notice_ne).length;
-  const cards=apps.map((a,i)=>{
-    const preview=a.notice_ne||a.notice_en||'No active notice';
-    const lvl=a.notice_level||'info';
-    const lvlBadge=(a.notice_en||a.notice_ne)?`<span class="${lvl==='critical'?'sev-critical':lvl==='warn'?'sev-warn':'muted'}" style="font-size:11.5px;text-transform:uppercase">${esc(lvl)}</span>`:'';
-    return `<div class="arow ${a.maintenance_mode?'is-flagship':''}" data-nc-row="${i}">
-      <div class="arow-main">
-        <div class="arow-title"><span class="sdot ${a.maintenance_mode?'maintenance':'live'}"></span><span>${esc(a.name)}</span>${lvlBadge}</div>
-        <div class="arow-sub">${a.maintenance_mode?'<b class="st-maintenance">Maintenance ON</b> · ':''}<span>${esc(preview)}</span></div>
-      </div>
-      <div class="row" style="gap:4px;align-items:center;flex-wrap:nowrap">
-        <label class="sw" title="Maintenance Mode"><input type="checkbox" data-nc-sw="${i}" ${a.maintenance_mode?'checked':''}><i></i></label>
-        <button type="button" class="icon-dots" data-nc-menu="${i}" aria-label="Options">⋮</button>
-      </div>
-    </div>`;
-  }).join('');
-
   const openBroadcastSheet=()=>{
-    const {body}=openSheetBase('Broadcast Notice','Send a general announcement to all or selected apps');
+    const {body,close}=openSheetBase('Broadcast Notice / Special Banner','Shown to visitors; re-appears cleanly when returning from background');
     body.innerHTML=`<form id="bcForm">
       <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin:4px 0">Send to</label>
       <div class="row" style="gap:10px;margin:4px 0 8px;flex-wrap:wrap">
@@ -3255,16 +3365,33 @@ async function renderCentralNotices(v){
       </div>
       <label style="display:block;font-size:12px;font-weight:700;color:#334155">Notice Level</label>
       <select id="bcLevel"><option value="info">Info</option><option value="warn">Warning</option><option value="critical">Critical</option></select>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Festival &amp; Special Templates</label>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0 10px">
+        ${HUB_FESTIVAL_PRESETS.map((p,idx)=>`<button type="button" class="btn btn-ghost" data-bc-tpl="${idx}" style="padding:5px 9px;font-size:12px">${esc(p.label)}</button>`).join('')}
+      </div>
       <label style="display:block;font-size:12px;font-weight:700;color:#334155">Message (NE)</label>
       <textarea id="bcNe" rows="2" placeholder="प्रयोगकर्तालाई देखिने सामान्य सूचना"></textarea>
       <label style="display:block;font-size:12px;font-weight:700;color:#334155">Message (EN)</label>
       <textarea id="bcEn" rows="2" placeholder="General announcement shown across selected apps"></textarea>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Custom HTML Banner (optional — safe HTML/CSS, no scripts)</label>
+      <textarea id="bcHtml" rows="4" style="font-family:ui-monospace,monospace;font-size:12.5px" placeholder="<div style=&quot;...&quot;>चाडबाड शुभकामना ब्यानर HTML</div>"></textarea>
+      <div id="bcPrevWrap" style="margin:6px 0 10px"></div>
       <p id="bcErr" class="muted" style="color:#b91c1c;margin:0 0 8px"></p>
       <div class="row" style="justify-content:space-between;gap:8px">
         <button type="button" class="btn btn-ghost" id="bcClear">Clear Notices</button>
-        <button type="submit" class="btn gold" id="bcSend">Send Notice</button>
+        <button type="submit" class="btn gold" id="bcSend">Send Broadcast</button>
       </div>
     </form>`;
+    const renderPrev=()=>{
+      const box=$('#bcPrevWrap',body);box.innerHTML='';
+      const frag=safePreviewHtmlFragment($('#bcHtml',body).value);
+      if(frag){const lb=document.createElement('div');lb.className='hint-micro';lb.textContent='Safe HTML Preview:';box.appendChild(lb);box.appendChild(frag);}
+    };
+    $('#bcHtml',body).oninput=renderPrev;
+    $$('[data-bc-tpl]',body).forEach(b=>b.onclick=()=>{
+      const p=HUB_FESTIVAL_PRESETS[Number(b.dataset.bcTpl)];if(!p)return;
+      $('#bcNe',body).value=p.ne;$('#bcEn',body).value=p.en;$('#bcHtml',body).value=p.html;renderPrev();
+    });
     $$('input[name="bcTarget"]',body).forEach(r=>r.onchange=()=>{
       const pick=$('input[name="bcTarget"]:checked',body)?.value==='pick';
       $('#bcPickBox',body).classList.toggle('hidden',!pick);
@@ -3278,14 +3405,15 @@ async function renderCentralNotices(v){
         clear,target,app_ids,
         notice_level:$('#bcLevel',body).value,
         notice_ne:$('#bcNe',body).value.trim(),
-        notice_en:$('#bcEn',body).value.trim()
+        notice_en:$('#bcEn',body).value.trim(),
+        notice_html:$('#bcHtml',body).value.trim()
       })});
-      closeSheets();
+      close();
       showToast(clear?`Cleared notice on ${r.updated} app(s)`:`Sent to ${r.updated} app(s)`,'ok');
       renderCentralNotices(v);
     };
     $('#bcClear',body).onclick=async()=>{
-      if(!await askConfirm('Clear active general notice on the selected app(s)?','Clear notices?','Clear',true))return;
+      if(!await askConfirm('Clear active Broadcast Notice on selected app(s)? (Maintenance messages are unaffected.)','Clear broadcast notices?','Clear',true))return;
       try{await submitBroadcast(true);}catch(e){showToast(e.message,'err');}
     };
     $('#bcForm',body).onsubmit=async e=>{
@@ -3294,25 +3422,222 @@ async function renderCentralNotices(v){
     };
   };
 
+  const openHeroSlideEditor=(existingSlide)=>{
+    const isNew=!existingSlide;
+    const s=existingSlide||{slide_type:'page',page_slug:'',title_en:'',title_ne:'',subtitle_en:'',subtitle_ne:'',image_url:'',custom_html:'',target_url:'',cta_en:'',cta_ne:'',theme:'navy',duration_sec:6,enabled:1,sort_order:slides.length};
+    const {body,close}=openSheetBase(isNew?'Add Hero Slide / Pin Page':'Edit Hero Slide','Appears inside the animated homepage Hero Showcase carousel');
+    body.innerHTML=`<form id="hsForm">
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Slide Type</label>
+      <select id="hsType">
+        <option value="page" ${s.slide_type==='page'?'selected':''}>Pin Published Website Page (tap to open)</option>
+        <option value="broadcast" ${s.slide_type==='broadcast'?'selected':''}>Broadcast / Festival Message Slide</option>
+        <option value="html" ${s.slide_type==='html'?'selected':''}>Custom HTML Slide</option>
+      </select>
+      <div id="hsPageWrap">
+        <label style="display:block;font-size:12px;font-weight:700;color:#334155">Select Published Page to Pin</label>
+        <select id="hsPageSlug">
+          <option value="">— Choose a page —</option>
+          ${pubPages.map(p=>`<option value="${esc(p.slug)}" ${s.page_slug===p.slug?'selected':''}>${esc((p.title_ne||p.title_en||p.slug)+' (/'+p.slug+')')}</option>`).join('')}
+        </select>
+      </div>
+      <div id="hsTplWrap" class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">
+        ${HUB_FESTIVAL_PRESETS.map((p,idx)=>`<button type="button" class="btn btn-ghost" data-hs-tpl="${idx}" style="padding:4px 8px;font-size:11.5px">${esc(p.label)}</button>`).join('')}
+      </div>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Headline (NE)</label>
+      <input id="hsTitleNe" type="text" value="${esc(s.title_ne||'')}" placeholder="मुख्य शीर्षक (नेपाली)">
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Headline (EN)</label>
+      <input id="hsTitleEn" type="text" value="${esc(s.title_en||'')}" placeholder="Slide headline">
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Subtitle / Message (NE)</label>
+      <textarea id="hsSubNe" rows="2" placeholder="छोटो विवरण वा सन्देश">${esc(s.subtitle_ne||'')}</textarea>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Subtitle / Message (EN)</label>
+      <textarea id="hsSubEn" rows="2" placeholder="Short summary or announcement">${esc(s.subtitle_en||'')}</textarea>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155">Backdrop Image (URL or Upload)</label>
+      <div class="row" style="gap:6px;align-items:center;margin-bottom:8px">
+        <input id="hsImg" type="text" value="${esc(s.image_url||'')}" placeholder="/media/... or https://..." style="flex:1;margin:0">
+        <label class="btn btn-ghost" style="margin:0;cursor:pointer;white-space:nowrap">Upload<input type="file" id="hsImgFile" accept="image/*" hidden></label>
+      </div>
+      <div id="hsTargetWrap">
+        <label style="display:block;font-size:12px;font-weight:700;color:#334155">Click Destination URL (optional)</label>
+        <input id="hsTarget" type="text" value="${esc(s.target_url||'')}" placeholder="/apps or https://...">
+      </div>
+      <div class="row" style="gap:8px">
+        <div style="flex:1"><label style="display:block;font-size:12px;font-weight:700;color:#334155">Theme</label><select id="hsTheme"><option value="navy" ${s.theme==='navy'?'selected':''}>Navy Editorial</option><option value="gold" ${s.theme==='gold'?'selected':''}>Warm Gold</option><option value="emerald" ${s.theme==='emerald'?'selected':''}>Festival Emerald</option><option value="crimson" ${s.theme==='crimson'?'selected':''}>Crimson Festive</option></select></div>
+        <div style="width:120px"><label style="display:block;font-size:12px;font-weight:700;color:#334155">Seconds (3-20)</label><input id="hsDur" type="number" min="3" max="20" value="${Number(s.duration_sec||6)}"></div>
+      </div>
+      <div id="hsHtmlWrap">
+        <label style="display:block;font-size:12px;font-weight:700;color:#334155">Custom HTML Content (optional / for HTML slide)</label>
+        <textarea id="hsHtml" rows="4" style="font-family:ui-monospace,monospace;font-size:12.5px" placeholder="<div style=&quot;...&quot;>...</div>">${esc(s.custom_html||'')}</textarea>
+        <div id="hsPrevWrap" style="margin:6px 0 8px"></div>
+      </div>
+      <label style="display:flex;align-items:center;justify-content:space-between;margin:8px 0;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc"><span>Show Slide on Homepage</span><input id="hsEnabled" type="checkbox" ${s.enabled!==0?'checked':''} style="width:20px;height:20px;margin:0"></label>
+      <p id="hsErr" class="muted" style="color:#b91c1c;margin:0 0 8px"></p>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button type="button" class="btn btn-ghost" data-hs-cancel>Cancel</button>
+        <button type="submit" class="btn gold">${isNew?'Add Slide':'Save Slide'}</button>
+      </div>
+    </form>`;
+    body.querySelector('[data-hs-cancel]').onclick=close;
+    const syncType=()=>{
+      const tp=$('#hsType',body).value;
+      $('#hsPageWrap',body).classList.toggle('hidden',tp!=='page');
+      $('#hsTargetWrap',body).classList.toggle('hidden',tp==='page');
+      $('#hsTplWrap',body).classList.toggle('hidden',tp==='page');
+    };
+    syncType();
+    $('#hsType',body).onchange=syncType;
+    $('#hsPageSlug',body).onchange=()=>{
+      const pg=pubPages.find(p=>p.slug===$('#hsPageSlug',body).value);
+      if(!pg)return;
+      if(!$('#hsTitleEn',body).value.trim())$('#hsTitleEn',body).value=pg.title_en||pg.slug;
+      if(!$('#hsTitleNe',body).value.trim())$('#hsTitleNe',body).value=pg.title_ne||pg.title_en||'';
+      if(!$('#hsSubEn',body).value.trim())$('#hsSubEn',body).value=pg.description_en||'';
+      if(!$('#hsSubNe',body).value.trim())$('#hsSubNe',body).value=pg.description_ne||pg.description_en||'';
+      if(!$('#hsImg',body).value.trim()&&pg.thumbnail_image)$('#hsImg',body).value=pg.thumbnail_image;
+    };
+    const drawHsPrev=()=>{
+      const box=$('#hsPrevWrap',body);box.innerHTML='';
+      const frag=safePreviewHtmlFragment($('#hsHtml',body).value);
+      if(frag){const lb=document.createElement('div');lb.className='hint-micro';lb.textContent='Safe HTML Preview:';box.appendChild(lb);box.appendChild(frag);}
+    };
+    drawHsPrev();
+    $('#hsHtml',body).oninput=drawHsPrev;
+    $$('[data-hs-tpl]',body).forEach(b=>b.onclick=()=>{
+      const p=HUB_FESTIVAL_PRESETS[Number(b.dataset.hsTpl)];if(!p)return;
+      $('#hsTitleNe',body).value=p.ne;$('#hsTitleEn',body).value=p.en;$('#hsHtml',body).value=p.html;drawHsPrev();
+    });
+    $('#hsImgFile',body).onchange=async ev=>{
+      const raw=ev.target.files?.[0];if(!raw)return;
+      try{
+        const comp=await compressImageUnder50KB(raw);
+        const r=await fetch('/api/admin/media/upload',{method:'POST',headers:{'content-type':comp.type||'image/webp','x-file-name':encodeURIComponent(comp.name)},body:comp.blob});
+        const res=await r.json();if(!r.ok)throw new Error(res.error||'Upload failed');
+        $('#hsImg',body).value=res.url||'';
+        showToast('Slide image uploaded','ok');
+      }catch(e){showToast(e.message||'Upload failed','err');}
+      ev.target.value='';
+    };
+    $('#hsForm',body).onsubmit=async e=>{
+      e.preventDefault();$('#hsErr',body).textContent='';
+      const payload={
+        id:s.id||undefined,
+        slide_type:$('#hsType',body).value,
+        page_slug:$('#hsPageSlug',body).value,
+        title_ne:$('#hsTitleNe',body).value.trim(),
+        title_en:$('#hsTitleEn',body).value.trim(),
+        subtitle_ne:$('#hsSubNe',body).value.trim(),
+        subtitle_en:$('#hsSubEn',body).value.trim(),
+        image_url:$('#hsImg',body).value.trim(),
+        target_url:$('#hsTarget',body).value.trim(),
+        theme:$('#hsTheme',body).value,
+        duration_sec:Number($('#hsDur',body).value||6),
+        custom_html:$('#hsHtml',body).value.trim(),
+        enabled:$('#hsEnabled',body).checked?1:0,
+        sort_order:Number(s.sort_order??slides.length)
+      };
+      try{
+        await api('/admin/hero-slides',{method:'POST',body:JSON.stringify(payload)});
+        close();showToast(isNew?'Hero slide added':'Hero slide updated','ok');
+        renderCentralNotices(v);
+      }catch(err){$('#hsErr',body).textContent=err.message||'Failed';}
+    };
+  };
+
+  const maintCount=apps.filter(a=>a.maintenance_mode).length;
+  const activeNoticeCount=apps.filter(a=>a.notice_en||a.notice_ne||a.notice_html).length;
+  const activeSlidesCount=slides.filter(s=>Number(s.enabled)!==0).length;
+
+  const maintRows=apps.map((a,i)=>{
+    const mMsg=a.maintenance_msg_ne||a.maintenance_msg_en||'Normal operation';
+    return `<div class="arow ${a.maintenance_mode?'is-flagship':''}" data-nc-mrow="${i}">
+      <div class="arow-main">
+        <div class="arow-title"><span class="sdot ${a.maintenance_mode?'maintenance':'live'}"></span><span>${esc(a.name)}</span></div>
+        <div class="arow-sub">${a.maintenance_mode?'<b class="st-maintenance">Maintenance ON</b> · ':''}<span>${esc(mMsg)}</span></div>
+      </div>
+      <div class="row" style="gap:4px;align-items:center;flex-wrap:nowrap">
+        <label class="sw" title="Maintenance Mode"><input type="checkbox" data-nc-sw="${i}" ${a.maintenance_mode?'checked':''}><i></i></label>
+        <button type="button" class="icon-dots" data-nc-menu="${i}" aria-label="Options">⋮</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const noticeRows=apps.map((a,i)=>{
+    const hasHtml=Boolean(a.notice_html);
+    const preview=a.notice_ne||a.notice_en||(hasHtml?'Custom HTML Festival/Special Banner':'No active broadcast notice');
+    const lvl=a.notice_level||'info';
+    const hasAny=Boolean(a.notice_en||a.notice_ne||hasHtml);
+    const lvlBadge=hasAny?`<span class="${lvl==='critical'?'sev-critical':lvl==='warn'?'sev-warn':'muted'}" style="font-size:11.5px;text-transform:uppercase">${esc(hasHtml?'HTML · '+lvl:lvl)}</span>`:'';
+    return `<div class="arow" data-nc-nrow="${i}">
+      <div class="arow-main">
+        <div class="arow-title"><span>${esc(a.name)}</span>${lvlBadge}</div>
+        <div class="arow-sub"><span>${esc(preview)}</span></div>
+      </div>
+      <div class="row" style="gap:4px;align-items:center;flex-wrap:nowrap">
+        <button type="button" class="btn btn-ghost" data-nc-editn="${i}" style="padding:5px 10px;font-size:12px">Edit</button>
+        <button type="button" class="icon-dots" data-nc-nmenu="${i}" aria-label="Options">⋮</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const slideRows=slides.map((s,i)=>{
+    const typeLabel=s.slide_type==='page'?'Pinned Page':(s.slide_type==='html'?'HTML Slide':'Broadcast');
+    const heading=s.title_ne||s.title_en||(s.page_slug?'/'+s.page_slug:'Slide #'+(i+1));
+    const sub=[typeLabel,s.page_slug?'/'+s.page_slug:'',Number(s.duration_sec||6)+'s',s.theme||'navy'].filter(Boolean).join(' · ');
+    return `<div class="arow" data-hs-row="${i}">
+      <div class="arow-main">
+        <div class="arow-title"><span class="sdot ${Number(s.enabled)!==0?'live':'off'}"></span><span>${esc(heading)}</span></div>
+        <div class="arow-sub">${esc(sub)}</div>
+      </div>
+      <div class="row" style="gap:4px;align-items:center;flex-wrap:nowrap">
+        <button type="button" class="btn btn-ghost" data-hs-up="${i}" ${i===0?'disabled':''} style="padding:4px 8px;font-size:12px" title="Move Up">↑</button>
+        <button type="button" class="btn btn-ghost" data-hs-dn="${i}" ${i===slides.length-1?'disabled':''} style="padding:4px 8px;font-size:12px" title="Move Down">↓</button>
+        <button type="button" class="btn btn-ghost" data-hs-edit="${i}" style="padding:4px 9px;font-size:12px">Edit</button>
+        <button type="button" class="btn btn-ghost" data-hs-del="${i}" style="padding:4px 8px;font-size:12px;color:#b91c1c" title="Delete">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+
   v.innerHTML=`
     <div class="ov-stats ov-stats-4">
-      <div class="ov-stat" style="cursor:default"><small>All Apps</small><strong>${apps.length}</strong></div>
       <div class="ov-stat" style="cursor:default"><small>Maintenance</small><strong class="${maintCount?'st-maintenance':''}">${maintCount}</strong></div>
-      <div class="ov-stat" style="cursor:default"><small>Active Notices</small><strong>${activeNoticeCount}</strong></div>
+      <div class="ov-stat" style="cursor:default"><small>Broadcasts</small><strong>${activeNoticeCount}</strong></div>
+      <div class="ov-stat" style="cursor:default"><small>Hero Slides</small><strong>${activeSlidesCount}</strong></div>
       <button type="button" class="ov-stat" id="ncGoInbox"><small>Inbox</small><strong>Errors / FB</strong></button>
     </div>
+
     <div class="prop-list">
       <div class="prop-head">
         <div>
-          <h2>Notices &amp; Maintenance</h2>
-          <p class="hint-micro" style="margin:2px 0 0">Broadcast to all apps or tap any row · Toggle switch for Maintenance</p>
+          <h2>1 · Maintenance Mode</h2>
+          <p class="hint-micro" style="margin:2px 0 0">Turn ON to type reason + OK · Turning OFF auto-clears Maintenance message</p>
         </div>
-        <button type="button" class="btn gold" id="ncBroadcastBtn" style="padding:7px 12px;font-size:12.5px">Send Notice</button>
       </div>
-      ${cards||'<p class="muted" style="padding:14px">No apps found.</p>'}
+      ${maintRows||'<p class="muted" style="padding:14px">No apps found.</p>'}
+    </div>
+
+    <div class="prop-list">
+      <div class="prop-head">
+        <div>
+          <h2>2 · Broadcast Notice &amp; Festival HTML Banners</h2>
+          <p class="hint-micro" style="margin:2px 0 0">Separate from Maintenance · Dismissed banners re-appear on app/tab resume</p>
+        </div>
+        <button type="button" class="btn gold" id="ncBroadcastBtn" style="padding:7px 12px;font-size:12.5px">Send Broadcast</button>
+      </div>
+      ${noticeRows||'<p class="muted" style="padding:14px">No apps found.</p>'}
+    </div>
+
+    <div class="prop-list">
+      <div class="prop-head">
+        <div>
+          <h2>3 · Homepage Hero Showcase &amp; Pinned Pages</h2>
+          <p class="hint-micro" style="margin:2px 0 0">Pin website pages or animated festival/broadcast slides — tap anywhere on a slide to open</p>
+        </div>
+        <button type="button" class="btn gold" id="hsAddBtn" style="padding:7px 12px;font-size:12.5px">+ Add Slide / Pin Page</button>
+      </div>
+      ${slideRows||'<p class="muted" style="padding:14px">No custom hero slides yet — popular tools rotate automatically until you add slides.</p>'}
     </div>`;
 
   $('#ncBroadcastBtn',v).onclick=openBroadcastSheet;
+  $('#hsAddBtn',v).onclick=()=>openHeroSlideEditor(null);
   $('#ncGoInbox',v).onclick=()=>{_inboxTab='all';_inboxFilter={app_id:'',source:'error',status:''};tab('inbox');};
   $$('[data-nc-sw]',v).forEach(inp=>{
     inp.onclick=e=>{
@@ -3324,12 +3649,42 @@ async function renderCentralNotices(v){
   $$('[data-nc-menu]',v).forEach(btn=>{
     btn.onclick=e=>{e.stopPropagation();const a=apps[Number(btn.dataset.ncMenu)];if(a)openRowMenu(a);};
   });
-  $$('[data-nc-row]',v).forEach(row=>{
-    const a=apps[Number(row.dataset.ncRow)];
-    if(!a)return;
-    attachLongPress(row,()=>openRowMenu(a));
-    row.onclick=e=>{if(e.target.closest('button,label.sw,input')||row.dataset.lpHeld)return;openEditNotice(a);};
+  $$('[data-nc-nmenu]',v).forEach(btn=>{
+    btn.onclick=e=>{e.stopPropagation();const a=apps[Number(btn.dataset.ncNmenu)];if(a)openRowMenu(a);};
   });
+  $$('[data-nc-editn]',v).forEach(btn=>{
+    btn.onclick=e=>{e.stopPropagation();const a=apps[Number(btn.dataset.ncEditn)];if(a)openEditBroadcast(a);};
+  });
+  $$('[data-nc-mrow]',v).forEach(row=>{
+    const a=apps[Number(row.dataset.ncMrow)];
+    if(!a)return;
+    row.onclick=e=>{if(e.target.closest('button,label.sw,input'))return;toggleMaintenanceConfirm(a,()=>renderCentralNotices(v));};
+  });
+  $$('[data-nc-nrow]',v).forEach(row=>{
+    const a=apps[Number(row.dataset.ncNrow)];
+    if(!a)return;
+    row.onclick=e=>{if(e.target.closest('button'))return;openEditBroadcast(a);};
+  });
+  $$('[data-hs-edit]',v).forEach(btn=>{
+    btn.onclick=()=>{const s=slides[Number(btn.dataset.hsEdit)];if(s)openHeroSlideEditor(s);};
+  });
+  $$('[data-hs-del]',v).forEach(btn=>{
+    btn.onclick=async()=>{
+      const s=slides[Number(btn.dataset.hsDel)];if(!s)return;
+      if(!await askConfirm('Remove this slide from the Hero Showcase?','Delete slide?','Delete',true))return;
+      try{await api('/admin/hero-slides/'+Number(s.id)+'/delete',{method:'POST'});showToast('Slide deleted','ok');renderCentralNotices(v);}
+      catch(e){showToast(e.message,'err');}
+    };
+  });
+  const moveSlide=async(idx,delta)=>{
+    const to=idx+delta;if(to<0||to>=slides.length)return;
+    const ordered=slides.map(x=>x.id);
+    const [moved]=ordered.splice(idx,1);ordered.splice(to,0,moved);
+    try{await api('/admin/hero-slides/reorder',{method:'POST',body:JSON.stringify({ids:ordered})});renderCentralNotices(v);}
+    catch(e){showToast(e.message,'err');}
+  };
+  $$('[data-hs-up]',v).forEach(btn=>{btn.onclick=()=>moveSlide(Number(btn.dataset.hsUp),-1);});
+  $$('[data-hs-dn]',v).forEach(btn=>{btn.onclick=()=>moveSlide(Number(btn.dataset.hsDn),1);});
 }
 
 function buildMasterAppPrompt(a){

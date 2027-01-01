@@ -181,9 +181,31 @@ async function ensureHubTables(env) {
     "permissions_summary_ne TEXT NOT NULL DEFAULT ''",
     "screenshots_json TEXT NOT NULL DEFAULT '[]'",
     "auto_sync_at TEXT NOT NULL DEFAULT ''",
+    "notice_html TEXT NOT NULL DEFAULT ''",
   ]) {
     try { await env.DB.prepare(`ALTER TABLE connected_apps ADD COLUMN ${colDef}`).run(); } catch {}
   }
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS hero_slides (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slide_type TEXT NOT NULL DEFAULT 'broadcast',
+    page_slug TEXT NOT NULL DEFAULT '',
+    title_en TEXT NOT NULL DEFAULT '',
+    title_ne TEXT NOT NULL DEFAULT '',
+    subtitle_en TEXT NOT NULL DEFAULT '',
+    subtitle_ne TEXT NOT NULL DEFAULT '',
+    image_url TEXT NOT NULL DEFAULT '',
+    custom_html TEXT NOT NULL DEFAULT '',
+    target_url TEXT NOT NULL DEFAULT '',
+    cta_en TEXT NOT NULL DEFAULT '',
+    cta_ne TEXT NOT NULL DEFAULT '',
+    theme TEXT NOT NULL DEFAULT 'navy',
+    duration_sec INTEGER NOT NULL DEFAULT 6,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`).run();
+  try { await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_hero_slides_enabled_order ON hero_slides(enabled, sort_order, id)").run(); } catch {}
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS hub_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     app_id TEXT NOT NULL,
@@ -223,6 +245,24 @@ async function ensureHubTables(env) {
       now
     ).run().catch(() => {});
   }
+}
+
+function sanitizeBannerHtml(raw) {
+  let s = String(raw || "").trim().slice(0, 6000);
+  if (!s) return "";
+  s = s.replace(/<script\b[\s\S]*?<\/script\s*>/gi, "");
+  s = s.replace(/<(iframe|object|embed|applet|form|input|textarea|select|meta|link|base|noscript)\b[\s\S]*?(<\/\1\s*>|>)/gi, "");
+  s = s.replace(/<(script|iframe|object|embed|form|input|meta|link|base)\b[^>]*>/gi, "");
+  s = s.replace(/<\/(script|iframe|object|embed|form|meta|link|base)\s*>/gi, "");
+  s = s.replace(/\son[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  s = s.replace(/\ssrcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  s = s.replace(/(href|src|xlink:href)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^']*'|(?:javascript|vbscript|data\s*:\s*text\/html)[^\s>]*)/gi, '$1="#"');
+  s = s.replace(/@import\b[^;]*(;|$)/gi, "");
+  s = s.replace(/expression\s*\([^)]*\)/gi, "");
+  s = s.replace(/url\s*\(\s*['"]?\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^)]*\)/gi, "none");
+  s = s.replace(/-moz-binding\s*:[^;]*(;|$)/gi, "");
+  s = s.replace(/behavior\s*:[^;]*(;|$)/gi, "");
+  return s.trim();
 }
 
 function normalizeHubAppId(raw) {
@@ -423,9 +463,10 @@ function buildSiteNoticeData(siteApp) {
   if (!siteApp) return null;
   const en = String(siteApp.notice_en || "").trim();
   const ne = String(siteApp.notice_ne || "").trim();
-  if (!en && !ne) return null;
+  const html = sanitizeBannerHtml(siteApp.notice_html || "");
+  if (!en && !ne && !html) return null;
   const level = HUB_NOTICE_LEVELS.has(siteApp.notice_level) ? siteApp.notice_level : "info";
-  return { en, ne, level, updated_at: siteApp.updated_at || "" };
+  return { en, ne, html, level, updated_at: siteApp.updated_at || "" };
 }
 
 function simpleHashStr(str) {
@@ -439,15 +480,19 @@ function renderSiteNoticeBarHtml(noticeData, lang = "en") {
   if (!noticeData) return "";
   const ne = lang === "ne";
   const msg = ne ? (noticeData.ne || noticeData.en || "") : (noticeData.en || noticeData.ne || "");
-  if (!msg) return "";
+  const customHtml = sanitizeBannerHtml(noticeData.html || "");
+  if (!msg && !customHtml) return "";
   const lvl = HUB_NOTICE_LEVELS.has(noticeData.level) ? noticeData.level : "info";
-  const nKey = simpleHashStr(`${lvl}|${noticeData.en}|${noticeData.ne}|${noticeData.updated_at || ""}`);
+  const nKey = simpleHashStr(`${lvl}|${noticeData.en}|${noticeData.ne}|${customHtml.slice(0, 120)}|${noticeData.updated_at || ""}`);
   const badge = lvl === "critical"
     ? (ne ? "अत्यावश्यक सूचना" : "IMPORTANT")
     : lvl === "warn"
       ? (ne ? "सूचना" : "NOTICE")
       : (ne ? "जानकारी" : "UPDATE");
-  return `<div id="granshi-site-notice" class="gsn-bar gsn-${escapeHtml(lvl)}" data-notice-key="${escapeHtml(nKey)}" role="region" aria-label="${ne ? "वेबसाइट सूचना" : "Site Notice"}"><div class="gsn-in"><span class="gsn-badge">${escapeHtml(badge)}</span><span class="gsn-msg">${escapeHtml(msg)}</span><button type="button" class="gsn-close" aria-label="${ne ? "बन्द गर्नुहोस्" : "Dismiss"}" onclick="try{localStorage.setItem('granshi_notice_dismissed','${escapeHtml(nKey)}')}catch(_){}var n=document.getElementById('granshi-site-notice');if(n)n.remove();">✕</button></div></div><style>.gsn-bar{position:relative;z-index:35;width:100%;padding:9px 12px;font:500 13.5px/1.45 "Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;border-bottom:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;box-sizing:border-box}.gsn-bar.gsn-warn{background:#fffbeb;border-bottom-color:#fde68a;color:#92400e}.gsn-bar.gsn-critical{background:#fef2f2;border-bottom-color:#fecaca;color:#991b1b}.gsn-in{width:min(1120px,96%);margin:0 auto;display:flex;align-items:center;gap:10px}.gsn-badge{flex-shrink:0;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:rgba(15,23,42,.08)}.gsn-msg{flex:1;min-width:0;word-break:break-word}.gsn-close{flex-shrink:0;border:0;background:transparent;color:inherit;font-size:14px;line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer;opacity:.75}.gsn-close:hover{opacity:1;background:rgba(15,23,42,.08)}@media print{.gsn-bar{display:none!important}}</style><script>(function(){try{var el=document.getElementById('granshi-site-notice');if(el&&localStorage.getItem('granshi_notice_dismissed')===el.getAttribute('data-notice-key'))el.remove();}catch(_){}})();</script>`;
+  const bodyBlock = customHtml
+    ? `<div class="gsn-html">${customHtml}${msg ? `<div class="gsn-sub">${escapeHtml(msg)}</div>` : ""}</div>`
+    : `<span class="gsn-badge">${escapeHtml(badge)}</span><span class="gsn-msg">${escapeHtml(msg)}</span>`;
+  return `<div id="granshi-site-notice" class="gsn-bar gsn-${escapeHtml(lvl)}${customHtml ? " gsn-custom" : ""}" data-notice-key="${escapeHtml(nKey)}" role="region" aria-label="${ne ? "वेबसाइट सूचना" : "Site Notice"}"><div class="gsn-in">${bodyBlock}<button type="button" class="gsn-close" aria-label="${ne ? "बन्द गर्नुहोस्" : "Dismiss"}" onclick="(function(){var el=document.getElementById('granshi-site-notice');if(!el)return;window.__gsnDismissed=window.__gsnDismissed||{};window.__gsnDismissed['${escapeHtml(nKey)}']=true;el.style.display='none';})();">✕</button></div></div><style>.gsn-bar{position:relative;z-index:35;width:100%;padding:9px 12px;font:500 13.5px/1.45 "Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;border-bottom:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;box-sizing:border-box}.gsn-bar.gsn-warn{background:#fffbeb;border-bottom-color:#fde68a;color:#92400e}.gsn-bar.gsn-critical{background:#fef2f2;border-bottom-color:#fecaca;color:#991b1b}.gsn-bar.gsn-custom{padding:0;background:transparent;border-bottom:0}.gsn-bar.gsn-custom .gsn-in{width:100%;max-width:none;position:relative;display:block}.gsn-bar.gsn-custom .gsn-close{position:absolute;top:8px;right:10px;background:rgba(15,23,42,.55);color:#fff;border-radius:999px;width:28px;height:28px;padding:0;display:grid;place-items:center}.gsn-html{width:100%;overflow:hidden}.gsn-sub{padding:6px 12px;font-size:13px}.gsn-in{width:min(1120px,96%);margin:0 auto;display:flex;align-items:center;gap:10px}.gsn-badge{flex-shrink:0;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:rgba(15,23,42,.08)}.gsn-msg{flex:1;min-width:0;word-break:break-word}.gsn-close{flex-shrink:0;border:0;background:transparent;color:inherit;font-size:14px;line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer;opacity:.78}.gsn-close:hover{opacity:1;background:rgba(15,23,42,.08)}@media print{.gsn-bar{display:none!important}}</style><script>(function(){if(window.__gsnResumeBound)return;window.__gsnResumeBound=true;var wasHidden=false;function restore(){var el=document.getElementById('granshi-site-notice');if(el&&el.style.display==='none'){el.style.display='';window.__gsnDismissed={};}}document.addEventListener('visibilitychange',function(){if(document.hidden){wasHidden=true;}else if(wasHidden){wasHidden=false;restore();}});window.addEventListener('pageshow',function(e){if(e&&e.persisted)restore();});})();</script>`;
 }
 
 function renderSiteMaintenanceHtml(siteApp, lang = "en", settings = {}) {
@@ -574,6 +619,7 @@ function publicAppConfigRow(row) {
     download_count: Number(row.download_count || 0),
     notice_en: row.notice_en || "",
     notice_ne: row.notice_ne || "",
+    notice_html: sanitizeBannerHtml(row.notice_html || ""),
     notice_level: HUB_NOTICE_LEVELS.has(row.notice_level) ? row.notice_level : "info",
     maintenance_mode: Boolean(row.maintenance_mode),
     maintenance_msg_en: row.maintenance_msg_en || "",
@@ -632,6 +678,7 @@ function adminAppRow(row, unreadMap = {}) {
     sort_order: Number(row.sort_order || 0),
     notice_en: row.notice_en || "",
     notice_ne: row.notice_ne || "",
+    notice_html: row.notice_html || "",
     notice_level: row.notice_level || "info",
     maintenance_mode: Boolean(row.maintenance_mode),
     maintenance_msg_en: row.maintenance_msg_en || "",
@@ -1311,7 +1358,54 @@ async function publicHome(env) {
         message_ne: siteApp.maintenance_msg_ne || "",
       }
     : { active: false, message_en: "", message_ne: "" };
-  return { settings, pages, departments: depts, menus, popular, total, hasMore: pages.length < total, site_notice, site_maintenance };
+  const hero_slides = await publicHeroSlides(env);
+  return { settings, pages, departments: depts, menus, popular, total, hasMore: pages.length < total, site_notice, site_maintenance, hero_slides };
+}
+
+async function publicHeroSlides(env) {
+  await ensureHubTables(env);
+  const rows = await safeAll(
+    env,
+    "SELECT * FROM hero_slides WHERE enabled=1 ORDER BY COALESCE(sort_order,0) ASC, id ASC LIMIT 20"
+  );
+  if (!rows.length) return [];
+  const pubPages = await safeAll(
+    env,
+    "SELECT slug, title_en, title_ne, description_en, description_ne, thumbnail_image, thumbnail_title_en, thumbnail_title_ne, thumbnail_summary_en, thumbnail_summary_ne FROM pages WHERE published=1"
+  );
+  const pageBySlug = new Map(pubPages.map((pg) => [String(pg.slug || "").toLowerCase(), pg]));
+  const out = [];
+  for (const s of rows) {
+    const stype = s.slide_type === "page" ? "page" : (s.slide_type === "html" ? "html" : "broadcast");
+    const rawSlug = String(s.page_slug || "").trim().replace(/^\/+|\/+$/g, "");
+    const linked = rawSlug ? pageBySlug.get(rawSlug.toLowerCase()) : null;
+    if (stype === "page" && !linked) {
+      // Auto-skip unpublished/deleted pinned pages so GSC never sees a 404 link on /.
+      continue;
+    }
+    const targetUrl = stype === "page"
+      ? "/" + encodeURIComponent(linked.slug)
+      : sanitizePublicAppConfigUrl(s.target_url || "");
+    const imageUrl = sanitizePublicAppConfigUrl(s.image_url || linked?.thumbnail_image || "");
+    const customHtml = stype === "html" || s.custom_html ? sanitizeBannerHtml(s.custom_html || "") : "";
+    out.push({
+      id: s.id,
+      slide_type: stype,
+      page_slug: linked?.slug || "",
+      title_en: String(s.title_en || linked?.thumbnail_title_en || linked?.title_en || "").trim(),
+      title_ne: String(s.title_ne || linked?.thumbnail_title_ne || linked?.title_ne || "").trim(),
+      subtitle_en: String(s.subtitle_en || linked?.thumbnail_summary_en || linked?.description_en || "").trim(),
+      subtitle_ne: String(s.subtitle_ne || linked?.thumbnail_summary_ne || linked?.description_ne || "").trim(),
+      image_url: imageUrl,
+      custom_html: customHtml,
+      target_url: targetUrl,
+      cta_en: String(s.cta_en || (stype === "page" ? "Open Tool →" : "")).trim(),
+      cta_ne: String(s.cta_ne || (stype === "page" ? "खोल्नुहोस् →" : "")).trim(),
+      theme: String(s.theme || "navy").trim() || "navy",
+      duration_sec: Math.max(3, Math.min(20, Number(s.duration_sec || 6))),
+    });
+  }
+  return out;
 }
 
 function renderBlocks(content, lang = "en") {
@@ -3028,24 +3122,25 @@ async function api(req, env, ctx = null) {
     const clear = x.clear === true || x.clear === 1 || x.clear === "1";
     const noticeEn = clear ? "" : String(x.notice_en || "").trim().slice(0, 600);
     const noticeNe = clear ? "" : String(x.notice_ne || "").trim().slice(0, 600);
+    const noticeHtml = clear ? "" : sanitizeBannerHtml(x.notice_html || "");
     const noticeLevel = HUB_NOTICE_LEVELS.has(String(x.notice_level || "")) ? String(x.notice_level) : "info";
-    if (!clear && !noticeEn && !noticeNe) {
-      return json({ error: "Enter a notice message (Nepali or English), or choose Clear." }, 400);
+    if (!clear && !noticeEn && !noticeNe && !noticeHtml) {
+      return json({ error: "Enter a notice message or Custom HTML banner, or choose Clear." }, 400);
     }
     const targetAll = x.target === "all" || !Array.isArray(x.app_ids) || !x.app_ids.length;
     const now = new Date().toISOString();
     let updatedCount = 0;
     if (targetAll) {
       const r = await env.DB.prepare(
-        "UPDATE connected_apps SET notice_en=?, notice_ne=?, notice_level=?, updated_at=? WHERE enabled=1"
-      ).bind(noticeEn, noticeNe, noticeLevel, now).run();
+        "UPDATE connected_apps SET notice_en=?, notice_ne=?, notice_html=?, notice_level=?, updated_at=? WHERE enabled=1"
+      ).bind(noticeEn, noticeNe, noticeHtml, noticeLevel, now).run();
       updatedCount = Number(r?.meta?.changes || 0);
     } else {
       const ids = [...new Set(x.app_ids.map(normalizeHubAppId).filter(Boolean))].slice(0, 100);
       for (const id of ids) {
         const r = await env.DB.prepare(
-          "UPDATE connected_apps SET notice_en=?, notice_ne=?, notice_level=?, updated_at=? WHERE app_id=?"
-        ).bind(noticeEn, noticeNe, noticeLevel, now, id).run();
+          "UPDATE connected_apps SET notice_en=?, notice_ne=?, notice_html=?, notice_level=?, updated_at=? WHERE app_id=?"
+        ).bind(noticeEn, noticeNe, noticeHtml, noticeLevel, now, id).run();
         updatedCount += Number(r?.meta?.changes || 0);
       }
     }
@@ -3096,10 +3191,21 @@ async function api(req, env, ctx = null) {
     }
     const noticeEn = String(x.notice_en ?? existing.notice_en).trim().slice(0, 600);
     const noticeNe = String(x.notice_ne ?? existing.notice_ne).trim().slice(0, 600);
+    const noticeHtml = x.notice_html !== undefined
+      ? sanitizeBannerHtml(x.notice_html)
+      : sanitizeBannerHtml(existing.notice_html || "");
     const noticeLevel = HUB_NOTICE_LEVELS.has(String(x.notice_level || "")) ? String(x.notice_level) : (existing.notice_level || "info");
-    const maintenanceMode = x.maintenance_mode === true || x.maintenance_mode === 1 || x.maintenance_mode === "1" ? 1 : 0;
-    const maintenanceMsgEn = String(x.maintenance_msg_en ?? existing.maintenance_msg_en).trim().slice(0, 500);
-    const maintenanceMsgNe = String(x.maintenance_msg_ne ?? existing.maintenance_msg_ne).trim().slice(0, 500);
+    const hasMaintParam = x.maintenance_mode !== undefined;
+    const maintenanceMode = hasMaintParam
+      ? (x.maintenance_mode === true || x.maintenance_mode === 1 || x.maintenance_mode === "1" ? 1 : 0)
+      : (existing.maintenance_mode ? 1 : 0);
+    // Turning Maintenance OFF automatically clears maintenance messages while leaving general Broadcast Notice intact.
+    const maintenanceMsgEn = (hasMaintParam && maintenanceMode === 0)
+      ? ""
+      : String(x.maintenance_msg_en ?? existing.maintenance_msg_en).trim().slice(0, 500);
+    const maintenanceMsgNe = (hasMaintParam && maintenanceMode === 0)
+      ? ""
+      : String(x.maintenance_msg_ne ?? existing.maintenance_msg_ne).trim().slice(0, 500);
     let configJsonStr = existing.config_json || "{}";
     if (x.config_json !== undefined) {
       try {
@@ -3144,23 +3250,100 @@ async function api(req, env, ctx = null) {
     const screenshotsJson = x.screenshots !== undefined
       ? JSON.stringify(parseScreenshotsList(x.screenshots))
       : (existing.screenshots_json || "[]");
-    // Auto-synced release fields (latest_version, min_version, icon_url, apk_sha256, apk_size,
-    // release_notes_en/ne, package_name) are intentionally preserved and only updated via /api/hub/heartbeat or /api/hub/release.
     const nextStatus = maintenanceMode ? "maintenance" : (existing.status === "maintenance" ? "live" : existing.status);
     const now = new Date().toISOString();
     await env.DB.prepare(
-      "UPDATE connected_apps SET apk_url=?, description_en=?, description_ne=?, show_in_public=?, sort_order=?, play_store_url=?, privacy_url=?, category=?, min_android=?, content_rating=?, support_email=?, features_en=?, features_ne=?, data_safety_en=?, data_safety_ne=?, permissions_summary_en=?, permissions_summary_ne=?, screenshots_json=?, notice_en=?, notice_ne=?, notice_level=?, maintenance_mode=?, maintenance_msg_en=?, maintenance_msg_ne=?, config_json=?, status=?, updated_at=? WHERE app_id=?"
+      "UPDATE connected_apps SET apk_url=?, description_en=?, description_ne=?, show_in_public=?, sort_order=?, play_store_url=?, privacy_url=?, category=?, min_android=?, content_rating=?, support_email=?, features_en=?, features_ne=?, data_safety_en=?, data_safety_ne=?, permissions_summary_en=?, permissions_summary_ne=?, screenshots_json=?, notice_en=?, notice_ne=?, notice_html=?, notice_level=?, maintenance_mode=?, maintenance_msg_en=?, maintenance_msg_ne=?, config_json=?, status=?, updated_at=? WHERE app_id=?"
     ).bind(
       apkUrl, descriptionEn, descriptionNe, showInPublic, sortOrder,
       playStoreUrl, privacyUrl, category, minAndroid, contentRating, supportEmail,
       featuresEn, featuresNe, dataSafetyEn, dataSafetyNe, permissionsEn, permissionsNe, screenshotsJson,
-      noticeEn, noticeNe, noticeLevel, maintenanceMode, maintenanceMsgEn, maintenanceMsgNe,
+      noticeEn, noticeNe, noticeHtml, noticeLevel, maintenanceMode, maintenanceMsgEn, maintenanceMsgNe,
       configJsonStr, nextStatus, now, appId
     ).run();
     await logHubAudit(env, who, appId, "update_config", `Updated store/SEO/controls (public=${showInPublic ? "ON" : "OFF"}, maintenance=${maintenanceMode ? "ON" : "OFF"})`);
     const updated = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
     notifyAppsConfigSync(env, ctx, [updated]);
     return json({ ok: true, app: adminAppRow(updated), public_config: publicAppConfigRow(updated) });
+  }
+
+  if (p === "/api/admin/hero-slides" && method === "GET") {
+    await ensureHubTables(env);
+    const slides = await safeAll(env, "SELECT * FROM hero_slides ORDER BY COALESCE(sort_order,0) ASC, id ASC");
+    const pages = await safeAll(
+      env,
+      "SELECT slug, title_en, title_ne, description_en, description_ne, thumbnail_image FROM pages WHERE published=1 ORDER BY updated_at DESC LIMIT 200"
+    );
+    return json({ slides, pages });
+  }
+
+  if (p === "/api/admin/hero-slides" && method === "POST") {
+    await ensureHubTables(env);
+    const x = await body(req);
+    const slideId = x.id ? Number(x.id) : 0;
+    const slideType = x.slide_type === "page" ? "page" : (x.slide_type === "html" ? "html" : "broadcast");
+    const pageSlug = slideType === "page" ? slugify(x.page_slug || "").slice(0, 140) : "";
+    if (slideType === "page") {
+      if (!pageSlug) return json({ error: "Select a published page to pin." }, 400);
+      const pg = await env.DB.prepare("SELECT slug FROM pages WHERE slug=? AND published=1").bind(pageSlug).first();
+      if (!pg) return json({ error: "Pinned page must be published." }, 400);
+    }
+    const titleEn = String(x.title_en || "").trim().slice(0, 160);
+    const titleNe = String(x.title_ne || "").trim().slice(0, 160);
+    const subtitleEn = String(x.subtitle_en || "").trim().slice(0, 320);
+    const subtitleNe = String(x.subtitle_ne || "").trim().slice(0, 320);
+    const imageUrl = String(x.image_url || "").trim().slice(0, 400);
+    if (imageUrl && !sanitizePublicAppConfigUrl(imageUrl)) {
+      return json({ error: "Image URL must be https:// or a root-relative /path." }, 400);
+    }
+    const customHtml = slideType === "html" || x.custom_html ? sanitizeBannerHtml(x.custom_html || "") : "";
+    if (slideType === "broadcast" && !titleEn && !titleNe && !imageUrl && !customHtml) {
+      return json({ error: "Provide a headline, image, or custom HTML for this slide." }, 400);
+    }
+    if (slideType === "html" && !customHtml) {
+      return json({ error: "Provide custom HTML content for an HTML slide." }, 400);
+    }
+    const targetUrl = slideType === "page" ? "/" + encodeURIComponent(pageSlug) : String(x.target_url || "").trim().slice(0, 400);
+    if (targetUrl && !sanitizePublicAppConfigUrl(targetUrl)) {
+      return json({ error: "Target URL must be a valid https:// or /path URL." }, 400);
+    }
+    const ctaEn = String(x.cta_en || "").trim().slice(0, 48);
+    const ctaNe = String(x.cta_ne || "").trim().slice(0, 48);
+    const theme = ["navy", "gold", "emerald", "crimson"].includes(String(x.theme || "")) ? String(x.theme) : "navy";
+    const durationSec = Math.max(3, Math.min(20, Math.round(Number(x.duration_sec || 6))));
+    const enabled = x.enabled === false || x.enabled === 0 || x.enabled === "0" ? 0 : 1;
+    const sortOrder = Number.isFinite(Number(x.sort_order)) ? Math.round(Number(x.sort_order)) : 0;
+    const now = new Date().toISOString();
+    if (slideId > 0) {
+      await env.DB.prepare(
+        "UPDATE hero_slides SET slide_type=?, page_slug=?, title_en=?, title_ne=?, subtitle_en=?, subtitle_ne=?, image_url=?, custom_html=?, target_url=?, cta_en=?, cta_ne=?, theme=?, duration_sec=?, enabled=?, sort_order=?, updated_at=? WHERE id=?"
+      ).bind(slideType, pageSlug, titleEn, titleNe, subtitleEn, subtitleNe, imageUrl, customHtml, targetUrl, ctaEn, ctaNe, theme, durationSec, enabled, sortOrder, now, slideId).run();
+      const updatedSlide = await env.DB.prepare("SELECT * FROM hero_slides WHERE id=?").bind(slideId).first();
+      return json({ ok: true, slide: updatedSlide });
+    }
+    const ins = await env.DB.prepare(
+      "INSERT INTO hero_slides(slide_type,page_slug,title_en,title_ne,subtitle_en,subtitle_ne,image_url,custom_html,target_url,cta_en,cta_ne,theme,duration_sec,enabled,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    ).bind(slideType, pageSlug, titleEn, titleNe, subtitleEn, subtitleNe, imageUrl, customHtml, targetUrl, ctaEn, ctaNe, theme, durationSec, enabled, sortOrder, now, now).run();
+    const newId = Number(ins?.meta?.last_row_id || 0);
+    const createdSlide = await env.DB.prepare("SELECT * FROM hero_slides WHERE id=?").bind(newId).first();
+    return json({ ok: true, slide: createdSlide });
+  }
+
+  const heroDelMatch = p.match(/^\/api\/admin\/hero-slides\/(\d+)\/delete$/);
+  if (heroDelMatch && method === "POST") {
+    await ensureHubTables(env);
+    await env.DB.prepare("DELETE FROM hero_slides WHERE id=?").bind(Number(heroDelMatch[1])).run();
+    return json({ ok: true });
+  }
+
+  if (p === "/api/admin/hero-slides/reorder" && method === "POST") {
+    await ensureHubTables(env);
+    const x = await body(req);
+    const ids = Array.isArray(x.ids) ? x.ids.map((n) => Number(n)).filter((n) => n > 0) : [];
+    for (let i = 0; i < ids.length; i++) {
+      await env.DB.prepare("UPDATE hero_slides SET sort_order=?, updated_at=? WHERE id=?").bind(i, new Date().toISOString(), ids[i]).run();
+    }
+    return json({ ok: true });
   }
 
   const pingMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/ping$/);
@@ -4763,8 +4946,56 @@ export default {
     if(!appId)return;
     var hub='${origin}';
     var langParam=(new URLSearchParams(location.search).get('lang')==='ne'||String(document.documentElement.lang||'').toLowerCase().indexOf('ne')===0)?'ne':'en';
+    var dismissedKey='';
+    var wasHidden=false;
     function hashStr(s){var h=5381;s=String(s||'');for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
     function pick(ne,en){return langParam==='ne'?(ne||en||''):(en||ne||'');}
+    function buildSafeHtmlNodes(raw){
+      var str=String(raw||'').trim();
+      if(!str)return null;
+      try{
+        var doc=new DOMParser().parseFromString('<div>'+str+'</div>','text/html');
+        var root=doc.body&&doc.body.firstChild;
+        if(!root)return null;
+        var badTags={SCRIPT:1,IFRAME:1,OBJECT:1,EMBED:1,FORM:1,INPUT:1,TEXTAREA:1,SELECT:1,OPTION:1,META:1,LINK:1,BASE:1};
+        function clean(node){
+          if(node.nodeType===3)return document.createTextNode(node.nodeValue||'');
+          if(node.nodeType!==1)return null;
+          var tag=String(node.tagName||'').toUpperCase();
+          if(badTags[tag])return null;
+          if(tag==='STYLE'){
+            var css=String(node.textContent||'');
+            if(/@import|expression\\s*\\(|javascript:/i.test(css))return null;
+            var st=document.createElement('style');
+            st.textContent=css;
+            return st;
+          }
+          var out=document.createElement(tag.toLowerCase());
+          var attrs=node.attributes||[];
+          for(var i=0;i<attrs.length;i++){
+            var name=attrs[i].name;
+            var ln=name.toLowerCase();
+            var val=String(attrs[i].value||'');
+            if(ln.indexOf('on')===0)continue;
+            if((ln==='href'||ln==='src'||ln==='xlink:href')&&/^\\s*(javascript:|vbscript:|data:text\\/html)/i.test(val))continue;
+            if(ln==='style'&&/expression\\s*\\(|javascript:|@import/i.test(val))continue;
+            try{out.setAttribute(name,val);}catch(_){}
+          }
+          for(var j=0;j<node.childNodes.length;j++){
+            var ch=clean(node.childNodes[j]);
+            if(ch)out.appendChild(ch);
+          }
+          return out;
+        }
+        var wrap=document.createElement('div');
+        wrap.style.cssText='width:100%;overflow:hidden';
+        for(var k=0;k<root.childNodes.length;k++){
+          var c=clean(root.childNodes[k]);
+          if(c)wrap.appendChild(c);
+        }
+        return wrap.childNodes.length?wrap:null;
+      }catch(_){return null;}
+    }
     function applyCfg(cfg){
       if(!cfg||cfg.ok===false)return;
       if(cfg.maintenance_mode){
@@ -4796,31 +5027,46 @@ export default {
       var oldOv=document.getElementById('granshi-app-maint');
       if(oldOv)oldOv.remove();
       var nMsg=pick(cfg.notice_ne,cfg.notice_en);
+      var safeHtmlNode=cfg.notice_html?buildSafeHtmlNodes(cfg.notice_html):null;
       var oldBar=document.getElementById('granshi-app-notice');
-      if(!nMsg){if(oldBar)oldBar.remove();return;}
+      if(!nMsg&&!safeHtmlNode){if(oldBar)oldBar.remove();return;}
       var lvl=cfg.notice_level==='critical'?'critical':(cfg.notice_level==='warn'?'warn':'info');
-      var nKey=hashStr(appId+'|'+lvl+'|'+(cfg.notice_en||'')+'|'+(cfg.notice_ne||'')+'|'+(cfg.updated_at||''));
-      try{if(localStorage.getItem('granshi_guard_dismissed_'+appId)===nKey)return;}catch(_){}
+      var nKey=hashStr(appId+'|'+lvl+'|'+(cfg.notice_en||'')+'|'+(cfg.notice_ne||'')+'|'+(cfg.notice_html||'').slice(0,120)+'|'+(cfg.updated_at||''));
+      if(dismissedKey===nKey)return;
       if(oldBar&&oldBar.getAttribute('data-k')===nKey)return;
       if(oldBar)oldBar.remove();
       var bar=document.createElement('div');
       bar.id='granshi-app-notice';
       bar.setAttribute('data-k',nKey);
-      var bg=lvl==='critical'?'#fef2f2':(lvl==='warn'?'#fffbeb':'#eff6ff');
-      var bd=lvl==='critical'?'#fecaca':(lvl==='warn'?'#fde68a':'#bfdbfe');
-      var fg=lvl==='critical'?'#991b1b':(lvl==='warn'?'#92400e':'#1e3a8a');
-      bar.style.cssText='width:100%;box-sizing:border-box;padding:10px 14px;background:'+bg+';border-bottom:1px solid '+bd+';color:'+fg+';font:500 13.5px/1.45 system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:10px;position:relative;z-index:2147483640';
-      var bdg=document.createElement('span');
-      bdg.textContent=lvl==='critical'?(langParam==='ne'?'अत्यावश्यक':'IMPORTANT'):(lvl==='warn'?(langParam==='ne'?'सूचना':'NOTICE'):(langParam==='ne'?'जानकारी':'UPDATE'));
-      bdg.style.cssText='flex-shrink:0;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:4px;background:rgba(15,23,42,.08)';
-      var txt=document.createElement('span');
-      txt.textContent=nMsg;
-      txt.style.cssText='flex:1;min-width:0;word-break:break-word';
       var cls=document.createElement('button');
       cls.type='button';cls.textContent='✕';
-      cls.style.cssText='flex-shrink:0;border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px;padding:4px 6px';
-      cls.onclick=function(){try{localStorage.setItem('granshi_guard_dismissed_'+appId,nKey);}catch(_){}bar.remove();};
-      bar.appendChild(bdg);bar.appendChild(txt);bar.appendChild(cls);
+      cls.setAttribute('aria-label',langParam==='ne'?'बन्द गर्नुहोस्':'Dismiss');
+      cls.onclick=function(){dismissedKey=nKey;bar.remove();};
+      if(safeHtmlNode){
+        bar.style.cssText='width:100%;box-sizing:border-box;position:relative;z-index:2147483640;font:500 13.5px/1.45 system-ui,-apple-system,sans-serif';
+        bar.appendChild(safeHtmlNode);
+        if(nMsg){
+          var sub=document.createElement('div');
+          sub.textContent=nMsg;
+          sub.style.cssText='padding:6px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#1e293b;font-size:13px';
+          bar.appendChild(sub);
+        }
+        cls.style.cssText='position:absolute;top:8px;right:10px;border:0;background:rgba(15,23,42,.58);color:#fff;cursor:pointer;font-size:14px;width:28px;height:28px;border-radius:999px;display:grid;place-items:center';
+        bar.appendChild(cls);
+      }else{
+        var bg=lvl==='critical'?'#fef2f2':(lvl==='warn'?'#fffbeb':'#eff6ff');
+        var bd=lvl==='critical'?'#fecaca':(lvl==='warn'?'#fde68a':'#bfdbfe');
+        var fg=lvl==='critical'?'#991b1b':(lvl==='warn'?'#92400e':'#1e3a8a');
+        bar.style.cssText='width:100%;box-sizing:border-box;padding:10px 14px;background:'+bg+';border-bottom:1px solid '+bd+';color:'+fg+';font:500 13.5px/1.45 system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:10px;position:relative;z-index:2147483640';
+        var bdg=document.createElement('span');
+        bdg.textContent=lvl==='critical'?(langParam==='ne'?'अत्यावश्यक':'IMPORTANT'):(lvl==='warn'?(langParam==='ne'?'सूचना':'NOTICE'):(langParam==='ne'?'जानकारी':'UPDATE'));
+        bdg.style.cssText='flex-shrink:0;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:4px;background:rgba(15,23,42,.08)';
+        var txt=document.createElement('span');
+        txt.textContent=nMsg;
+        txt.style.cssText='flex:1;min-width:0;word-break:break-word';
+        cls.style.cssText='flex-shrink:0;border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px;padding:4px 6px';
+        bar.appendChild(bdg);bar.appendChild(txt);bar.appendChild(cls);
+      }
       var root=document.body||document.documentElement;
       if(root.firstChild)root.insertBefore(bar,root.firstChild);else root.appendChild(bar);
     }
@@ -4831,6 +5077,11 @@ export default {
         .catch(function(){});
     }
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden){wasHidden=true;}
+      else if(wasHidden){wasHidden=false;dismissedKey='';run();}
+    });
+    window.addEventListener('pageshow',function(e){if(e&&e.persisted){dismissedKey='';run();}});
     setInterval(run,30000);
   }catch(_){}
 })();`;
@@ -5128,7 +5379,7 @@ export default {
               </div>
             </div>
             ${maint ? `<div class="gad-note is-maint"><b>${ne ? "मर्मत सूचना:" : "Maintenance:"}</b> ${escapeHtml(maintMsg)}</div>` : ""}
-            ${notice ? `<div class="gad-note${noticeLvlCls}"><b>${ne ? "सूचना:" : "Notice:"}</b> ${escapeHtml(notice)}</div>` : ""}
+            ${a.notice_html ? `<div class="gad-note${noticeLvlCls}" style="padding:0;overflow:hidden">${sanitizeBannerHtml(a.notice_html)}${notice ? `<div style="padding:8px 14px">${escapeHtml(notice)}</div>` : ""}</div>` : notice ? `<div class="gad-note${noticeLvlCls}"><b>${ne ? "सूचना:" : "Notice:"}</b> ${escapeHtml(notice)}</div>` : ""}
             ${ctas.length ? `<div class="gad-ctas">${ctas.join("")}</div>` : ""}
           </div></section>
           <section class="wrap" style="padding-bottom:44px">
@@ -5230,7 +5481,7 @@ export default {
               </a>
               ${appDesc ? `<p class="g-app-desc">${escapeHtml(appDesc)}</p>` : ""}
               ${maint ? `<p class="g-app-note is-maint"><b>${ne ? "मर्मत:" : "Maintenance:"}</b> ${escapeHtml(maintMsg)}</p>` : ""}
-              ${notice ? `<p class="g-app-note" style="${noteLvlStyle}"><b>${ne ? "सूचना:" : "Notice:"}</b> ${escapeHtml(notice)}</p>` : ""}
+              ${a.notice_html ? `<div class="g-app-note" style="padding:0;overflow:hidden;${noteLvlStyle}">${sanitizeBannerHtml(a.notice_html)}${notice ? `<div style="padding:6px 12px">${escapeHtml(notice)}</div>` : ""}</div>` : notice ? `<p class="g-app-note" style="${noteLvlStyle}"><b>${ne ? "सूचना:" : "Notice:"}</b> ${escapeHtml(notice)}</p>` : ""}
               <div class="g-app-actions">${btns.join("")}</div>
             </article>`;
           }).join("")}</div>`

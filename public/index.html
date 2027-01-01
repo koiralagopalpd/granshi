@@ -246,12 +246,173 @@ button{font:inherit;cursor:pointer}
   justify-content:center;
 }
 
-/* Compact Hero + Pure Internal Search */
+/* Hero + Animated Showcase */
 .hero{
-  padding:24px 0 18px;
+  padding:24px 0 20px;
   border-bottom:1px solid var(--line);
 }
-.hero-inner{max-width:680px}
+.hero-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
+  gap:22px;
+  align-items:center;
+}
+.hero-inner{max-width:600px}
+.hero h1{
+  font-family:var(--font-serif);
+  font-size:clamp(1.5rem,3vw,2.2rem);
+  font-weight:700;
+  line-height:1.15;
+  letter-spacing:-0.02em;
+  margin:0 0 8px;
+  text-wrap:balance;
+}
+.hero-sub{
+  margin:0 0 14px;
+  font-size:14px;
+  color:var(--muted);
+  line-height:1.5;
+}
+.hero-stage-wrap{position:relative;min-width:0}
+.hero-stage{
+  position:relative;
+  min-height:208px;
+  border-radius:14px;
+  overflow:hidden;
+  background:#0f172a;
+  color:#f8fafc;
+  border:1px solid rgba(15,23,42,.12);
+  box-shadow:0 12px 28px rgba(15,23,42,.1);
+}
+.hs-slide{
+  position:relative;
+  min-height:208px;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  padding:18px 20px 22px;
+  color:#f8fafc;
+  animation:heroFadeIn .45s ease both;
+}
+.hs-slide.theme-navy{background:linear-gradient(135deg,#0f172a,#1e293b 58%,#1e3a8a)}
+.hs-slide.theme-gold{background:linear-gradient(135deg,#1c1917,#78350f 55%,#b45309)}
+.hs-slide.theme-emerald{background:linear-gradient(135deg,#064e3b,#065f46 58%,#047857)}
+.hs-slide.theme-crimson{background:linear-gradient(135deg,#450a0a,#991b1b 55%,#b91c1c)}
+.hs-slide.has-html{padding:0;justify-content:stretch}
+.hs-bg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:.42;
+  animation:heroKenBurns 12s ease-in-out infinite alternate;
+  will-change:transform;
+}
+.hs-scrim{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(15,23,42,.22) 0%,rgba(15,23,42,.78) 65%,rgba(15,23,42,.92) 100%);
+}
+.hs-body{position:relative;z-index:2;display:block}
+.hs-kicker{
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:#f5e4ba;
+  margin-bottom:6px;
+}
+.hs-title{
+  font-family:var(--font-serif);
+  font-size:clamp(1.12rem,2vw,1.42rem);
+  font-weight:700;
+  line-height:1.22;
+  margin:0 0 6px;
+  color:#fff;
+  text-wrap:balance;
+}
+.hs-desc{
+  font-size:13.5px;
+  line-height:1.48;
+  color:#e2e8f0;
+  margin:0 0 10px;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.hs-cta{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:12.5px;
+  font-weight:700;
+  color:#fde68a;
+}
+.hs-html-box{position:relative;z-index:2;width:100%;min-height:208px;display:flex;align-items:stretch}
+.hs-controls{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:8px;
+}
+.hs-dots{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hs-dot{
+  width:18px;
+  height:5px;
+  border:0;
+  border-radius:999px;
+  background:var(--line-strong);
+  padding:0;
+  transition:width .25s ease,background .25s ease;
+}
+.hs-dot.active{width:30px;background:var(--navy)}
+.hs-arrows{display:flex;align-items:center;gap:6px}
+.hs-arr{
+  width:28px;
+  height:28px;
+  border-radius:7px;
+  border:1px solid var(--line-strong);
+  background:var(--surface);
+  color:var(--ink);
+  font-size:13px;
+  display:grid;
+  place-items:center;
+}
+.hs-arr:hover{background:var(--surface-alt)}
+.hs-progress{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  height:3px;
+  background:rgba(255,255,255,.16);
+  z-index:3;
+}
+.hs-progress>i{
+  display:block;
+  height:100%;
+  width:100%;
+  background:#f5e4ba;
+  transform-origin:left center;
+  animation:heroSlideBar var(--hs-dur,6s) linear forwards;
+}
+.hero-stage.is-paused .hs-progress>i,
+.hero-stage.is-paused .hs-bg{animation-play-state:paused}
+@keyframes heroKenBurns{
+  0%{transform:scale(1) translate3d(0,0,0)}
+  100%{transform:scale(1.08) translate3d(-1.5%,-1%,0)}
+}
+@keyframes heroFadeIn{
+  from{opacity:.45;transform:translate3d(0,4px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes heroSlideBar{
+  from{transform:scaleX(0)}
+  to{transform:scaleX(1)}
+}
 .hero h1{
   font-family:var(--font-serif);
   font-size:clamp(1.5rem,3vw,2.2rem);
@@ -643,6 +804,11 @@ footer{
 }
 .gsn-bar.gsn-warn{background:#fffbeb;border-bottom-color:#fde68a;color:#92400e}
 .gsn-bar.gsn-critical{background:#fef2f2;border-bottom-color:#fecaca;color:#991b1b}
+.gsn-bar.gsn-custom{padding:0;background:transparent;border-bottom:0}
+.gsn-bar.gsn-custom .gsn-in{width:100%;max-width:none;position:relative;display:block}
+.gsn-bar.gsn-custom .gsn-close{position:absolute;top:8px;right:10px;background:rgba(15,23,42,.58);color:#fff;border-radius:999px;width:28px;height:28px;padding:0;display:grid;place-items:center}
+.gsn-html{width:100%;overflow:hidden}
+.gsn-sub{padding:6px 12px;font-size:13px;background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#1e293b}
 .gsn-in{width:min(1120px,93%);margin:0 auto;display:flex;align-items:center;gap:10px}
 .gsn-badge{flex-shrink:0;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:rgba(15,23,42,.08)}
 .gsn-msg{flex:1;min-width:0;word-break:break-word}
@@ -652,6 +818,10 @@ footer{
 
 @media(max-width:1024px){
   .tile-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+}
+@media(max-width:880px){
+  .hero-grid{grid-template-columns:1fr;gap:14px}
+  .hero-stage,.hs-slide,.hs-html-box{min-height:176px}
 }
 @media(max-width:820px){
   .tile-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -735,9 +905,10 @@ footer{
 
 <main>
   <section class="hero">
-    <div class="wrap">
+    <div class="wrap hero-grid">
       <div class="hero-inner">
         <h1 id="heroTitle">Everyday tools &amp; guides</h1>
+        <p class="hero-sub" id="heroSubtitle">Search fast utilities, guides, and official Granshi web &amp; Android apps.</p>
         <form class="search-bar" id="searchForm" role="search">
           <div class="search-wrap">
             <input id="searchInput" type="search" maxlength="100" autocomplete="off" placeholder="Search tools…" aria-label="Search tools and pages">
@@ -745,6 +916,16 @@ footer{
           </div>
           <button type="submit" class="btn-search" id="searchSubmitBtn">Search</button>
         </form>
+      </div>
+      <div class="hero-stage-wrap hidden" id="heroShowcaseWrap" aria-roledescription="carousel" aria-label="Featured highlights">
+        <div class="hero-stage" id="heroStage"></div>
+        <div class="hs-controls" id="heroControls">
+          <div class="hs-dots" id="heroDots"></div>
+          <div class="hs-arrows">
+            <button type="button" class="hs-arr" id="heroPrev" aria-label="Previous slide">←</button>
+            <button type="button" class="hs-arr" id="heroNext" aria-label="Next slide">→</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -836,9 +1017,10 @@ footer{
 <!--/email_off-->
 
 <script>
-var lang="en",settings={},menus=[],departments=[],popular=[],allPages=[],serverSearchResults=null;
+var lang="en",settings={},menus=[],departments=[],popular=[],allPages=[],heroSlides=[],serverSearchResults=null;
 var publicApps=[];
 var siteNoticeData=null,siteMaintData=null;
+var heroIdx=0,heroTimer=0,heroPaused=false;
 var totalPublished=0,serverTotalPublished=0,hasMoreServer=false,activeDept="all",filterQuery="",shownCount=36,loadingMore=false,searchTimer=0;
 var extGamesMeta={apk_url:"",hub_url:"/games/"},extGamesRaw=[],mergedExtGamesCount=0,extGamesLoaded=false;
 var PAGE_STEP=36;
@@ -1573,6 +1755,10 @@ function applyTexts(){
   if(settings.accent_color)document.documentElement.style.setProperty("--gold",settings.accent_color);
 
   $("heroTitle").textContent=t("Everyday tools & guides","दैनिक उपयोगी डिजिटल उपकरण");
+  $("heroSubtitle").textContent=t(
+    "Search fast utilities, guides, and official Granshi web & Android apps.",
+    "दैनिक उपयोगी टुल, गाइड र आधिकारिक ग्रान्शी एप्स छिट्टै खोज्नुहोस् वा स्लाइडबाट सीधै खोल्नुहोस्।"
+  );
   $("searchInput").placeholder=t("Search tools… (e.g. land, bill, pdf)","टुल खोज्नुहोस्… (जस्तै जग्गा, बिल, pdf)");
   $("searchSubmitBtn").textContent=t("Search","खोज्नुहोस्");
   $("featuredHead").textContent=t("Popular","प्रमुख");
@@ -1589,6 +1775,7 @@ function applyTexts(){
   renderContent();
   renderFooter();
   renderSiteNotice();
+  renderHeroShowcase();
 }
 
 function noticeHash(s){
@@ -1596,36 +1783,194 @@ function noticeHash(s){
   for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;
   return (h>>>0).toString(36);
 }
+function safeDomFromHtml(raw){
+  var str=String(raw||"").trim();
+  if(!str)return null;
+  try{
+    var doc=new DOMParser().parseFromString("<div>"+str+"</div>","text/html");
+    var root=doc.body&&doc.body.firstChild;
+    if(!root)return null;
+    var bad={SCRIPT:1,IFRAME:1,OBJECT:1,EMBED:1,FORM:1,INPUT:1,TEXTAREA:1,SELECT:1,OPTION:1,META:1,LINK:1,BASE:1};
+    function walk(node){
+      if(node.nodeType===3)return document.createTextNode(node.nodeValue||"");
+      if(node.nodeType!==1)return null;
+      var tag=String(node.tagName||"").toUpperCase();
+      if(bad[tag])return null;
+      if(tag==="STYLE"){
+        var css=String(node.textContent||"");
+        if(/@import|expression\s*\(|javascript:/i.test(css))return null;
+        var st=document.createElement("style");
+        st.textContent=css;
+        return st;
+      }
+      var out=document.createElement(tag.toLowerCase());
+      var attrs=node.attributes||[];
+      for(var i=0;i<attrs.length;i++){
+        var nm=attrs[i].name,ln=nm.toLowerCase(),val=String(attrs[i].value||"");
+        if(ln.indexOf("on")===0)continue;
+        if((ln==="href"||ln==="src"||ln==="xlink:href")&&/^\s*(javascript:|vbscript:|data:text\/html)/i.test(val))continue;
+        if(ln==="style"&&/expression\s*\(|javascript:|@import/i.test(val))continue;
+        try{out.setAttribute(nm,val);}catch(_){}
+      }
+      for(var j=0;j<node.childNodes.length;j++){
+        var c=walk(node.childNodes[j]);
+        if(c)out.appendChild(c);
+      }
+      return out;
+    }
+    var wrap=document.createElement("div");
+    wrap.style.width="100%";
+    for(var k=0;k<root.childNodes.length;k++){
+      var n=walk(root.childNodes[k]);
+      if(n)wrap.appendChild(n);
+    }
+    return wrap.childNodes.length?wrap:null;
+  }catch(_){return null;}
+}
 function renderSiteNotice(){
   var slot=$("granshiSiteNoticeSlot");
   if(!slot)return;
   if(!siteNoticeData){
-    // Preserve SSR notice until fresh /api/public response arrives
     return;
   }
   var msg=lang==="ne"?(siteNoticeData.ne||siteNoticeData.en||""):(siteNoticeData.en||siteNoticeData.ne||"");
+  var customDom=siteNoticeData.html?safeDomFromHtml(siteNoticeData.html):null;
   clear(slot);
-  if(!msg)return;
+  if(!msg&&!customDom)return;
   var lvl=(siteNoticeData.level==="warn"||siteNoticeData.level==="critical")?siteNoticeData.level:"info";
-  var key=noticeHash(lvl+"|"+(siteNoticeData.en||"")+"|"+(siteNoticeData.ne||"")+"|"+(siteNoticeData.updated_at||""));
-  try{if(localStorage.getItem("granshi_notice_dismissed")===key)return;}catch(_){}
-  var bar=el("div","gsn-bar gsn-"+lvl);
+  var key=noticeHash(lvl+"|"+(siteNoticeData.en||"")+"|"+(siteNoticeData.ne||"")+"|"+String(siteNoticeData.html||"").slice(0,120)+"|"+(siteNoticeData.updated_at||""));
+  if(window.__gsnDismissed&&window.__gsnDismissed[key])return;
+  var bar=el("div","gsn-bar gsn-"+lvl+(customDom?" gsn-custom":""));
   bar.id="granshi-site-notice";
   bar.setAttribute("data-notice-key",key);
   var inner=el("div","gsn-in");
-  var badgeTxt=lvl==="critical"?t("IMPORTANT","अत्यावश्यक सूचना"):(lvl==="warn"?t("NOTICE","सूचना"):t("UPDATE","जानकारी"));
-  inner.appendChild(el("span","gsn-badge",badgeTxt));
-  inner.appendChild(el("span","gsn-msg",msg));
+  if(customDom){
+    var htmlBox=el("div","gsn-html");
+    htmlBox.appendChild(customDom);
+    if(msg)htmlBox.appendChild(el("div","gsn-sub",msg));
+    inner.appendChild(htmlBox);
+  }else{
+    var badgeTxt=lvl==="critical"?t("IMPORTANT","अत्यावश्यक सूचना"):(lvl==="warn"?t("NOTICE","सूचना"):t("UPDATE","जानकारी"));
+    inner.appendChild(el("span","gsn-badge",badgeTxt));
+    inner.appendChild(el("span","gsn-msg",msg));
+  }
   var cls=el("button","gsn-close","✕");
   cls.type="button";
   cls.setAttribute("aria-label",t("Dismiss","बन्द गर्नुहोस्"));
   cls.addEventListener("click",function(){
-    try{localStorage.setItem("granshi_notice_dismissed",key);}catch(_){}
+    window.__gsnDismissed=window.__gsnDismissed||{};
+    window.__gsnDismissed[key]=true;
     clear(slot);
   });
   inner.appendChild(cls);
   bar.appendChild(inner);
   slot.appendChild(bar);
+}
+
+function getEffectiveHeroSlides(){
+  if(heroSlides&&heroSlides.length)return heroSlides;
+  var src=(popular&&popular.length?popular:allPages)||[];
+  var auto=[];
+  for(var i=0;i<src.length&&auto.length<4;i++){
+    var p=src[i];
+    if(!p||!p.slug)continue;
+    auto.push({
+      slide_type:"page",
+      page_slug:p.slug,
+      title_en:p.thumbnail_title_en||p.title_en||p.slug,
+      title_ne:p.thumbnail_title_ne||p.title_ne||p.title_en||p.slug,
+      subtitle_en:p.thumbnail_summary_en||p.description_en||"",
+      subtitle_ne:p.thumbnail_summary_ne||p.description_ne||p.description_en||"",
+      image_url:p.thumbnail_image||"",
+      custom_html:"",
+      target_url:String.fromCharCode(47)+encodeURIComponent(p.slug),
+      cta_en:"Open Tool →",
+      cta_ne:"टुल खोल्नुहोस् →",
+      theme:["navy","emerald","gold","crimson"][auto.length%4],
+      duration_sec:6
+    });
+  }
+  return auto;
+}
+function stopHeroTimer(){
+  if(heroTimer){clearTimeout(heroTimer);heroTimer=0;}
+}
+function renderHeroShowcase(){
+  var wrap=$("heroShowcaseWrap"),stage=$("heroStage"),dots=$("heroDots"),ctrls=$("heroControls");
+  if(!wrap||!stage)return;
+  stopHeroTimer();
+  var list=getEffectiveHeroSlides();
+  if(!list.length){
+    wrap.classList.add("hidden");
+    clear(stage);
+    return;
+  }
+  wrap.classList.remove("hidden");
+  if(heroIdx>=list.length)heroIdx=0;
+  if(heroIdx<0)heroIdx=list.length-1;
+  var s=list[heroIdx];
+  var durMs=Math.max(3000,Math.min(20000,Number(s.duration_sec||6)*1000));
+  stage.style.setProperty("--hs-dur",(durMs/1000)+"s");
+  stage.classList.toggle("is-paused",heroPaused);
+  clear(stage);
+
+  var rawTarget=safeUrl(s.target_url||(s.page_slug?(String.fromCharCode(47)+encodeURIComponent(s.page_slug)):""));
+  var href=rawTarget!=="#"?withLang(rawTarget):"";
+  var card=href?document.createElement("a"):document.createElement("div");
+  var themeCls="theme-"+(["navy","gold","emerald","crimson"].indexOf(s.theme)>=0?s.theme:"navy");
+  card.className="hs-slide "+themeCls+(s.custom_html?" has-html":"");
+  if(href){
+    card.href=href;
+    if(/^https?:\/\//i.test(href)&&href.indexOf(location.origin)!==0){card.target="_blank";card.rel="noopener noreferrer";}
+  }
+
+  var safeCustom=s.custom_html?safeDomFromHtml(s.custom_html):null;
+  if(safeCustom){
+    var hbox=el("div","hs-html-box");
+    hbox.appendChild(safeCustom);
+    card.appendChild(hbox);
+  }else{
+    if(s.image_url){
+      var img=document.createElement("img");
+      img.className="hs-bg";
+      img.src=safeUrl(s.image_url);
+      img.alt=t(s.title_en||"",s.title_ne||"");
+      img.loading="eager";
+      card.appendChild(img);
+    }
+    card.appendChild(el("div","hs-scrim"));
+    var body=el("div","hs-body");
+    var kickerTxt=s.slide_type==="page"?t("Pinned Tool · Tap to Open","पिन गरिएको पेज · थिचेर खोल्नुहोस्"):t("Special Highlight","विशेष सूचना");
+    body.appendChild(el("div","hs-kicker",kickerTxt));
+    var titleTxt=t(s.title_en||"",s.title_ne||"")||"Granshi";
+    body.appendChild(el("h2","hs-title",titleTxt));
+    var descTxt=t(s.subtitle_en||"",s.subtitle_ne||"");
+    if(descTxt)body.appendChild(el("p","hs-desc",descTxt));
+    if(href){
+      var ctaTxt=t(s.cta_en||"Open →",s.cta_ne||"खोल्नुहोस् →");
+      body.appendChild(el("span","hs-cta",ctaTxt));
+    }
+    card.appendChild(body);
+  }
+  stage.appendChild(card);
+  if(list.length>1){
+    var bar=el("div","hs-progress");bar.appendChild(document.createElement("i"));stage.appendChild(bar);
+  }
+
+  if(ctrls)ctrls.classList.toggle("hidden",list.length<=1);
+  if(dots){
+    clear(dots);
+    list.forEach(function(_,idx){
+      var d=el("button",idx===heroIdx?"hs-dot active":"hs-dot");
+      d.type="button";
+      d.setAttribute("aria-label",t("Slide ","स्लाइड ")+(idx+1));
+      d.addEventListener("click",function(){heroIdx=idx;renderHeroShowcase();});
+      dots.appendChild(d);
+    });
+  }
+  if(list.length>1&&!heroPaused){
+    heroTimer=setTimeout(function(){heroIdx=(heroIdx+1)%list.length;renderHeroShowcase();},durMs);
+  }
 }
 function renderSiteMaintOverlay(){
   var old=$("granshiMaintOverlay");
@@ -1753,30 +2098,34 @@ function loadExternalGames(){
     .catch(function(){});
 }
 
-fetch("/api/public",{cache:"no-store"})
-  .then(function(r){return r.ok?r.json():null;})
-  .then(function(d){
-    if(!d)return;
-    settings=d.settings||{};
-    menus=d.menus||[];
-    departments=(d.departments||[]).map(function(dep){
-      var copy=Object.assign({},dep);
-      if(typeof dep.count==="number")copy._serverCount=dep.count;
-      return copy;
-    });
-    popular=d.popular||[];
-    allPages=d.pages||[];
-    serverTotalPublished=Number(d.total||allPages.length);
-    totalPublished=serverTotalPublished;
-    hasMoreServer=!!d.hasMore;
-    siteNoticeData=d.site_notice||null;
-    siteMaintData=d.site_maintenance||null;
-    if(!siteNoticeData){var sl=$("granshiSiteNoticeSlot");if(sl)clear(sl);}
-    renderSiteMaintOverlay();
-    mergeExternalGames();
-    applyTexts();
-  })
-  .catch(function(){applyTexts();});
+function hydratePublicPayload(d){
+  if(!d)return;
+  settings=d.settings||{};
+  menus=d.menus||[];
+  departments=(d.departments||[]).map(function(dep){
+    var copy=Object.assign({},dep);
+    if(typeof dep.count==="number")copy._serverCount=dep.count;
+    return copy;
+  });
+  popular=d.popular||[];
+  allPages=d.pages||[];
+  heroSlides=Array.isArray(d.hero_slides)?d.hero_slides:[];
+  serverTotalPublished=Number(d.total||allPages.length);
+  totalPublished=serverTotalPublished;
+  hasMoreServer=!!d.hasMore;
+  siteNoticeData=d.site_notice||null;
+  siteMaintData=d.site_maintenance||null;
+  if(!siteNoticeData){var sl=$("granshiSiteNoticeSlot");if(sl)clear(sl);}
+  renderSiteMaintOverlay();
+  mergeExternalGames();
+  applyTexts();
+}
+function fetchPublicHome(){
+  return fetch("/api/public",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(d){if(d)hydratePublicPayload(d);else applyTexts();})
+    .catch(function(){applyTexts();});
+}
 function loadPublicApps(){
   fetch("/api/public/apps",{cache:"no-store"})
     .then(function(r){return r.ok?r.json():null;})
@@ -1788,6 +2137,46 @@ function loadPublicApps(){
     })
     .catch(function(){});
 }
+
+(function bindShowcaseAndResume(){
+  var stage=$("heroStage");
+  if(stage){
+    var touchX=0;
+    stage.addEventListener("mouseenter",function(){heroPaused=true;stage.classList.add("is-paused");stopHeroTimer();});
+    stage.addEventListener("mouseleave",function(){heroPaused=false;renderHeroShowcase();});
+    stage.addEventListener("touchstart",function(e){if(e.touches&&e.touches[0])touchX=e.touches[0].clientX;heroPaused=true;stage.classList.add("is-paused");stopHeroTimer();},{passive:true});
+    stage.addEventListener("touchend",function(e){
+      var dx=(e.changedTouches&&e.changedTouches[0])?(e.changedTouches[0].clientX-touchX):0;
+      var list=getEffectiveHeroSlides();
+      if(list.length>1&&Math.abs(dx)>42){
+        heroIdx=dx<0?(heroIdx+1)%list.length:(heroIdx-1+list.length)%list.length;
+      }
+      heroPaused=false;renderHeroShowcase();
+    },{passive:true});
+  }
+  var prevBtn=$("heroPrev"),nextBtn=$("heroNext");
+  if(prevBtn)prevBtn.addEventListener("click",function(){var l=getEffectiveHeroSlides();if(l.length>1){heroIdx=(heroIdx-1+l.length)%l.length;renderHeroShowcase();}});
+  if(nextBtn)nextBtn.addEventListener("click",function(){var l=getEffectiveHeroSlides();if(l.length>1){heroIdx=(heroIdx+1)%l.length;renderHeroShowcase();}});
+
+  var wasHidden=false;
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){wasHidden=true;stopHeroTimer();}
+    else if(wasHidden){
+      wasHidden=false;
+      window.__gsnDismissed={};
+      fetchPublicHome();
+      renderHeroShowcase();
+    }
+  });
+  window.addEventListener("pageshow",function(e){
+    if(e&&e.persisted){
+      window.__gsnDismissed={};
+      fetchPublicHome();
+    }
+  });
+})();
+
+fetchPublicHome();
 loadExternalGames();
 loadPublicApps();
 applyTexts();
