@@ -1120,7 +1120,7 @@ function renderNav(){
   var seen={};
   src.slice(0,5).forEach(function(m){
     var raw=String(m.url||"/").trim(),low=raw.toLowerCase(),label=t(m.label_en,m.label_ne);
-    var isExplore=low==="#explore"||low==="#departments"||low==="/explore"||low==="#library"||/explore|अन्वेषण|department|विभाग/i.test(String(m.label_en||"")+" "+String(m.label_ne||""));
+    var isExplore=low==="#explore"||low==="#departments"||low==="\x2fexplore"||low==="#library"||/explore|अन्वेषण|department|विभाग/i.test(String(m.label_en||"")+" "+String(m.label_ne||""));
     if(isExplore){
       if(seen["__explore"])return;
       seen["__explore"]=true;

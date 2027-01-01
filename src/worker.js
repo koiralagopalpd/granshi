@@ -1318,6 +1318,7 @@ const LEGACY_SLUG_REDIRECTS = {
 const LEGACY_DEPT_REDIRECTS = {
   "smart-tools": "tools",
   "games-entertainment": "games",
+  "g-apps": "gapps",
 };
 
 const _seoRedirectReadyDbs = new WeakSet();
@@ -1584,7 +1585,88 @@ function sanitizeZipToolInternalLinks(html, currentSlug) {
     if (!mapped) return m;
     return `${pre}${appendLangNe(mapped, qs || "")}${tail}`;
   });
+  // Neutralize JS string-literal false positives that Googlebot crawls as 404 URLs (e.g. O+'/td'+C, '/kg', PDF '/Height')
+  // and rewrite legacy slug strings inside inline <script> blocks (e.g. toolUrl:'/nepal-vat-invoice-studio').
+  out = neutralizeScriptFalsePositiveUrls(out);
   return out;
+}
+
+const SCRIPT_FALSE_POS_TOKENS = new Set([
+  "a", "b", "i", "u", "p", "s", "em", "br", "hr", "tr", "td", "th",
+  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "div", "span",
+  "body", "head", "html", "style", "table", "thead", "tbody", "tfoot",
+  "title", "script", "section", "article", "header", "footer", "main",
+  "nav", "form", "label", "button", "select", "option", "textarea",
+  "strong", "small", "code", "pre", "svg", "path",
+  "kg", "pc", "pcs", "bag", "bags", "cft", "sqft", "sqm", "unit", "ltr", "litre",
+]);
+
+const SCRIPT_PDF_DICT_RE = /(^|[\s<\[(])\/(BitsPerComponent|Catalog|ColorSpace|Contents|Count|DCTDecode|DeviceRGB|Filter|Height|Im\d*|Image|Kids|Length|MediaBox|Page|Pages|Parent|Resources|Root|Size|Subtype|Type|Width|XObject)(?=$|[\s/\[\]<>()'"])/g;
+
+function transformInlineJsStringLiterals(code, isPdfScript) {
+  let res = "";
+  let i = 0;
+  const n = code.length;
+  while (i < n) {
+    const ch = code[i];
+    // Skip single-line comments untouched
+    if (ch === "/" && code[i + 1] === "/") {
+      const end = code.indexOf("\n", i + 2);
+      if (end === -1) { res += code.slice(i); break; }
+      res += code.slice(i, end + 1);
+      i = end + 1;
+      continue;
+    }
+    // Skip multi-line comments untouched
+    if (ch === "/" && code[i + 1] === "*") {
+      const end = code.indexOf("*/", i + 2);
+      if (end === -1) { res += code.slice(i); break; }
+      res += code.slice(i, end + 2);
+      i = end + 2;
+      continue;
+    }
+    // Transform single- or double-quoted string literals safely
+    if (ch === "'" || ch === '"') {
+      const q = ch;
+      let j = i + 1;
+      while (j < n) {
+        if (code[j] === "\\") { j += 2; continue; }
+        if (code[j] === q) break;
+        if (code[j] === "\n" || code[j] === "\r") break; // guard against unterminated quote in regex
+        j++;
+      }
+      if (j < n && code[j] === q) {
+        const inner = code.slice(i + 1, j);
+        let nextInner = inner;
+        if (/^\/[a-z][a-z0-9]{0,11}$/i.test(inner) && SCRIPT_FALSE_POS_TOKENS.has(inner.slice(1).toLowerCase())) {
+          nextInner = "\\x2f" + inner.slice(1);
+        } else if (/^\/[a-z0-9-]+$/i.test(inner) && LEGACY_SLUG_REDIRECTS[inner.slice(1).toLowerCase()]) {
+          nextInner = LEGACY_SLUG_REDIRECTS[inner.slice(1).toLowerCase()];
+        } else if (isPdfScript && inner.includes("/")) {
+          nextInner = inner.replace(SCRIPT_PDF_DICT_RE, "$1\\x2f$2");
+        }
+        res += q + nextInner + q;
+        i = j + 1;
+        continue;
+      }
+    }
+    res += ch;
+    i++;
+  }
+  return res;
+}
+
+function neutralizeScriptFalsePositiveUrls(html) {
+  return String(html || "").replace(
+    /(<script\b([^>]*)>)([\s\S]*?)(<\/script>)/gi,
+    (full, openTag, attrs, body, closeTag) => {
+      if (/\bsrc\s*=/i.test(attrs)) return full;
+      if (/\btype\s*=\s*["']application\/(?:ld\+)?json["']/i.test(attrs)) return full;
+      if (!body || !body.includes("/")) return full;
+      const isPdfScript = /\/(?:Type|MediaBox|XObject|Catalog|DCTDecode|BitsPerComponent)\b/.test(body);
+      return openTag + transformInlineJsStringLiterals(body, isPdfScript) + closeTag;
+    }
+  );
 }
 
 function pageHasNepaliContent(page) {
@@ -4436,6 +4518,11 @@ export default {
       }
       if (target.searchParams.get("lang") === "en") {
         target.searchParams.delete("lang");
+        needsRedirect = true;
+      }
+      // Bare /dept or /dept/ has no listing page; consolidate directly to / in 1 hop.
+      if (target.pathname === "/dept") {
+        target.pathname = "/";
         needsRedirect = true;
       }
       if (needsRedirect) {
