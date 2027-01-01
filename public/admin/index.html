@@ -2586,8 +2586,11 @@ function openCodeSheet({title,subtitle='',blocks=[]}){
 }
 
 function buildBridgeConnectorSnippet(a){
-  return `// Drop-in connector for "${a.app_id}" Cloudflare Worker
-// Add secret: wrangler secret put GRANSHI_BRIDGE_SECRET
+  return `// Drop-in connector for "${a.app_id}" — works on BOTH Cloudflare Workers & Cloudflare Pages (NO separate Worker needed)!
+// - Cloudflare Worker: import handleGranshiBridge in src/worker.js and set secret GRANSHI_BRIDGE_SECRET.
+// - Cloudflare Pages: save this file as functions/api/hub/admin/[[path]].js in your Pages repo,
+//   set GRANSHI_BRIDGE_SECRET under Pages -> Settings -> Environment variables, and set Bridge URL to:
+//   https://YOUR-PAGES-DOMAIN/api/hub/admin
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -2615,7 +2618,7 @@ async function verifyGranshiBridge(req, env, subPath, rawBody = "") {
   return safeEqual(sig.toLowerCase(), expected.toLowerCase());
 }
 
-// Call at top of fetch(req, env):
+// Worker usage (at top of fetch(req, env)):
 // const bridgeRes = await handleGranshiBridge(req, env, new URL(req.url));
 // if (bridgeRes) return bridgeRes;
 export async function handleGranshiBridge(req, env, url) {
@@ -2648,6 +2651,12 @@ export async function handleGranshiBridge(req, env, url) {
     return j({ ok: true, message: "Action received: " + (body.action || "") });
   }
   return j({ error: "Not found" }, 404);
+}
+
+// Cloudflare Pages Functions entry (used automatically when saved at functions/api/hub/admin/[[path]].js):
+export async function onRequest(context) {
+  const res = await handleGranshiBridge(context.request, context.env, new URL(context.request.url));
+  return res || new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers: { "content-type": "application/json" } });
 }`;
 }
 function buildHubHelperSnippet(a){
@@ -2706,8 +2715,8 @@ function openDeveloperSetupSheet(a){
     subtitle:'Copy once to connect this app to Granshi Central',
     blocks:[
       {title:`1. Master Prompt (${a.app_id})`,desc:'Covers Remote Config, Alerts, Full Admin Bridge v2, and removing standalone Admin UI.',code:buildMasterAppPrompt(a)},
-      {title:'2. Worker Connector (handleGranshiBridge)',desc:'Paste into the app Worker and set secret GRANSHI_BRIDGE_SECRET.',code:buildBridgeConnectorSnippet(a)},
-      {title:'3. Hub Events & Heartbeat Helper',desc:'Uses GRANSHI_HUB_KEY (Worker secret only) for app → Granshi.',code:buildHubHelperSnippet(a)}
+      {title:'2. Worker / Cloudflare Pages Connector',desc:'Paste into your Worker OR save at functions/api/hub/admin/[[path]].js in a Cloudflare Pages repo (no separate Worker needed).',code:buildBridgeConnectorSnippet(a)},
+      {title:'3. Hub Events & Heartbeat Helper',desc:'Server-side only (Worker or Pages Function) using GRANSHI_HUB_KEY.',code:buildHubHelperSnippet(a)}
     ]
   });
 }
@@ -2719,7 +2728,7 @@ function hubSecretBannerHtml(){
       <b>Connection key for <code>${esc(_hubSecretOnce.app_id)}</code> (shown once)</b>
       <button type="button" class="btn btn-ghost" id="hubSecretDismiss" style="padding:5px 10px;font-size:12px">Dismiss</button>
     </div>
-    <p class="muted" style="margin:6px 0">Save as Cloudflare secret <code>GRANSHI_HUB_KEY</code> inside that app's Worker. Only a SHA-256 hash is kept here.</p>
+    <p class="muted" style="margin:6px 0">Save as secret <code>GRANSHI_HUB_KEY</code> in that app's Worker OR Cloudflare Pages Environment Variables (never in client HTML/JS).</p>
     <div class="row" style="gap:8px;align-items:center">
       <input id="hubSecretVal" readonly value="${esc(_hubSecretOnce.secret)}" style="flex:1;margin:0;font-family:ui-monospace,monospace;font-size:12.5px;background:#fff">
       <button type="button" class="btn gold" id="hubSecretCopy">Copy Key</button>
@@ -3130,7 +3139,7 @@ async function drawPropOverviewPanel(body,a,pages,depts,bridgeSecretReady,refres
   const slot=$('#ovLiveBridge',body);
   if(!bridgeReady){
     slot.innerHTML=`<div class="kv-group" style="margin-bottom:0">
-      <div class="kv-row"><span class="kv-lbl">Admin Bridge</span><span class="kv-val"><span class="muted">${!safeBridge?'Not connected yet (see README.md)':'Server secret not set'}</span></span></div>
+      <div class="kv-row"><span class="kv-lbl">Admin Bridge</span><span class="kv-val"><span class="muted">${!safeBridge?'Optional — only needed for custom app admin tools':'Server secret not set'}</span></span></div>
     </div>`;
     return;
   }
@@ -3324,9 +3333,10 @@ function buildMasterAppPrompt(a){
   const id=a.app_id;
   return `Connect "${a.name}" ("${id}") completely to Granshi Central (https://gopalkoirala.com.np) and prepare to remove its standalone Admin UI:
 
-SECRETS (NEVER hardcode or expose to browser/APK — Cloudflare Worker Secrets only):
-- GRANSHI_HUB_KEY: unique key for "${id}" (G Note/app Worker ONLY, used for app -> Granshi).
-- GRANSHI_BRIDGE_SECRET: shared secret (SAME value on BOTH Granshi Worker and this app's Worker, used for Granshi -> app).
+SECRETS (NEVER hardcode or expose to browser HTML/JS or APK — Cloudflare Worker Secrets OR Cloudflare Pages Environment Variables only):
+- GRANSHI_HUB_KEY: unique key for "${id}" (app server/Pages Function ONLY, used for app -> Granshi).
+- GRANSHI_BRIDGE_SECRET: shared secret (SAME value on Granshi Worker AND this app's Worker or Cloudflare Pages project, used for Granshi -> app).
+(Note: If "${a.name}" is hosted on Cloudflare Pages, you do NOT need a separate Worker — put this Bridge file at functions/api/hub/admin/[[path]].js in the Pages repo so your Bridge URL is https://YOUR-PAGES-DOMAIN/api/hub/admin. If the app has no custom backend tables/D1, Bridge URL is optional.)
 
 PART 1 — Remote Config, Alerts & Heartbeat (app -> Granshi):
 1. Fetch remote config (latest_version, min_version, apk_url, public_download_url, notice_en/ne, maintenance_mode) from:
@@ -3400,16 +3410,16 @@ async function drawPropToolsPanel(body,a,bridgeSecretReady,refresh){
     body.innerHTML=`<div class="box" style="margin-top:0">
       <div class="row" style="justify-content:space-between;align-items:center">
         <div>
-          <h3 style="margin:0">App Tools</h3>
-          <p class="hint-micro" style="margin:3px 0 0">App-unique admin modules (shared Notices, Errors, Feedback &amp; Alerts live in Central).</p>
+          <h3 style="margin:0">App Tools (Optional Bridge)</h3>
+          <p class="hint-micro" style="margin:3px 0 0">Only needed if this app has its own backend/D1 data. Works with Cloudflare Pages Functions (<code>functions/api/hub/admin/[[path]].js</code>) or an existing Worker — no new Worker required. Static web/APK apps already get Remote Config, Notices &amp; Maintenance without a Bridge URL.</p>
         </div>
       </div>
       <div class="bridge-checks">
-        <span class="bridge-chip ${safeBridge?'ok':'warn'}">${safeBridge?'✓ Bridge URL set':'• Bridge URL missing'}</span>
+        <span class="bridge-chip ${safeBridge?'ok':'warn'}">${safeBridge?'✓ Bridge URL set':'• Bridge URL optional / not set'}</span>
         <span class="bridge-chip ${bridgeSecretReady?'ok':'warn'}">${bridgeSecretReady?'✓ Server secret ready':'• GRANSHI_BRIDGE_SECRET missing'}</span>
       </div>
       <div class="row" style="gap:8px;margin-top:6px">
-        <button type="button" class="btn gold" id="tlDevSetup">Developer Setup</button>
+        <button type="button" class="btn gold" id="tlDevSetup">Developer Setup (Worker / Pages)</button>
         <button type="button" class="btn btn-ghost" id="tlGoInfo">Open Info</button>
       </div>
     </div>`;
@@ -3693,7 +3703,7 @@ function drawPropInfoPanel(body,a,availPages,refresh){
       {name:'apk_url',label:'Fallback .apk Source URL (auto-updated by /api/hub/release)',type:'text',default:a.apk_url||'',placeholder:'https://.../latest.apk or /media/app.apk'},
       {name:'base_url',label:'Web App URL (Web / Hybrid only)',type:'url',default:a.base_url||''},
       {name:'health_url',label:'Health URL (https://)',type:'url',default:a.health_url||''},
-      {name:'admin_api_url',label:'Admin Bridge URL',type:'url',default:a.admin_api_url||'',placeholder:'https://your-worker.workers.dev/api/hub/admin'},
+      {name:'admin_api_url',label:'Admin Bridge URL (optional — Worker or Cloudflare Pages /api/hub/admin)',type:'url',default:a.admin_api_url||'',placeholder:'https://your-app.pages.dev/api/hub/admin'},
       {name:'notes',label:'Internal Notes',type:'textarea',rows:2,default:a.notes||''},
       {name:'enabled',label:'Active in Granshi Central',type:'checkbox',default:Boolean(a.enabled)}
     ],
