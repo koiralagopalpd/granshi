@@ -441,7 +441,7 @@ function renderSiteNoticeBarHtml(noticeData, lang = "en") {
   const msg = ne ? (noticeData.ne || noticeData.en || "") : (noticeData.en || noticeData.ne || "");
   if (!msg) return "";
   const lvl = HUB_NOTICE_LEVELS.has(noticeData.level) ? noticeData.level : "info";
-  const nKey = simpleHashStr(`${lvl}|${noticeData.en}|${noticeData.ne}`);
+  const nKey = simpleHashStr(`${lvl}|${noticeData.en}|${noticeData.ne}|${noticeData.updated_at || ""}`);
   const badge = lvl === "critical"
     ? (ne ? "अत्यावश्यक सूचना" : "IMPORTANT")
     : lvl === "warn"
@@ -4751,12 +4751,138 @@ export default {
       }
     }
     const siteNotice = buildSiteNoticeData(siteHubApp);
-    // Stable shared APK download redirect: /download/<app-id> -> current apk_url (never stale)
+    // Lightweight drop-in script for external web apps: /embed/app-guard.js?app=<app-id>
+    if (u.pathname === "/embed/app-guard.js" && (req.method === "GET" || req.method === "HEAD")) {
+      const origin = seoOrigin(u);
+      const script = `(function(){
+  try{
+    var sc=document.currentScript;
+    var srcUrl=sc&&sc.src?new URL(sc.src):null;
+    var appId=(sc&&sc.getAttribute('data-app'))||(srcUrl&&srcUrl.searchParams.get('app'))||'';
+    appId=String(appId||'').trim().toLowerCase();
+    if(!appId)return;
+    var hub='${origin}';
+    var langParam=(new URLSearchParams(location.search).get('lang')==='ne'||String(document.documentElement.lang||'').toLowerCase().indexOf('ne')===0)?'ne':'en';
+    function hashStr(s){var h=5381;s=String(s||'');for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+    function pick(ne,en){return langParam==='ne'?(ne||en||''):(en||ne||'');}
+    function applyCfg(cfg){
+      if(!cfg||cfg.ok===false)return;
+      if(cfg.maintenance_mode){
+        if(document.getElementById('granshi-app-maint'))return;
+        var ov=document.createElement('div');
+        ov.id='granshi-app-maint';
+        ov.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:#faf9f6;color:#111827;font-family:system-ui,-apple-system,sans-serif';
+        var card=document.createElement('div');
+        card.style.cssText='width:min(480px,100%);background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:28px 22px;text-align:center;box-shadow:0 12px 32px rgba(15,23,42,.1)';
+        var tag=document.createElement('div');
+        tag.textContent=langParam==='ne'?'मर्मत मोड':'Maintenance Mode';
+        tag.style.cssText='display:inline-block;padding:4px 10px;border-radius:6px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:11px;font-weight:800;text-transform:uppercase;margin-bottom:12px';
+        var h=document.createElement('h2');
+        h.textContent=String(cfg.name||appId)+(langParam==='ne'?' — मर्मतमा छ':' — Under Maintenance');
+        h.style.cssText='margin:0 0 10px;font-size:20px;color:#0f172a';
+        var p=document.createElement('p');
+        p.textContent=pick(cfg.maintenance_msg_ne,cfg.maintenance_msg_en)||(langParam==='ne'?'अहिले मर्मत कार्य भइरहेको छ। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।':'This service is temporarily under maintenance. Please check back shortly.');
+        p.style.cssText='margin:0 0 18px;font-size:14.5px;line-height:1.6;color:#334155;white-space:pre-wrap';
+        var btn=document.createElement('button');
+        btn.type='button';
+        btn.textContent=langParam==='ne'?'पुनः जाँच गर्नुहोस्':'Try Again';
+        btn.style.cssText='padding:10px 18px;border:0;border-radius:9px;background:#0f172a;color:#f5e4ba;font-weight:700;cursor:pointer';
+        btn.onclick=function(){location.reload();};
+        card.appendChild(tag);card.appendChild(h);card.appendChild(p);card.appendChild(btn);
+        ov.appendChild(card);
+        (document.body||document.documentElement).appendChild(ov);
+        return;
+      }
+      var oldOv=document.getElementById('granshi-app-maint');
+      if(oldOv)oldOv.remove();
+      var nMsg=pick(cfg.notice_ne,cfg.notice_en);
+      var oldBar=document.getElementById('granshi-app-notice');
+      if(!nMsg){if(oldBar)oldBar.remove();return;}
+      var lvl=cfg.notice_level==='critical'?'critical':(cfg.notice_level==='warn'?'warn':'info');
+      var nKey=hashStr(appId+'|'+lvl+'|'+(cfg.notice_en||'')+'|'+(cfg.notice_ne||'')+'|'+(cfg.updated_at||''));
+      try{if(localStorage.getItem('granshi_guard_dismissed_'+appId)===nKey)return;}catch(_){}
+      if(oldBar&&oldBar.getAttribute('data-k')===nKey)return;
+      if(oldBar)oldBar.remove();
+      var bar=document.createElement('div');
+      bar.id='granshi-app-notice';
+      bar.setAttribute('data-k',nKey);
+      var bg=lvl==='critical'?'#fef2f2':(lvl==='warn'?'#fffbeb':'#eff6ff');
+      var bd=lvl==='critical'?'#fecaca':(lvl==='warn'?'#fde68a':'#bfdbfe');
+      var fg=lvl==='critical'?'#991b1b':(lvl==='warn'?'#92400e':'#1e3a8a');
+      bar.style.cssText='width:100%;box-sizing:border-box;padding:10px 14px;background:'+bg+';border-bottom:1px solid '+bd+';color:'+fg+';font:500 13.5px/1.45 system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:10px;position:relative;z-index:2147483640';
+      var bdg=document.createElement('span');
+      bdg.textContent=lvl==='critical'?(langParam==='ne'?'अत्यावश्यक':'IMPORTANT'):(lvl==='warn'?(langParam==='ne'?'सूचना':'NOTICE'):(langParam==='ne'?'जानकारी':'UPDATE'));
+      bdg.style.cssText='flex-shrink:0;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:4px;background:rgba(15,23,42,.08)';
+      var txt=document.createElement('span');
+      txt.textContent=nMsg;
+      txt.style.cssText='flex:1;min-width:0;word-break:break-word';
+      var cls=document.createElement('button');
+      cls.type='button';cls.textContent='✕';
+      cls.style.cssText='flex-shrink:0;border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px;padding:4px 6px';
+      cls.onclick=function(){try{localStorage.setItem('granshi_guard_dismissed_'+appId,nKey);}catch(_){}bar.remove();};
+      bar.appendChild(bdg);bar.appendChild(txt);bar.appendChild(cls);
+      var root=document.body||document.documentElement;
+      if(root.firstChild)root.insertBefore(bar,root.firstChild);else root.appendChild(bar);
+    }
+    function run(){
+      fetch(hub+'/api/public/app-config/'+encodeURIComponent(appId),{cache:'no-store'})
+        .then(function(r){return r.ok?r.json():null;})
+        .then(applyCfg)
+        .catch(function(){});
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+    setInterval(run,30000);
+  }catch(_){}
+})();`;
+      return new Response(req.method === "HEAD" ? null : script, {
+        status: 200,
+        headers: {
+          "content-type": "application/javascript; charset=utf-8",
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+        },
+      });
+    }
+    // Stable shared APK download redirect: /download/<app-id> -> current apk_url (paused during Maintenance)
     if (u.pathname.startsWith("/download/") && (req.method === "GET" || req.method === "HEAD")) {
       await ensureHubTables(env);
       const dlAppId = normalizeHubAppId(decodeURIComponent(u.pathname.slice("/download/".length).split("/")[0] || ""));
       if (!dlAppId) return new Response("Not found", { status: 404, headers: { "x-robots-tag": "noindex" } });
-      const appRow = await env.DB.prepare("SELECT app_id, name, apk_url, enabled FROM connected_apps WHERE app_id=? AND enabled=1").bind(dlAppId).first().catch(() => null);
+      const appRow = await env.DB.prepare(
+        "SELECT app_id, name, apk_url, enabled, maintenance_mode, maintenance_msg_en, maintenance_msg_ne FROM connected_apps WHERE app_id=? AND enabled=1"
+      ).bind(dlAppId).first().catch(() => null);
+      if (appRow && Number(appRow.maintenance_mode) === 1) {
+        const ne = u.searchParams.get("lang") === "ne";
+        const msg = ne
+          ? (appRow.maintenance_msg_ne || appRow.maintenance_msg_en || `${appRow.name} अहिले मर्मत तथा अद्यावधिकको क्रममा छ।`)
+          : (appRow.maintenance_msg_en || appRow.maintenance_msg_ne || `${appRow.name} is temporarily under maintenance. Downloads are paused.`);
+        const accept = String(req.headers.get("accept") || "");
+        if (req.method === "GET" && accept.includes("text/html")) {
+          const settings = await getSettings(env);
+          const maintHtml = renderSiteMaintenanceHtml({
+            maintenance_msg_en: `${appRow.name}: ${msg}`,
+            maintenance_msg_ne: `${appRow.name}: ${msg}`,
+          }, ne ? "ne" : "en", settings);
+          return new Response(maintHtml, {
+            status: 503,
+            headers: {
+              "content-type": "text/html; charset=utf-8",
+              "cache-control": "no-store",
+              "retry-after": "300",
+              "x-robots-tag": "noindex, nofollow",
+            },
+          });
+        }
+        return new Response(`${appRow.name} is in maintenance mode: ${msg}`, {
+          status: 503,
+          headers: {
+            "content-type": "text/plain; charset=utf-8",
+            "cache-control": "no-store",
+            "retry-after": "300",
+            "x-robots-tag": "noindex, nofollow",
+          },
+        });
+      }
       const targetUrl = sanitizePublicAppConfigUrl(appRow?.apk_url || "");
       if (!appRow || !targetUrl) {
         return new Response("Download not available for this app.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } });
@@ -4906,9 +5032,13 @@ export default {
           if (apkSize) metaParts.push(escapeHtml(apkSize));
           if (Number(a.download_count || 0) > 0 && dlHref) metaParts.push(Number(a.download_count).toLocaleString() + (ne ? " डाउनलोड" : " downloads"));
           const ctas = [];
-          if (playUrl) ctas.push(`<a class="gad-btn gad-btn-pri" href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer">${ne ? "Google Play मा पाउनुहोस् ↗" : "Get it on Google Play ↗"}</a>`);
-          if (dlHref) ctas.push(`<a class="gad-btn ${playUrl ? "gad-btn-sec" : "gad-btn-pri"}" href="${escapeHtml(dlHref)}" rel="nofollow noopener">${ne ? "आधिकारिक APK डाउनलोड ↓" : "Download Official APK ↓"}</a>`);
-          if (webHref) ctas.push(`<a class="gad-btn ${(dlHref || playUrl) ? "gad-btn-sec" : "gad-btn-pri"}" href="${escapeHtml(webHref)}" target="_blank" rel="noopener noreferrer">${ne ? "वेब एप खोल्नुहोस् ↗" : "Open App ↗"}</a>`);
+          if (maint) {
+            ctas.push(`<span class="gad-btn gad-btn-maint" aria-disabled="true">${ne ? "मर्मत मोड सक्रिय · डाउनलोड रोकिएको छ" : "Maintenance Mode ON · Access Paused"}</span>`);
+          } else {
+            if (playUrl) ctas.push(`<a class="gad-btn gad-btn-pri" href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer">${ne ? "Google Play मा पाउनुहोस् ↗" : "Get it on Google Play ↗"}</a>`);
+            if (dlHref) ctas.push(`<a class="gad-btn ${playUrl ? "gad-btn-sec" : "gad-btn-pri"}" href="${escapeHtml(dlHref)}" rel="nofollow noopener">${ne ? "आधिकारिक APK डाउनलोड ↓" : "Download Official APK ↓"}</a>`);
+            if (webHref) ctas.push(`<a class="gad-btn ${(dlHref || playUrl) ? "gad-btn-sec" : "gad-btn-pri"}" href="${escapeHtml(webHref)}" target="_blank" rel="noopener noreferrer">${ne ? "वेब एप खोल्नुहोस् ↗" : "Open App ↗"}</a>`);
+          }
           if (linkedPage?.slug) ctas.push(`<a class="gad-btn gad-btn-sec" href="/${encodeURIComponent(linkedPage.slug)}${qs}">${ne ? "विस्तृत गाइड →" : "Full Guide →"}</a>`);
           const detailRows = [
             [ne ? "विकासकर्ता" : "Developer", "Granshi (Gopal Prasad Koirala)"],
@@ -4954,7 +5084,10 @@ export default {
             .gad-btn-pri:hover{background:#1c2d4b}
             .gad-btn-sec{background:#f1f5f9;color:#101a2c;border-color:#cbd5e1}
             .gad-btn-sec:hover{background:#e2e8f0}
-            .gad-note{padding:11px 14px;border-radius:10px;margin:14px 0;font-size:14px;border:1px solid #dbe3ed;background:#f8fafc;color:#1e293b}
+            .gad-btn-maint{background:#fff7ed;color:#9a3412;border-color:#fed7aa;cursor:not-allowed}
+            .gad-note{padding:12px 15px;border-radius:10px;margin:12px 0;font-size:14px;border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a}
+            .gad-note.is-warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+            .gad-note.is-critical{background:#fef2f2;border-color:#fecaca;color:#991b1b}
             .gad-note.is-maint{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
             .gad-feats{margin:0;padding-left:18px;display:grid;gap:7px;color:#334155;font-size:14.5px;line-height:1.55}
             .gad-shots{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
@@ -4978,6 +5111,7 @@ export default {
             .gad-rel a:hover{border-color:#cbd5e1;background:#fff}
             .gad-rel img{width:40px;height:40px;border-radius:10px;object-fit:cover;flex-shrink:0}
           </style>`;
+          const noticeLvlCls = a.notice_level === "critical" ? " is-critical" : a.notice_level === "warn" ? " is-warn" : "";
           const bodyHtml = `${detailCss}<script type="application/ld+json">${jsonLdSafe}</script>
           <section class="page-hero"><div class="wrap">
             <a class="gad-back" href="/apps${qs}">← ${ne ? "सबै एप्स" : "All Granshi Apps"}</a>
@@ -4993,11 +5127,11 @@ export default {
                 </div>
               </div>
             </div>
+            ${maint ? `<div class="gad-note is-maint"><b>${ne ? "मर्मत सूचना:" : "Maintenance:"}</b> ${escapeHtml(maintMsg)}</div>` : ""}
+            ${notice ? `<div class="gad-note${noticeLvlCls}"><b>${ne ? "सूचना:" : "Notice:"}</b> ${escapeHtml(notice)}</div>` : ""}
             ${ctas.length ? `<div class="gad-ctas">${ctas.join("")}</div>` : ""}
           </div></section>
           <section class="wrap" style="padding-bottom:44px">
-            ${maint ? `<div class="gad-note is-maint"><b>${ne ? "मर्मत सूचना:" : "Maintenance:"}</b> ${escapeHtml(maintMsg)}</div>` : ""}
-            ${notice ? `<div class="gad-note"><b>${ne ? "सूचना:" : "Notice:"}</b> ${escapeHtml(notice)}</div>` : ""}
             <div class="gad-card"><h2>${ne ? "एपको बारेमा" : "About this app"}</h2><p class="gad-pre">${escapeHtml(appDesc || (ne
               ? `${a.name} ग्रान्शी (Gopal Prasad Koirala) द्वारा विकसित आधिकारिक एप हो। सुरक्षित र निरन्तर अपडेटका लागि सधैं यही आधिकारिक पेज प्रयोग गर्नुहोस्।`
               : `${a.name} is an official application published by Granshi (Gopal Prasad Koirala). Always use this official page for verified information, privacy details, and direct updates.`))}</p></div>
@@ -5074,9 +5208,18 @@ export default {
             if (a.latest_version) metaParts.push("v" + escapeHtml(a.latest_version));
             if (Number(a.download_count || 0) > 0 && dlHref) metaParts.push(Number(a.download_count).toLocaleString() + (ne ? " डाउनलोड" : " downloads"));
             const btns = [];
-            if (dlHref) btns.push(`<a class="g-app-btn g-app-btn-primary" href="${escapeHtml(dlHref)}" rel="nofollow noopener">${ne ? "APK डाउनलोड" : "Download APK"}</a>`);
-            if (webHref) btns.push(`<a class="g-app-btn ${dlHref ? "g-app-btn-ghost" : "g-app-btn-primary"}" href="${escapeHtml(webHref)}" target="_blank" rel="noopener noreferrer">${ne ? "वेब एप खोल्नुहोस् ↗" : "Open App ↗"}</a>`);
+            if (maint) {
+              btns.push(`<span class="g-app-btn" style="background:#fff7ed;color:#9a3412;border-color:#fed7aa;cursor:not-allowed">${ne ? "मर्मतमा छ" : "Under Maintenance"}</span>`);
+            } else {
+              if (dlHref) btns.push(`<a class="g-app-btn g-app-btn-primary" href="${escapeHtml(dlHref)}" rel="nofollow noopener">${ne ? "APK डाउनलोड" : "Download APK"}</a>`);
+              if (webHref) btns.push(`<a class="g-app-btn ${dlHref ? "g-app-btn-ghost" : "g-app-btn-primary"}" href="${escapeHtml(webHref)}" target="_blank" rel="noopener noreferrer">${ne ? "वेब एप खोल्नुहोस् ↗" : "Open App ↗"}</a>`);
+            }
             btns.push(`<a class="g-app-btn g-app-btn-ghost" href="${escapeHtml(detailHref)}">${ne ? "विवरण" : "Details"}</a>`);
+            const noteLvlStyle = a.notice_level === "critical"
+              ? "background:#fef2f2;border-color:#fecaca;color:#991b1b"
+              : a.notice_level === "warn"
+                ? "background:#fffbeb;border-color:#fde68a;color:#92400e"
+                : "background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a";
             return `<article class="g-app-card">
               <a class="g-app-top" href="${escapeHtml(detailHref)}" style="text-decoration:none;color:inherit">
                 <div class="g-app-ico"><img src="${escapeHtml(iconSrc)}" alt="${escapeHtml(a.name)}" loading="lazy" width="52" height="52"></div>
@@ -5086,8 +5229,8 @@ export default {
                 </div>
               </a>
               ${appDesc ? `<p class="g-app-desc">${escapeHtml(appDesc)}</p>` : ""}
-              ${maint ? `<p class="g-app-note is-maint">${escapeHtml(maintMsg)}</p>` : ""}
-              ${notice ? `<p class="g-app-note">${escapeHtml(notice)}</p>` : ""}
+              ${maint ? `<p class="g-app-note is-maint"><b>${ne ? "मर्मत:" : "Maintenance:"}</b> ${escapeHtml(maintMsg)}</p>` : ""}
+              ${notice ? `<p class="g-app-note" style="${noteLvlStyle}"><b>${ne ? "सूचना:" : "Notice:"}</b> ${escapeHtml(notice)}</p>` : ""}
               <div class="g-app-actions">${btns.join("")}</div>
             </article>`;
           }).join("")}</div>`
@@ -5516,6 +5659,21 @@ export default {
           "cache-control": "no-store",
         },
       });
+    }
+    if (assetRes.ok && (assetRes.headers.get("content-type") || "").includes("text/html") && siteNotice) {
+      const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
+      const noticeHtml = renderSiteNoticeBarHtml(siteNotice, lang);
+      if (noticeHtml) {
+        let html = await assetRes.text();
+        if (!html.includes("granshi-site-notice")) {
+          if (/<\/header>/i.test(html)) html = html.replace(/<\/header>/i, (m) => `${m}\n${noticeHtml}`);
+          else if (/<body\b[^>]*>/i.test(html)) html = html.replace(/<body\b[^>]*>/i, (m) => `${m}\n${noticeHtml}`);
+        }
+        const hh = new Headers(assetRes.headers);
+        hh.delete("content-length");
+        hh.set("cache-control", "public, max-age=0, must-revalidate");
+        return new Response(html, { status: assetRes.status, headers: hh });
+      }
     }
     return assetRes;
   },

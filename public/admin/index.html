@@ -3219,7 +3219,8 @@ async function renderCentralNotices(v){
       {label:'Edit Notice & Maintenance',onClick:()=>openEditNotice(a)},
       {label:a.maintenance_mode?'Turn OFF Maintenance':'Turn ON Maintenance',onClick:()=>toggleMaintenanceConfirm(a,()=>renderCentralNotices(v))},
       {label:'Open App Overview',onClick:()=>{_hubFocusAppId=a.app_id;_hubPropTab='overview';tab('apps');}},
-      {label:'Copy Remote Config URL',onClick:()=>copyHubText(location.origin+'/api/public/app-config/'+encodeURIComponent(a.app_id),'Config URL copied')}
+      {label:'Copy Remote Config URL',onClick:()=>copyHubText(location.origin+'/api/public/app-config/'+encodeURIComponent(a.app_id),'Config URL copied')},
+      ...(a.is_builtin?[]:[{label:'Copy Web Guard Script',onClick:()=>copyHubText('<script src="'+location.origin+'/embed/app-guard.js?app='+encodeURIComponent(a.app_id)+'" defer><\/'+'script>','Embed script copied — paste inside external app HTML <head> or <body>')}])
     ]
   });
 
@@ -3343,6 +3344,9 @@ SECRETS (NEVER hardcode or expose to browser HTML/JS or APK — Cloudflare Worke
 PART 1 — Remote Config, Alerts & Heartbeat (app -> Granshi):
 1. Fetch remote config (latest_version, min_version, apk_url, public_download_url, notice_en/ne, maintenance_mode) from:
    GET https://gopalkoirala.com.np/api/public/app-config/${id}
+   - Web apps / static Cloudflare Pages sites: drop this 1-line script into HTML to display Maintenance Mode blocker & Notice banners automatically:
+     <script src="https://gopalkoirala.com.np/embed/app-guard.js?app=${id}" defer><\/script>
+   - Android APKs (e.g. Kotlin/Java): call GET /api/public/app-config/${id} on app launch and render a Maintenance dialog when maintenance_mode=true or Notice banner/notification when notice_en/notice_ne is non-empty.
 2. Send user feedback, anonymous errors, and important alerts to:
    POST https://gopalkoirala.com.np/api/hub/events
    Headers: x-app-id: "${id}", x-hub-key: env.GRANSHI_HUB_KEY, x-hub-timestamp: String(Date.now())

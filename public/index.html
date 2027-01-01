@@ -425,6 +425,44 @@ button{font:inherit;cursor:pointer}
   overflow:hidden;
   min-height:36px;
 }
+.tile-body{
+  padding:8px 8px 9px;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.tile-title{
+  font-size:12.5px;
+  font-weight:700;
+  line-height:1.28;
+  color:var(--ink);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tile-meta{
+  font-size:11px;
+  color:var(--muted);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tile-flag{
+  margin-top:2px;
+  font-size:10.5px;
+  font-weight:700;
+  line-height:1.25;
+  padding:2px 6px;
+  border-radius:4px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.tile-flag.is-maint{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+.tile-flag.is-notice{background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe}
+.tile-flag.is-warn{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.tile-flag.is-critical{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
 
 .skeleton{
   aspect-ratio:4/4.2;
@@ -1187,10 +1225,11 @@ function renderPublicAppsShelf(){
       img.src=safeUrl(app.icon_url);
       img.alt=name;
       img.loading="lazy";
-      img.addEventListener("error",function(){img.remove();});
+      img.addEventListener("error",function(){clear(media);media.appendChild(fb);});
       media.appendChild(img);
+    }else{
+      media.appendChild(fb);
     }
-    media.appendChild(fb);
     var body=el("div","tile-body");
     var ttl=el("div","tile-title",name);
     var meta=el("div","tile-meta");
@@ -1198,6 +1237,15 @@ function renderPublicAppsShelf(){
     meta.textContent=typeTxt+(app.latest_version?" · v"+app.latest_version:"");
     body.appendChild(ttl);
     body.appendChild(meta);
+    if(app.maintenance_mode){
+      body.appendChild(el("div","tile-flag is-maint",t("Maintenance","मर्मतमा")));
+    }else{
+      var nTxt=lang==="ne"?(app.notice_ne||app.notice_en||""):(app.notice_en||app.notice_ne||"");
+      if(nTxt){
+        var lvlCls=app.notice_level==="critical"?"is-critical":(app.notice_level==="warn"?"is-warn":"is-notice");
+        body.appendChild(el("div","tile-flag "+lvlCls,nTxt));
+      }
+    }
     card.appendChild(media);
     card.appendChild(body);
     card.title=name;
@@ -1559,7 +1607,7 @@ function renderSiteNotice(){
   clear(slot);
   if(!msg)return;
   var lvl=(siteNoticeData.level==="warn"||siteNoticeData.level==="critical")?siteNoticeData.level:"info";
-  var key=noticeHash(lvl+"|"+(siteNoticeData.en||"")+"|"+(siteNoticeData.ne||""));
+  var key=noticeHash(lvl+"|"+(siteNoticeData.en||"")+"|"+(siteNoticeData.ne||"")+"|"+(siteNoticeData.updated_at||""));
   try{if(localStorage.getItem("granshi_notice_dismissed")===key)return;}catch(_){}
   var bar=el("div","gsn-bar gsn-"+lvl);
   bar.id="granshi-site-notice";
@@ -1705,7 +1753,7 @@ function loadExternalGames(){
     .catch(function(){});
 }
 
-fetch("/api/public")
+fetch("/api/public",{cache:"no-store"})
   .then(function(r){return r.ok?r.json():null;})
   .then(function(d){
     if(!d)return;
@@ -1730,7 +1778,7 @@ fetch("/api/public")
   })
   .catch(function(){applyTexts();});
 function loadPublicApps(){
-  fetch("/api/public/apps")
+  fetch("/api/public/apps",{cache:"no-store"})
     .then(function(r){return r.ok?r.json():null;})
     .then(function(d){
       if(!d||!Array.isArray(d.apps))return;
