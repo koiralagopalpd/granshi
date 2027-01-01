@@ -593,6 +593,24 @@ footer{
   font-size:12px;
   font-weight:600;
 }
+.gsn-bar{
+  position:relative;
+  z-index:35;
+  width:100%;
+  padding:9px 12px;
+  font:500 13.5px/1.45 var(--font-sans);
+  border-bottom:1px solid #bfdbfe;
+  background:#eff6ff;
+  color:#1e3a8a;
+}
+.gsn-bar.gsn-warn{background:#fffbeb;border-bottom-color:#fde68a;color:#92400e}
+.gsn-bar.gsn-critical{background:#fef2f2;border-bottom-color:#fecaca;color:#991b1b}
+.gsn-in{width:min(1120px,93%);margin:0 auto;display:flex;align-items:center;gap:10px}
+.gsn-badge{flex-shrink:0;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:rgba(15,23,42,.08)}
+.gsn-msg{flex:1;min-width:0;word-break:break-word}
+.gsn-close{flex-shrink:0;border:0;background:transparent;color:inherit;font-size:14px;line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer;opacity:.75}
+.gsn-close:hover{opacity:1;background:rgba(15,23,42,.08)}
+@media print{.gsn-bar{display:none!important}}
 
 @media(max-width:1024px){
   .tile-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
@@ -675,6 +693,7 @@ footer{
   </div>
 </header>
 <div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
+<div id="granshiSiteNoticeSlot"></div>
 
 <main>
   <section class="hero">
@@ -781,6 +800,7 @@ footer{
 <script>
 var lang="en",settings={},menus=[],departments=[],popular=[],allPages=[],serverSearchResults=null;
 var publicApps=[];
+var siteNoticeData=null,siteMaintData=null;
 var totalPublished=0,serverTotalPublished=0,hasMoreServer=false,activeDept="all",filterQuery="",shownCount=36,loadingMore=false,searchTimer=0;
 var extGamesMeta={apk_url:"",hub_url:"/games/"},extGamesRaw=[],mergedExtGamesCount=0,extGamesLoaded=false;
 var PAGE_STEP=36;
@@ -1520,6 +1540,68 @@ function applyTexts(){
   renderFilterBar();
   renderContent();
   renderFooter();
+  renderSiteNotice();
+}
+
+function noticeHash(s){
+  var h=5381;s=String(s||"");
+  for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;
+  return (h>>>0).toString(36);
+}
+function renderSiteNotice(){
+  var slot=$("granshiSiteNoticeSlot");
+  if(!slot)return;
+  if(!siteNoticeData){
+    // Preserve SSR notice until fresh /api/public response arrives
+    return;
+  }
+  var msg=lang==="ne"?(siteNoticeData.ne||siteNoticeData.en||""):(siteNoticeData.en||siteNoticeData.ne||"");
+  clear(slot);
+  if(!msg)return;
+  var lvl=(siteNoticeData.level==="warn"||siteNoticeData.level==="critical")?siteNoticeData.level:"info";
+  var key=noticeHash(lvl+"|"+(siteNoticeData.en||"")+"|"+(siteNoticeData.ne||""));
+  try{if(localStorage.getItem("granshi_notice_dismissed")===key)return;}catch(_){}
+  var bar=el("div","gsn-bar gsn-"+lvl);
+  bar.id="granshi-site-notice";
+  bar.setAttribute("data-notice-key",key);
+  var inner=el("div","gsn-in");
+  var badgeTxt=lvl==="critical"?t("IMPORTANT","अत्यावश्यक सूचना"):(lvl==="warn"?t("NOTICE","सूचना"):t("UPDATE","जानकारी"));
+  inner.appendChild(el("span","gsn-badge",badgeTxt));
+  inner.appendChild(el("span","gsn-msg",msg));
+  var cls=el("button","gsn-close","✕");
+  cls.type="button";
+  cls.setAttribute("aria-label",t("Dismiss","बन्द गर्नुहोस्"));
+  cls.addEventListener("click",function(){
+    try{localStorage.setItem("granshi_notice_dismissed",key);}catch(_){}
+    clear(slot);
+  });
+  inner.appendChild(cls);
+  bar.appendChild(inner);
+  slot.appendChild(bar);
+}
+function renderSiteMaintOverlay(){
+  var old=$("granshiMaintOverlay");
+  if(!siteMaintData||!siteMaintData.active){if(old)old.remove();return;}
+  if(old)return;
+  var ov=el("div");
+  ov.id="granshiMaintOverlay";
+  ov.style.cssText="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:#faf9f6;color:#111827";
+  var card=el("div");
+  card.style.cssText="width:min(520px,100%);background:#fff;border:1px solid #e5e3dc;border-radius:16px;padding:28px 24px;box-shadow:0 12px 32px rgba(15,23,42,.08);text-align:center";
+  var pill=el("div","",t("Maintenance Mode","मर्मत मोड सक्रिय"));
+  pill.style.cssText="display:inline-block;padding:4px 10px;border-radius:999px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:11.5px;font-weight:700;text-transform:uppercase;margin-bottom:12px";
+  var h=el("h2","",t("We’ll be right back","हामी छिट्टै फर्किनेछौं"));
+  h.style.cssText="margin:0 0 10px;font-size:1.5rem;color:#0f172a";
+  var msg=lang==="ne"?(siteMaintData.message_ne||siteMaintData.message_en||"वेबसाइट अहिले मर्मतमा छ।"):(siteMaintData.message_en||siteMaintData.message_ne||"The website is undergoing scheduled maintenance.");
+  var p=el("p","",msg);
+  p.style.cssText="margin:0 0 20px;font-size:15px;line-height:1.65;color:#334155;white-space:pre-wrap";
+  var btn=el("button","",t("Try Again","पुनः प्रयास गर्नुहोस्"));
+  btn.type="button";
+  btn.style.cssText="padding:10px 18px;border-radius:9px;border:0;background:#0f172a;color:#f5e4ba;font-weight:600;cursor:pointer";
+  btn.addEventListener("click",function(){location.reload();});
+  card.appendChild(pill);card.appendChild(h);card.appendChild(p);card.appendChild(btn);
+  ov.appendChild(card);
+  document.body.appendChild(ov);
 }
 
 $("searchForm").addEventListener("submit",function(e){
@@ -1639,6 +1721,10 @@ fetch("/api/public")
     serverTotalPublished=Number(d.total||allPages.length);
     totalPublished=serverTotalPublished;
     hasMoreServer=!!d.hasMore;
+    siteNoticeData=d.site_notice||null;
+    siteMaintData=d.site_maintenance||null;
+    if(!siteNoticeData){var sl=$("granshiSiteNoticeSlot");if(sl)clear(sl);}
+    renderSiteMaintOverlay();
     mergeExternalGames();
     applyTexts();
   })

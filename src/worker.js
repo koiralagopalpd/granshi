@@ -348,6 +348,7 @@ async function signAndCallAdminBridge(env, app, method, subPath, queryStr = "", 
     "x-granshi-signature": signature,
     "user-agent": "Granshi-Central-Bridge/1.0",
     "accept": "application/json",
+    "cache-control": "no-cache",
   };
   if (method === "POST") headers["content-type"] = "application/json";
   try {
@@ -356,6 +357,7 @@ async function signAndCallAdminBridge(env, app, method, subPath, queryStr = "", 
       headers,
       body: method === "POST" ? bodyStr : undefined,
       redirect: "manual",
+      cf: { cacheTtl: 0 },
       signal: AbortSignal.timeout(6000),
     });
     const text = await resp.text();
@@ -377,6 +379,87 @@ async function signAndCallAdminBridge(env, app, method, subPath, queryStr = "", 
   } catch (e) {
     return { ok: false, status: 502, error: `Could not reach Admin Bridge: ${String(e?.message || e).slice(0, 200)}` };
   }
+}
+
+async function markAppBridgeLive(env, app, ms = null) {
+  if (!app?.app_id || app.is_builtin) return null;
+  const now = new Date().toISOString();
+  const nextStatus = app.maintenance_mode ? "maintenance" : "live";
+  const nextMs = ms != null && Number.isFinite(Number(ms)) ? Math.max(1, Math.round(Number(ms))) : app.last_health_ms;
+  await env.DB.prepare(
+    "UPDATE connected_apps SET status=?, last_seen_at=?, last_health_ms=?, last_health_error='', updated_at=? WHERE app_id=?"
+  ).bind(nextStatus, now, nextMs, now, app.app_id).run().catch(() => {});
+  return nextStatus;
+}
+
+function notifyAppsConfigSync(env, ctx, apps) {
+  if (!String(env.GRANSHI_BRIDGE_SECRET || "").trim()) return;
+  const list = (Array.isArray(apps) ? apps : []).filter(
+    (a) => a && !a.is_builtin && a.enabled && normalizeBridgeBaseUrl(a.admin_api_url || "")
+  );
+  if (!list.length) return;
+  const work = Promise.allSettled(
+    list.map((a) =>
+      signAndCallAdminBridge(env, a, "POST", "/action", "", {
+        action: "sync_config",
+        id: a.app_id,
+        payload: publicAppConfigRow(a),
+      }).catch(() => {})
+    )
+  );
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work);
+}
+
+async function getSiteHubConfig(env) {
+  try {
+    await ensureHubTables(env);
+    return await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id='granshi' LIMIT 1").first().catch(() => null);
+  } catch {
+    return null;
+  }
+}
+
+function buildSiteNoticeData(siteApp) {
+  if (!siteApp) return null;
+  const en = String(siteApp.notice_en || "").trim();
+  const ne = String(siteApp.notice_ne || "").trim();
+  if (!en && !ne) return null;
+  const level = HUB_NOTICE_LEVELS.has(siteApp.notice_level) ? siteApp.notice_level : "info";
+  return { en, ne, level, updated_at: siteApp.updated_at || "" };
+}
+
+function simpleHashStr(str) {
+  let h = 5381;
+  const s = String(str || "");
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function renderSiteNoticeBarHtml(noticeData, lang = "en") {
+  if (!noticeData) return "";
+  const ne = lang === "ne";
+  const msg = ne ? (noticeData.ne || noticeData.en || "") : (noticeData.en || noticeData.ne || "");
+  if (!msg) return "";
+  const lvl = HUB_NOTICE_LEVELS.has(noticeData.level) ? noticeData.level : "info";
+  const nKey = simpleHashStr(`${lvl}|${noticeData.en}|${noticeData.ne}`);
+  const badge = lvl === "critical"
+    ? (ne ? "अत्यावश्यक सूचना" : "IMPORTANT")
+    : lvl === "warn"
+      ? (ne ? "सूचना" : "NOTICE")
+      : (ne ? "जानकारी" : "UPDATE");
+  return `<div id="granshi-site-notice" class="gsn-bar gsn-${escapeHtml(lvl)}" data-notice-key="${escapeHtml(nKey)}" role="region" aria-label="${ne ? "वेबसाइट सूचना" : "Site Notice"}"><div class="gsn-in"><span class="gsn-badge">${escapeHtml(badge)}</span><span class="gsn-msg">${escapeHtml(msg)}</span><button type="button" class="gsn-close" aria-label="${ne ? "बन्द गर्नुहोस्" : "Dismiss"}" onclick="try{localStorage.setItem('granshi_notice_dismissed','${escapeHtml(nKey)}')}catch(_){}var n=document.getElementById('granshi-site-notice');if(n)n.remove();">✕</button></div></div><style>.gsn-bar{position:relative;z-index:35;width:100%;padding:9px 12px;font:500 13.5px/1.45 "Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;border-bottom:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;box-sizing:border-box}.gsn-bar.gsn-warn{background:#fffbeb;border-bottom-color:#fde68a;color:#92400e}.gsn-bar.gsn-critical{background:#fef2f2;border-bottom-color:#fecaca;color:#991b1b}.gsn-in{width:min(1120px,96%);margin:0 auto;display:flex;align-items:center;gap:10px}.gsn-badge{flex-shrink:0;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:rgba(15,23,42,.08)}.gsn-msg{flex:1;min-width:0;word-break:break-word}.gsn-close{flex-shrink:0;border:0;background:transparent;color:inherit;font-size:14px;line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer;opacity:.75}.gsn-close:hover{opacity:1;background:rgba(15,23,42,.08)}@media print{.gsn-bar{display:none!important}}</style><script>(function(){try{var el=document.getElementById('granshi-site-notice');if(el&&localStorage.getItem('granshi_notice_dismissed')===el.getAttribute('data-notice-key'))el.remove();}catch(_){}})();</script>`;
+}
+
+function renderSiteMaintenanceHtml(siteApp, lang = "en", settings = {}) {
+  const ne = lang === "ne";
+  const brand = String(settings.brand_name || "Granshi").split("—")[0].trim() || "Granshi";
+  const msg = ne
+    ? (siteApp?.maintenance_msg_ne || siteApp?.maintenance_msg_en || "वेबसाइट अहिले मर्मत तथा सुधारको क्रममा छ। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।")
+    : (siteApp?.maintenance_msg_en || siteApp?.maintenance_msg_ne || "The website is currently undergoing scheduled maintenance. Please check back shortly.");
+  const title = ne ? `${brand} — मर्मत सूचना` : `${brand} — Scheduled Maintenance`;
+  const altHref = ne ? "?lang=en" : "?lang=ne";
+  const altLabel = ne ? "English" : "नेपाली";
+  return `<!doctype html><html lang="${ne ? "ne" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><meta name="robots" content="noindex, nofollow"><link rel="icon" type="image/svg+xml" href="/icon.svg"><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#faf9f6;color:#111827;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}.gm-card{width:min(520px,100%);background:#fff;border:1px solid #e5e3dc;border-radius:16px;padding:30px 26px;box-shadow:0 12px 32px rgba(15,23,42,.08);text-align:center}.gm-brand{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:17px;color:#0f172a;margin-bottom:18px}.gm-mark{width:30px;height:30px;border-radius:8px;background:#0f172a;color:#f5e4ba;display:grid;place-items:center;font-weight:800}.gm-pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px}.gm-card h1{margin:0 0 10px;font-size:clamp(1.35rem,3vw,1.7rem);line-height:1.25;color:#0f172a}.gm-msg{margin:0 0 22px;font-size:15px;line-height:1.65;color:#334155;white-space:pre-wrap}.gm-acts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.gm-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:9px;font:600 13.5px system-ui,sans-serif;text-decoration:none;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer}.gm-btn-pri{background:#0f172a;border-color:#0f172a;color:#f5e4ba}</style></head><body><main class="gm-card"><div class="gm-brand"><span class="gm-mark">${escapeHtml(brand.slice(0, 1).toUpperCase())}</span><span>${escapeHtml(brand)}</span></div><div><span class="gm-pill">${ne ? "मर्मत मोड सक्रिय" : "Maintenance Mode"}</span></div><h1>${ne ? "हामी छिट्टै फर्किनेछौं" : "We’ll be right back"}</h1><p class="gm-msg">${escapeHtml(msg)}</p><div class="gm-acts"><button type="button" class="gm-btn gm-btn-pri" onclick="location.reload()">${ne ? "पुनः प्रयास गर्नुहोस्" : "Try Again"}</button><a class="gm-btn" href="${altHref}">${altLabel}</a></div></main></body></html>`;
 }
 
 async function logHubAudit(env, adminEmail, appId, action, summary) {
@@ -1219,7 +1302,16 @@ async function publicHome(env) {
     env,
     "SELECT id,label_en,label_ne,url,parent_id,sort_order FROM menus WHERE visible=1 ORDER BY sort_order"
   );
-  return { settings, pages, departments: depts, menus, popular, total, hasMore: pages.length < total };
+  const siteApp = await getSiteHubConfig(env);
+  const site_notice = buildSiteNoticeData(siteApp);
+  const site_maintenance = siteApp && Number(siteApp.maintenance_mode) === 1
+    ? {
+        active: true,
+        message_en: siteApp.maintenance_msg_en || "",
+        message_ne: siteApp.maintenance_msg_ne || "",
+      }
+    : { active: false, message_en: "", message_ne: "" };
+  return { settings, pages, departments: depts, menus, popular, total, hasMore: pages.length < total, site_notice, site_maintenance };
 }
 
 function renderBlocks(content, lang = "en") {
@@ -1771,7 +1863,8 @@ function pageChrome(title, desc, bodyHtml, settings, lang = "en", seo = null) {
         noindex: !!seo.noindex,
       })
     : "";
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(fullTitle)}</title><meta name="description" content="${escapeHtml(desc || "")}">${seoTags}<meta name="theme-color" content="${escapeHtml(primary)}"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${escapeHtml(shortBrand)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--navy:${escapeHtml(primary)};--gold:${escapeHtml(accent)};--paper:#faf9f6;--surface:#ffffff;--ink:#111827;--muted:#525d70;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.7;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}.wrap{width:min(1060px,92%);margin:auto}.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:9px;font-weight:600;font-size:14px;background:var(--navy);color:#fff}${GRANSHI_HEADER_CSS}.page-hero{background:var(--surface);border-bottom:1px solid var(--line);padding:42px 0 32px}.page-hero h1{margin:0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.15;letter-spacing:-0.02em;color:var(--ink);text-wrap:balance;max-width:24ch}.page-hero p{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:16px}article{padding:36px 0 56px}article.wrap{max-width:min(800px,92%)}.blk-h{margin:30px 0 12px;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;line-height:1.25;color:var(--ink)}.blk-p{line-height:1.78;color:#27303f;margin:0 0 16px;font-size:16px}.blk-img{margin:24px 0}.blk-img img{max-width:100%;border-radius:12px;border:1px solid var(--line)}.blk-img figcaption{font-size:13px;color:var(--muted);margin-top:8px}.blk-quote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 4px;margin:26px 0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:1.12rem;color:var(--ink)}.blk-quote p{margin:0}.blk-quote cite{display:block;margin-top:8px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-style:normal;color:var(--muted)}.blk-hr{border:0;border-top:1px solid var(--line);margin:32px 0}.blk-cols{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:18px;margin:22px 0}.blk-col{background:var(--surface);padding:18px;border-radius:12px;border:1px solid var(--line)}.blk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:22px 0}.blk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}.blk-card h3{margin:6px 0 8px;font-size:16px}.blk-card p{margin:0 0 10px;color:var(--muted);font-size:14px}.blk-card a{font-size:13px;font-weight:600;color:var(--navy)}.blk-hero{min-height:260px;background-size:cover;background-position:center;color:#fff;border-radius:16px;position:relative;margin:12px 0 28px;overflow:hidden}.blk-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0f172ae6,#0f172a70)}.blk-hero-inner{position:relative;padding:38px}.blk-video{position:relative;padding-bottom:56.25%;height:0;margin:22px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.blk-video iframe,.blk-video video{position:absolute;inset:0;width:100%;height:100%}footer.site-foot{background:var(--navy);color:#cbd5e1;padding:32px 0 28px;font-size:13.5px}.legal-footer-policies{margin:16px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;text-align:left}.legal-footer-policies summary{cursor:pointer;color:#f5e4ba;font-weight:600;font-size:13px}.legal-footer-policies nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}.legal-footer-policies a{color:#cbd5e1;font-size:12.5px}.legal-footer-policies a:hover{color:#fff}@media(max-width:700px){.blk-cols{grid-template-columns:1fr}.page-hero{padding:30px 0 24px}}</style></head><body>${granshiHeader(lang, settings, seo?.pathname || "", seo ? seo.hasNepaliVariant !== false : true)}${bodyHtml}<footer class="site-foot"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${escapeHtml(settings.footer_text || "© Granshi — Gopal Prasad Koirala")}</span></div><details class="legal-footer-policies"><summary>${lang === "ne" ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary><nav aria-label="About and website policies"><a href="/legal/about${qs}">${lang === "ne" ? "हाम्रोबारे" : "About"}</a><a href="/legal/contact${qs}">${lang === "ne" ? "सम्पर्क" : "Contact"}</a><a href="/legal/privacy${qs}">${lang === "ne" ? "गोपनीयता नीति" : "Privacy Policy"}</a><a href="/legal/terms${qs}">${lang === "ne" ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a><a href="/legal/disclaimer${qs}">${lang === "ne" ? "अस्वीकरण" : "Disclaimer"}</a><a href="/legal/cookies${qs}">${lang === "ne" ? "कुकी नीति" : "Cookie Policy"}</a><a href="/legal/copyright${qs}">${lang === "ne" ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a></nav></details><div style="margin:14px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;font-size:12px;line-height:1.65;color:#94a3b8">${noteHtml}</div></div></footer></body></html>`;
+  const siteNoticeHtml = seo?.siteNotice ? renderSiteNoticeBarHtml(seo.siteNotice, lang) : "";
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(fullTitle)}</title><meta name="description" content="${escapeHtml(desc || "")}">${seoTags}<meta name="theme-color" content="${escapeHtml(primary)}"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${escapeHtml(shortBrand)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--navy:${escapeHtml(primary)};--gold:${escapeHtml(accent)};--paper:#faf9f6;--surface:#ffffff;--ink:#111827;--muted:#525d70;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.7;-webkit-font-smoothing:antialiased}a{text-decoration:none;color:inherit}.wrap{width:min(1060px,92%);margin:auto}.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:9px;font-weight:600;font-size:14px;background:var(--navy);color:#fff}${GRANSHI_HEADER_CSS}.page-hero{background:var(--surface);border-bottom:1px solid var(--line);padding:42px 0 32px}.page-hero h1{margin:0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:clamp(1.85rem,4vw,2.75rem);line-height:1.15;letter-spacing:-0.02em;color:var(--ink);text-wrap:balance;max-width:24ch}.page-hero p{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:16px}article{padding:36px 0 56px}article.wrap{max-width:min(800px,92%)}.blk-h{margin:30px 0 12px;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;line-height:1.25;color:var(--ink)}.blk-p{line-height:1.78;color:#27303f;margin:0 0 16px;font-size:16px}.blk-img{margin:24px 0}.blk-img img{max-width:100%;border-radius:12px;border:1px solid var(--line)}.blk-img figcaption{font-size:13px;color:var(--muted);margin-top:8px}.blk-quote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 4px;margin:26px 0;font-family:"Fraunces","Noto Sans Devanagari",Georgia,serif;font-size:1.12rem;color:var(--ink)}.blk-quote p{margin:0}.blk-quote cite{display:block;margin-top:8px;font-family:"Plus Jakarta Sans",sans-serif;font-size:13px;font-style:normal;color:var(--muted)}.blk-hr{border:0;border-top:1px solid var(--line);margin:32px 0}.blk-cols{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:18px;margin:22px 0}.blk-col{background:var(--surface);padding:18px;border-radius:12px;border:1px solid var(--line)}.blk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:22px 0}.blk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}.blk-card h3{margin:6px 0 8px;font-size:16px}.blk-card p{margin:0 0 10px;color:var(--muted);font-size:14px}.blk-card a{font-size:13px;font-weight:600;color:var(--navy)}.blk-hero{min-height:260px;background-size:cover;background-position:center;color:#fff;border-radius:16px;position:relative;margin:12px 0 28px;overflow:hidden}.blk-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0f172ae6,#0f172a70)}.blk-hero-inner{position:relative;padding:38px}.blk-video{position:relative;padding-bottom:56.25%;height:0;margin:22px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.blk-video iframe,.blk-video video{position:absolute;inset:0;width:100%;height:100%}footer.site-foot{background:var(--navy);color:#cbd5e1;padding:32px 0 28px;font-size:13.5px}.legal-footer-policies{margin:16px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;text-align:left}.legal-footer-policies summary{cursor:pointer;color:#f5e4ba;font-weight:600;font-size:13px}.legal-footer-policies nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}.legal-footer-policies a{color:#cbd5e1;font-size:12.5px}.legal-footer-policies a:hover{color:#fff}@media(max-width:700px){.blk-cols{grid-template-columns:1fr}.page-hero{padding:30px 0 24px}}</style></head><body>${granshiHeader(lang, settings, seo?.pathname || "", seo ? seo.hasNepaliVariant !== false : true)}${siteNoticeHtml}${bodyHtml}<footer class="site-foot"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${escapeHtml(settings.footer_text || "© Granshi — Gopal Prasad Koirala")}</span></div><details class="legal-footer-policies"><summary>${lang === "ne" ? "बारेमा तथा नीतिहरू" : "About &amp; Policies"}</summary><nav aria-label="About and website policies"><a href="/legal/about${qs}">${lang === "ne" ? "हाम्रोबारे" : "About"}</a><a href="/legal/contact${qs}">${lang === "ne" ? "सम्पर्क" : "Contact"}</a><a href="/legal/privacy${qs}">${lang === "ne" ? "गोपनीयता नीति" : "Privacy Policy"}</a><a href="/legal/terms${qs}">${lang === "ne" ? "प्रयोगका सर्तहरू" : "Terms &amp; Conditions"}</a><a href="/legal/disclaimer${qs}">${lang === "ne" ? "अस्वीकरण" : "Disclaimer"}</a><a href="/legal/cookies${qs}">${lang === "ne" ? "कुकी नीति" : "Cookie Policy"}</a><a href="/legal/copyright${qs}">${lang === "ne" ? "प्रतिलिपि अधिकार" : "Copyright Policy"}</a></nav></details><div style="margin:14px 0 0;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;font-size:12px;line-height:1.65;color:#94a3b8">${noteHtml}</div></div></footer></body></html>`;
 }
 
 async function sendEmail(env, { to, subject, html, replyTo, attachments = [], from = "info@gopalkoirala.com.np" }) {
@@ -2101,7 +2194,7 @@ async function api(req, env, ctx = null) {
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, OPTIONS",
       "access-control-allow-headers": "content-type",
-      "cache-control": "public, max-age=60",
+      "cache-control": "no-store",
     };
     if (method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
     await ensureHubTables(env);
@@ -2118,7 +2211,7 @@ async function api(req, env, ctx = null) {
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, OPTIONS",
       "access-control-allow-headers": "content-type",
-      "cache-control": "public, max-age=60",
+      "cache-control": "no-store",
     };
     if (method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
     await ensureHubTables(env);
@@ -2155,7 +2248,7 @@ async function api(req, env, ctx = null) {
     queueAdminPush(ctx, env, {
       title: `[${v.app.name}] ${title}`.slice(0, 110),
       body: (senderName ? `${senderName}: ` : "") + (eventBody || title).slice(0, 100),
-      url: "/admin#apps",
+      url: "/admin#inbox",
       tag: "granshi-hub-" + v.app.app_id,
     });
     if (severity === "critical") {
@@ -2957,6 +3050,17 @@ async function api(req, env, ctx = null) {
       }
     }
     await logHubAudit(env, who, "all", clear ? "clear_notice" : "broadcast_notice", `${clear ? "Cleared" : "Broadcasted"} ${noticeLevel} notice across ${updatedCount} app(s)`);
+    let syncRows = [];
+    if (targetAll) {
+      syncRows = await safeAll(env, "SELECT * FROM connected_apps WHERE enabled=1 AND is_builtin=0 AND admin_api_url!=''");
+    } else {
+      const ids = [...new Set(x.app_ids.map(normalizeHubAppId).filter(Boolean))].slice(0, 100);
+      if (ids.length) {
+        const qMarks = ids.map(() => "?").join(",");
+        syncRows = await safeAll(env, `SELECT * FROM connected_apps WHERE app_id IN (${qMarks}) AND enabled=1 AND is_builtin=0 AND admin_api_url!=''`, ...ids);
+      }
+    }
+    notifyAppsConfigSync(env, ctx, syncRows);
     return json({ ok: true, updated: updatedCount, cleared: clear });
   }
 
@@ -3055,6 +3159,7 @@ async function api(req, env, ctx = null) {
     ).run();
     await logHubAudit(env, who, appId, "update_config", `Updated store/SEO/controls (public=${showInPublic ? "ON" : "OFF"}, maintenance=${maintenanceMode ? "ON" : "OFF"})`);
     const updated = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=?").bind(appId).first();
+    notifyAppsConfigSync(env, ctx, [updated]);
     return json({ ok: true, app: adminAppRow(updated), public_config: publicAppConfigRow(updated) });
   }
 
@@ -3066,37 +3171,97 @@ async function api(req, env, ctx = null) {
     if (!existing) return json({ error: "App not found." }, 404);
     const now = new Date().toISOString();
     if (existing.is_builtin) {
-      await env.DB.prepare("UPDATE connected_apps SET status='live', last_seen_at=?, last_health_ms=1, last_health_error='', updated_at=? WHERE app_id=?")
-        .bind(now, now, appId).run();
-      return json({ ok: true, status: "live", ms: 1, http_status: 200 });
+      await env.DB.prepare("UPDATE connected_apps SET status=?, last_seen_at=?, last_health_ms=1, last_health_error='', updated_at=? WHERE app_id=?")
+        .bind(existing.maintenance_mode ? "maintenance" : "live", now, now, appId).run();
+      return json({ ok: true, status: existing.maintenance_mode ? "maintenance" : "live", ms: 1, http_status: 200 });
     }
     const targetUrl = String(existing.health_url || existing.base_url || "").trim();
-    if (!targetUrl || !isSafeExternalHttpsUrl(targetUrl, false)) {
-      return json({ error: "Set a valid public https:// Health URL or Base URL first." }, 400);
+    const bridgeBase = normalizeBridgeBaseUrl(existing.admin_api_url || "");
+    const apkUrl = String(existing.apk_url || "").trim();
+
+    if (targetUrl && isSafeExternalHttpsUrl(targetUrl, false)) {
+      const started = Date.now();
+      try {
+        const resp = await fetch(targetUrl, {
+          method: "GET",
+          redirect: "manual",
+          headers: { "user-agent": "Granshi-Central-HealthCheck/1.0" },
+          signal: AbortSignal.timeout(5000),
+        });
+        const ms = Date.now() - started;
+        const ok = resp.status >= 200 && resp.status < 400;
+        const nextStatus = existing.maintenance_mode ? "maintenance" : (ok ? "live" : "degraded");
+        const errText = ok ? "" : `HTTP ${resp.status}`;
+        await env.DB.prepare("UPDATE connected_apps SET status=?, last_seen_at=?, last_health_ms=?, last_health_error=?, updated_at=? WHERE app_id=?")
+          .bind(nextStatus, now, ms, errText, now, appId).run();
+        await logHubAudit(env, who, appId, "ping_health", `Health check: ${nextStatus} (HTTP ${resp.status}, ${ms}ms)`);
+        return json({ ok, status: nextStatus, http_status: resp.status, ms });
+      } catch (e) {
+        const ms = Date.now() - started;
+        const errMsg = String(e?.message || e).slice(0, 200);
+        await env.DB.prepare("UPDATE connected_apps SET status='down', last_health_ms=?, last_health_error=?, updated_at=? WHERE app_id=?")
+          .bind(ms, errMsg, now, appId).run();
+        return json({ ok: false, status: "down", ms, error: errMsg });
+      }
     }
-    const started = Date.now();
-    try {
-      const resp = await fetch(targetUrl, {
-        method: "GET",
-        redirect: "manual",
-        headers: { "user-agent": "Granshi-Central-HealthCheck/1.0" },
-        signal: AbortSignal.timeout(5000),
-      });
+
+    if (bridgeBase && isSafeExternalHttpsUrl(bridgeBase, false) && String(env.GRANSHI_BRIDGE_SECRET || "").trim()) {
+      const started = Date.now();
+      const bRes = await signAndCallAdminBridge(env, existing, "GET", "/summary");
       const ms = Date.now() - started;
-      const ok = resp.status >= 200 && resp.status < 400;
-      const nextStatus = existing.maintenance_mode ? "maintenance" : (ok ? "live" : "degraded");
-      const errText = ok ? "" : `HTTP ${resp.status}`;
+      const nextStatus = existing.maintenance_mode ? "maintenance" : (bRes.ok ? "live" : "down");
+      const errText = bRes.ok ? "" : String(bRes.error || `HTTP ${bRes.status || 502}`).slice(0, 200);
       await env.DB.prepare("UPDATE connected_apps SET status=?, last_seen_at=?, last_health_ms=?, last_health_error=?, updated_at=? WHERE app_id=?")
-        .bind(nextStatus, now, ms, errText, now, appId).run();
-      await logHubAudit(env, who, appId, "ping_health", `Health check: ${nextStatus} (HTTP ${resp.status}, ${ms}ms)`);
-      return json({ ok, status: nextStatus, http_status: resp.status, ms });
-    } catch (e) {
-      const ms = Date.now() - started;
-      const errMsg = String(e?.message || e).slice(0, 200);
-      await env.DB.prepare("UPDATE connected_apps SET status='down', last_health_ms=?, last_health_error=?, updated_at=? WHERE app_id=?")
-        .bind(ms, errMsg, now, appId).run();
-      return json({ ok: false, status: "down", ms, error: errMsg });
+        .bind(nextStatus, bRes.ok ? now : (existing.last_seen_at || ""), ms, errText, now, appId).run();
+      await logHubAudit(env, who, appId, "ping_health", `Bridge health check: ${nextStatus} (${ms}ms)`);
+      return json({ ok: bRes.ok, via: "bridge", status: nextStatus, http_status: bRes.status || (bRes.ok ? 200 : 502), ms, ...(bRes.ok ? {} : { error: errText }) });
     }
+
+    if (apkUrl && isSafeExternalHttpsUrl(apkUrl, false)) {
+      const started = Date.now();
+      try {
+        let resp = await fetch(apkUrl, {
+          method: "HEAD",
+          redirect: "follow",
+          headers: { "user-agent": "Granshi-Central-HealthCheck/1.0" },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (resp.status === 405 || resp.status === 501) {
+          resp = await fetch(apkUrl, {
+            method: "GET",
+            redirect: "follow",
+            headers: { "user-agent": "Granshi-Central-HealthCheck/1.0", range: "bytes=0-0" },
+            signal: AbortSignal.timeout(5000),
+          });
+        }
+        const ms = Date.now() - started;
+        const ok = resp.status >= 200 && resp.status < 400;
+        const nextStatus = existing.maintenance_mode ? "maintenance" : (ok ? "live" : "degraded");
+        const errText = ok ? "" : `APK HTTP ${resp.status}`;
+        await env.DB.prepare("UPDATE connected_apps SET status=?, last_seen_at=?, last_health_ms=?, last_health_error=?, updated_at=? WHERE app_id=?")
+          .bind(nextStatus, ok ? now : (existing.last_seen_at || ""), ms, errText, now, appId).run();
+        await logHubAudit(env, who, appId, "ping_health", `APK check: ${nextStatus} (HTTP ${resp.status}, ${ms}ms)`);
+        return json({ ok, via: "apk_url", status: nextStatus, http_status: resp.status, ms, ...(ok ? {} : { error: errText }) });
+      } catch (e) {
+        const ms = Date.now() - started;
+        const errMsg = String(e?.message || e).slice(0, 200);
+        await env.DB.prepare("UPDATE connected_apps SET status='down', last_health_ms=?, last_health_error=?, updated_at=? WHERE app_id=?")
+          .bind(ms, errMsg, now, appId).run();
+        return json({ ok: false, via: "apk_url", status: "down", ms, error: errMsg });
+      }
+    }
+
+    if (existing.last_seen_at) {
+      const ageMs = Date.now() - Date.parse(existing.last_seen_at);
+      const fresh = Number.isFinite(ageMs) && ageMs <= 7 * 24 * 60 * 60 * 1000;
+      const nextStatus = existing.maintenance_mode ? "maintenance" : (fresh ? "live" : "degraded");
+      const errText = fresh ? "" : "No heartbeat in last 7 days";
+      await env.DB.prepare("UPDATE connected_apps SET status=?, last_health_error=?, updated_at=? WHERE app_id=?")
+        .bind(nextStatus, errText, now, appId).run();
+      return json({ ok: fresh, via: "heartbeat", status: nextStatus, ms: 0, ...(fresh ? {} : { error: errText }) });
+    }
+
+    return json({ error: "Set a valid Health URL, Base URL, Admin Bridge URL, or APK URL first." }, 400);
   }
 
   const delAppMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)$/);
@@ -3131,7 +3296,8 @@ async function api(req, env, ctx = null) {
     const res = await signAndCallAdminBridge(env, app, "GET", "/summary");
     const ms = Date.now() - started;
     if (res.ok) {
-      return json({ ok: true, code: "connected", http_status: res.status, ms, target_url: targetUrl, message: `Connected (HTTP ${res.status}, ${ms}ms).` });
+      const nextStatus = await markAppBridgeLive(env, app, ms);
+      return json({ ok: true, code: "connected", http_status: res.status, ms, app_status: nextStatus, target_url: targetUrl, message: `Connected (HTTP ${res.status}, ${ms}ms).` });
     }
     let code = res.code || "bridge_error";
     let hint = res.error || "Could not verify Admin Bridge.";
@@ -3151,9 +3317,12 @@ async function api(req, env, ctx = null) {
     const appId = normalizeHubAppId(bridgeSummaryMatch[1]);
     const app = await env.DB.prepare("SELECT * FROM connected_apps WHERE app_id=? AND is_builtin=0").bind(appId).first();
     if (!app) return json({ error: "App not found." }, 404);
+    const started = Date.now();
     const res = await signAndCallAdminBridge(env, app, "GET", "/summary");
+    const ms = Date.now() - started;
     if (!res.ok) return json({ ok: false, error: res.error }, res.status || 502);
-    return json({ ok: true, summary: res.data });
+    const nextStatus = await markAppBridgeLive(env, app, ms);
+    return json({ ok: true, app_status: nextStatus, summary: res.data });
   }
 
   const bridgeItemsMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/bridge\/items$/);
@@ -3168,9 +3337,12 @@ async function api(req, env, ctx = null) {
       if (val !== null && val !== "") fwd.set(k, val.slice(0, 120));
     }
     const qs = fwd.toString() ? "?" + fwd.toString() : "";
+    const started = Date.now();
     const res = await signAndCallAdminBridge(env, app, "GET", "/items", qs);
+    const ms = Date.now() - started;
     if (!res.ok) return json({ ok: false, error: res.error }, res.status || 502);
-    return json({ ok: true, ...(res.data && typeof res.data === "object" ? res.data : { items: [] }) });
+    const nextStatus = await markAppBridgeLive(env, app, ms);
+    return json({ ok: true, app_status: nextStatus, ...(res.data && typeof res.data === "object" ? res.data : { items: [] }) });
   }
 
   const bridgeActionMatch = p.match(/^\/api\/admin\/apps\/([a-z0-9-]+)\/bridge\/action$/);
@@ -3187,7 +3359,9 @@ async function api(req, env, ctx = null) {
       id: x.id !== undefined ? x.id : null,
       payload: x.payload && typeof x.payload === "object" && !Array.isArray(x.payload) ? x.payload : {},
     };
+    const started = Date.now();
     const res = await signAndCallAdminBridge(env, app, "POST", "/action", "", payload);
+    const ms = Date.now() - started;
     await logHubAudit(
       env,
       who,
@@ -3196,7 +3370,8 @@ async function api(req, env, ctx = null) {
       `${action}${payload.id !== null ? ` #${String(payload.id).slice(0, 40)}` : ""} (${res.ok ? "ok" : "failed"})`
     );
     if (!res.ok) return json({ ok: false, error: res.error }, res.status || 502);
-    return json({ ok: true, result: res.data });
+    const nextStatus = await markAppBridgeLive(env, app, ms);
+    return json({ ok: true, app_status: nextStatus, result: res.data });
   }
 
   if (p === "/api/admin/hub/events" && method === "GET") {
@@ -3359,8 +3534,9 @@ async function api(req, env, ctx = null) {
     if ((!filterApp || filterApp === "granshi") && (!filterSource || filterSource === "feedback")) {
       const cmtRows = await safeAll(env, "SELECT * FROM comments ORDER BY created_at DESC LIMIT 100");
       for (const c of cmtRows) {
-        const st = c.status === "resolved" ? "resolved" : "read";
-        if (filterStatus === "unread") continue;
+        const st = c.status === "resolved" ? "resolved" : (c.status === "pending" ? "unread" : "read");
+        const isUnread = st === "unread";
+        if (filterStatus === "unread" && !isUnread) continue;
         if (filterStatus === "resolved" && st !== "resolved") continue;
         items.push({
           uid: "feedback:" + c.id,
@@ -3375,7 +3551,7 @@ async function api(req, env, ctx = null) {
           severity: "info",
           event_type: "feedback",
           status: st,
-          is_read: true,
+          is_read: !isUnread,
           reply_text: "",
           created_at: c.created_at || "",
         });
@@ -3385,15 +3561,17 @@ async function api(req, env, ctx = null) {
     items.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
     const appRows = await safeAll(env, "SELECT app_id, name, is_builtin FROM connected_apps ORDER BY is_builtin DESC, name ASC");
     const unreadAlerts = await env.DB.prepare("SELECT COUNT(*) AS n FROM hub_events WHERE status='unread'").first().catch(() => ({ n: 0 }));
+    const unreadFeedback = await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE status='pending'").first().catch(() => ({ n: 0 }));
     const unreadContacts = await env.DB.prepare(
       "SELECT COUNT(*) AS n FROM messages m LEFT JOIN admin_message_reads r ON r.message_id=m.id AND r.admin_email=? WHERE (m.reply_text IS NULL OR (m.reply_text NOT LIKE ? AND m.reply_text NOT LIKE ?)) AND r.message_id IS NULL"
     ).bind(who, '{"inbound":true%', '{"outbound":true%').first().catch(() => ({ n: 0 }));
     return json({
       items: items.slice(0, 150),
       apps: appRows,
-      unread_total: Number(unreadAlerts?.n || 0) + Number(unreadContacts?.n || 0),
+      unread_total: Number(unreadAlerts?.n || 0) + Number(unreadContacts?.n || 0) + Number(unreadFeedback?.n || 0),
       unread_alerts: Number(unreadAlerts?.n || 0),
       unread_contacts: Number(unreadContacts?.n || 0),
+      unread_feedback: Number(unreadFeedback?.n || 0),
     });
   }
 
@@ -4169,12 +4347,24 @@ async function api(req, env, ctx = null) {
     );
     return json(rows);
   }
+  if (p.match(/^\/api\/admin\/comments\/\d+\/status$/) && method === "POST") {
+    const id = Number(p.split("/").slice(-2)[0]);
+    const x = await body(req);
+    const allowed = new Set(["pending", "read", "resolved", "approved", "spam"]);
+    const nextStatus = String(x.status || "").toLowerCase();
+    if (!allowed.has(nextStatus)) return json({ error: "Invalid feedback status." }, 400);
+    const r = await env.DB.prepare("UPDATE comments SET status=? WHERE id=?").bind(nextStatus, id).run();
+    if (!r?.meta?.changes) return json({ error: "Feedback item not found." }, 404);
+    return json({ ok: true, status: nextStatus });
+  }
   if (p.match(/^\/api\/admin\/comments\/\d+$/) && method === "POST") {
     const id = p.split("/").pop();
     const x = await body(req);
     if (
       x.status === "approved" ||
       x.status === "pending" ||
+      x.status === "read" ||
+      x.status === "resolved" ||
       x.status === "spam"
     ) {
       await env.DB.prepare("UPDATE comments SET status=? WHERE id=?")
@@ -4529,6 +4719,38 @@ export default {
         return Response.redirect(target.toString(), 301);
       }
     }
+    const isMaintBypassPath =
+      u.pathname.startsWith("/api/") ||
+      u.pathname.startsWith("/admin") ||
+      u.pathname.startsWith("/_preview/") ||
+      u.pathname.startsWith("/_p/") ||
+      u.pathname.startsWith("/media/") ||
+      u.pathname.startsWith("/download/") ||
+      /^\/apps\/[^/]+\/icon\.svg$/i.test(u.pathname) ||
+      u.pathname === "/sitemap.xml" ||
+      u.pathname === "/robots.txt" ||
+      u.pathname === "/manifest.webmanifest" ||
+      u.pathname === "/sw.js" ||
+      u.pathname === "/icon.svg" ||
+      /\.(css|js|mjs|json|webmanifest|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|map|txt|xml|apk|aab|pdf)$/i.test(u.pathname);
+    let siteHubApp = null;
+    if (isPublicHtmlMethod && !isMaintBypassPath) {
+      siteHubApp = await getSiteHubConfig(env);
+      if (siteHubApp && Number(siteHubApp.maintenance_mode) === 1) {
+        const maintSettings = await getSettings(env);
+        const maintLang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
+        return new Response(renderSiteMaintenanceHtml(siteHubApp, maintLang, maintSettings), {
+          status: 503,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+            "retry-after": "300",
+            "x-robots-tag": "noindex, nofollow",
+          },
+        });
+      }
+    }
+    const siteNotice = buildSiteNoticeData(siteHubApp);
     // Stable shared APK download redirect: /download/<app-id> -> current apk_url (never stale)
     if (u.pathname.startsWith("/download/") && (req.method === "GET" || req.method === "HEAD")) {
       await ensureHubTables(env);
@@ -4623,8 +4845,8 @@ export default {
             : `To request data deletion, review, or ask privacy questions about ${escapeHtml(a.name)}, contact us at <a href="mailto:${escapeHtml(supportEmail)}" style="text-decoration:underline;font-weight:600">${escapeHtml(supportEmail)}</a>.`}</p>
         </article>`;
         return new Response(
-          pageChrome(pageTitle, pageDesc, bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: `/apps/${encodeURIComponent(a.app_id)}/privacy`, hasNepaliVariant: true }),
-          { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } }
+          pageChrome(pageTitle, pageDesc, bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: `/apps/${encodeURIComponent(a.app_id)}/privacy`, hasNepaliVariant: true, siteNotice }),
+          { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" } }
         );
       }
     }
@@ -4774,7 +4996,8 @@ export default {
             ${ctas.length ? `<div class="gad-ctas">${ctas.join("")}</div>` : ""}
           </div></section>
           <section class="wrap" style="padding-bottom:44px">
-            ${maint ? `<div class="gad-note is-maint"><b>${ne ? "मर्मत सूचना:" : "Maintenance:"}</b> ${escapeHtml(maintMsg)}</div>` : (notice ? `<div class="gad-note">${escapeHtml(notice)}</div>` : "")}
+            ${maint ? `<div class="gad-note is-maint"><b>${ne ? "मर्मत सूचना:" : "Maintenance:"}</b> ${escapeHtml(maintMsg)}</div>` : ""}
+            ${notice ? `<div class="gad-note"><b>${ne ? "सूचना:" : "Notice:"}</b> ${escapeHtml(notice)}</div>` : ""}
             <div class="gad-card"><h2>${ne ? "एपको बारेमा" : "About this app"}</h2><p class="gad-pre">${escapeHtml(appDesc || (ne
               ? `${a.name} ग्रान्शी (Gopal Prasad Koirala) द्वारा विकसित आधिकारिक एप हो। सुरक्षित र निरन्तर अपडेटका लागि सधैं यही आधिकारिक पेज प्रयोग गर्नुहोस्।`
               : `${a.name} is an official application published by Granshi (Gopal Prasad Koirala). Always use this official page for verified information, privacy details, and direct updates.`))}</p></div>
@@ -4808,8 +5031,8 @@ export default {
           const pageTitle = `${a.name} — ${ne ? "आधिकारिक डाउनलोड र विवरण" : "Official Download & Details"}`;
           const pageDesc = (appDesc || (ne ? `${a.name} ग्रान्शीको आधिकारिक एप हो।` : `${a.name} is an official Granshi app.`)).slice(0, 160);
           return new Response(
-            pageChrome(pageTitle, pageDesc, bodyHtml, settings, lang, { origin, pathname: `/apps/${encodeURIComponent(a.app_id)}`, hasNepaliVariant: true, image: iconAbs }),
-            { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } }
+            pageChrome(pageTitle, pageDesc, bodyHtml, settings, lang, { origin, pathname: `/apps/${encodeURIComponent(a.app_id)}`, hasNepaliVariant: true, image: iconAbs, siteNotice }),
+            { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" } }
           );
         }
       }
@@ -4863,7 +5086,8 @@ export default {
                 </div>
               </a>
               ${appDesc ? `<p class="g-app-desc">${escapeHtml(appDesc)}</p>` : ""}
-              ${maint ? `<p class="g-app-note is-maint">${escapeHtml(maintMsg)}</p>` : (notice ? `<p class="g-app-note">${escapeHtml(notice)}</p>` : "")}
+              ${maint ? `<p class="g-app-note is-maint">${escapeHtml(maintMsg)}</p>` : ""}
+              ${notice ? `<p class="g-app-note">${escapeHtml(notice)}</p>` : ""}
               <div class="g-app-actions">${btns.join("")}</div>
             </article>`;
           }).join("")}</div>`
@@ -4905,8 +5129,8 @@ export default {
       </style>`;
       const bodyHtml = `${appsCss}<script type="application/ld+json">${itemListLd}</script><section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(desc)}</p></div></section><section class="wrap">${cardsHtml}</section>`;
       return new Response(
-        pageChrome(title, desc, bodyHtml, settings, lang, { origin, pathname: "/apps", hasNepaliVariant: true }),
-        { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } }
+        pageChrome(title, desc, bodyHtml, settings, lang, { origin, pathname: "/apps", hasNepaliVariant: true, siteNotice }),
+        { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" } }
       );
     }
     // Public SEO routes: generate from currently published database content.
@@ -4979,7 +5203,7 @@ export default {
       const pageLinks = pgs.map(p => `<li><a href="/${encodeURIComponent(String(p.slug||""))}${qs}">${escapeHtml(lang==="ne"&&p.title_ne?p.title_ne:p.title_en)}</a> <small style="color:#64748b">${escapeHtml(String(p.updated_at||"").slice(0,10))}</small></li>`).join("");
       const legalLinks = ["about","contact","privacy","terms","disclaimer","cookies","copyright"].map(s => `<li><a href="/legal/${s}${qs}">${escapeHtml(s[0].toUpperCase()+s.slice(1))}</a></li>`).join("");
       const bodyHtml = `<section class="page-hero"><div class="wrap"><h1>${escapeHtml(title)}</h1><p>${lang==="ne"?"वेबसाइटमा प्रकाशित विभाग, लेख, उपकरण, एप तथा नीति पृष्ठहरूको पूर्ण सूची। (Search Engine का लागि XML संस्करण /sitemap.xml मा उपलब्ध छ।)":"Complete directory of published departments, articles, tools, apps, and policy pages. (Machine-readable XML for search engines lives at /sitemap.xml.)"}</p></div></section><article class="wrap"><div class="blk-cols"><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"विभागहरू":"Departments"}</h2><ul style="line-height:2">${deptLinks||"<li>—</li>"}</ul>${appLinks?`<h2 class="blk-h">${lang==="ne"?"ग्रान्शी एप्स":"Granshi Apps"}</h2><ul style="line-height:2">${appLinks}</ul>`:""}<h2 class="blk-h">${lang==="ne"?"जानकारी तथा नीतिहरू":"Information & Policies"}</h2><ul style="line-height:2">${legalLinks}</ul></div><div><h2 class="blk-h" style="margin-top:0">${lang==="ne"?"प्रकाशित पेज तथा उपकरणहरू":"Published Pages & Tools"}</h2><ul style="line-height:2">${pageLinks||"<li>—</li>"}</ul></div></div></article>`;
-      return new Response(pageChrome(title, "Site directory and published links", bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/sitemap", hasNepaliVariant: true }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=120" } });
+      return new Response(pageChrome(title, "Site directory and published links", bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/sitemap", hasNepaliVariant: true, siteNotice }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" } });
     }
     if (u.pathname.startsWith("/api/")) {
       try {
@@ -5115,7 +5339,7 @@ export default {
         const kicker = lang === 'ne' ? 'जानकारी तथा नीति' : 'Information &amp; Policy';
         const contactFormHtml = slug === 'contact' ? `<div style="margin-top:28px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:22px"><h2 style="margin:0 0 6px;font-family:Fraunces,Georgia,serif;font-size:1.35rem">${lang==='ne'?'सीधा सन्देश पठाउनुहोस्':'Send a Direct Message'}</h2><p style="margin:0 0 16px;color:#525d70;font-size:14px">${lang==='ne'?'प्रश्न, सुझाव वा सहकार्यको लागि तलको फारम भर्नुहोस्।':'Fill out the form below for inquiries, feedback, or corrections.'}</p><form id="legalContactForm"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${lang==='ne'?'तपाईंको नाम *':'Your name *'}</label><input name="name" required maxlength="120" style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></div><div><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${lang==='ne'?'इमेल *':'Your email *'}</label><input name="email" type="email" required maxlength="180" style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></div></div><div><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${lang==='ne'?'विषय':'Subject'}</label><input name="subject" maxlength="200" style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></div><div><label style="display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px">${lang==='ne'?'सन्देश *':'Message *'}</label><textarea name="body" required maxlength="5000" rows="4" style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit"></textarea></div><div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap"><button type="submit" class="btn">${lang==='ne'?'सन्देश पठाउनुहोस्':'Send Message'}</button><span id="lcStatus" style="font-size:13px;font-weight:600"></span></div></form></div><script>(function(){var f=document.getElementById('legalContactForm'),st=document.getElementById('lcStatus');if(!f)return;f.addEventListener('submit',function(e){e.preventDefault();var fd=new FormData(f),btn=f.querySelector('button[type=submit]');btn.disabled=true;st.style.color='#525d70';st.textContent='${lang==='ne'?'पठाइँदैछ…':'Sending…'}';fetch('/api/contact',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:fd.get('name'),email:fd.get('email'),subject:fd.get('subject'),body:fd.get('body')})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(x){if(!x.ok)throw new Error(x.d.error||'Failed');st.style.color='#166534';st.textContent='${lang==='ne'?'सन्देश पठाइयो। धन्यवाद!':'Message sent. Thank you!'}';f.reset()}).catch(function(err){st.style.color='#b91c1c';st.textContent=err.message||'Error'}).finally(function(){btn.disabled=false})})})();</script>` : '';
         const bodyHtml = '<section class="page-hero"><div class="wrap"><span style="display:block;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--gold);margin-bottom:8px">' + kicker + '</span><h1>' + escapeHtml(title) + '</h1></div></section><article class="wrap">' + content.split(/\n+/).map(x => '<p class="blk-p">' + escapeHtml(x) + '</p>').join('') + contactFormHtml + '</article>';
-        return new Response(pageChrome(title, content.slice(0, 155), bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/legal/" + slug, hasNepaliVariant: true }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+        return new Response(pageChrome(title, content.slice(0, 155), bodyHtml, settings, lang, { origin: seoOrigin(u), pathname: "/legal/" + slug, hasNepaliVariant: true, siteNotice }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate' } });
       }
     }
     // Legacy /dept/:slug URL -> 301 redirect to clean /:slug (or /games/ directly in 1 hop)
@@ -5168,7 +5392,7 @@ export default {
               return Response.redirect(new URL("/" + encodeURIComponent(ciPage.slug) + cleanQs, seoOrigin(u)).toString(), 301);
             }
           }
-          if (page) return await renderAnyPage(page, env, u);
+          if (page) return await renderAnyPage(page, env, u, siteNotice);
         } catch (_) {}
         const reserved = new Set(["api", "media", "legal", "sitemap", "robots", "admin", "apps", "download"]);
         if (!reserved.has(slug.toLowerCase())) {
@@ -5183,7 +5407,7 @@ export default {
               if (dept.slug && slug !== canonicalDeptSlug) {
                 return Response.redirect(new URL("/" + encodeURIComponent(canonicalDeptSlug) + cleanQs, seoOrigin(u)).toString(), 301);
               }
-              return await renderDepartmentPage(dept, env, u);
+              return await renderDepartmentPage(dept, env, u, siteNotice);
             }
           } catch (_) {}
           if (req.method === "GET" || req.method === "HEAD") {
@@ -5248,8 +5472,19 @@ export default {
         desc: homeDesc,
       });
       html = injectSeoHead(html, homeTags);
+      if (siteNotice) {
+        const noticeHtml = renderSiteNoticeBarHtml(siteNotice, lang);
+        if (noticeHtml) {
+          if (html.includes('<div id="granshiSiteNoticeSlot"></div>')) {
+            html = html.replace('<div id="granshiSiteNoticeSlot"></div>', `<div id="granshiSiteNoticeSlot">${noticeHtml}</div>`);
+          } else if (/<main\b[^>]*>/i.test(html)) {
+            html = html.replace(/<main\b[^>]*>/i, (m) => `${noticeHtml}\n${m}`);
+          }
+        }
+      }
       const hh = new Headers(assetRes.headers);
       hh.delete("content-length");
+      hh.set("cache-control", "public, max-age=0, must-revalidate");
       return new Response(html, { status: assetRes.status, headers: hh });
     }
     if (assetRes.status === 404 && !u.pathname.split("/").pop()?.includes(".")) {
@@ -5273,7 +5508,7 @@ export default {
       const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
       const title = lang === "ne" ? "पेज भेटिएन (404)" : "Page Not Found (404)";
       const body404 = `<section class="page-hero"><div class="wrap"><h1>404</h1><p>${lang === "ne" ? "माफ गर्नुहोला, तपाईंले खोज्नुभएको पृष्ठ भेटिएन वा प्रकाशित गरिएको छैन।" : "Sorry, the page you requested could not be found or is not published."}</p><p style="margin-top:18px"><a class="btn" href="/${lang === "ne" ? "?lang=ne" : ""}">${lang === "ne" ? "गृहपृष्ठमा फर्कनुहोस्" : "Back to Home"}</a></p></div></section>`;
-      return new Response(pageChrome(title, "", body404, settings, lang, { noindex: true }), {
+      return new Response(pageChrome(title, "", body404, settings, lang, { noindex: true, siteNotice }), {
         status: 404,
         headers: {
           "content-type": "text/html; charset=utf-8",
@@ -5305,7 +5540,7 @@ async function findVisibleDepartment(env, slug) {
   return dept;
 }
 
-async function renderDepartmentPage(dept, env, u) {
+async function renderDepartmentPage(dept, env, u, siteNotice = null) {
   const settings = await getSettings(env);
   const pages = await env.DB.prepare(
     "SELECT slug,title_en,title_ne,description_en,description_ne,thumbnail_image,thumbnail_title_en,thumbnail_title_ne,thumbnail_summary_en,thumbnail_summary_ne,thumbnail_alt,thumbnail_focal_x,thumbnail_focal_y,updated_at,content FROM pages WHERE department_id=? AND published=1 ORDER BY sort_order,updated_at DESC"
@@ -5371,12 +5606,13 @@ async function renderDepartmentPage(dept, env, u) {
     pathname: "/" + encodeURIComponent(dept.slug || dept.id),
     hasNepaliVariant: true,
     image: dept.image || "",
+    siteNotice,
   }), {
-    headers: { "content-type": "text/html; charset=utf-8" },
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate" },
   });
 }
 
-async function renderAnyPage(page, env, u) {
+async function renderAnyPage(page, env, u, siteNotice = null) {
   const settings = await getSettings(env);
   const lang = u.searchParams.get("lang") === "ne" ? "ne" : "en";
   const title = lang === "ne" && page.title_ne ? page.title_ne : page.title_en;
@@ -5442,10 +5678,15 @@ async function renderAnyPage(page, env, u) {
       image: page.thumbnail_image || "",
     });
     html = injectSeoHead(html, seoTags);
+    const zipNoticeBar = siteNotice ? renderSiteNoticeBarHtml(siteNotice, lang) : "";
+    if (zipNoticeBar && !html.includes('id="granshi-site-notice"')) {
+      if (/<body\b[^>]*>/i.test(html)) html = html.replace(/<body\b[^>]*>/i, (m) => m + "\n" + zipNoticeBar);
+      else html = zipNoticeBar + "\n" + html;
+    }
     return new Response(html, {
       headers: {
         "content-type": "text/html; charset=utf-8",
-        "cache-control": "public, max-age=30",
+        "cache-control": "public, max-age=0, must-revalidate",
       },
     });
   }
@@ -5455,7 +5696,7 @@ async function renderAnyPage(page, env, u) {
     let parsedTarget = null;
     try { parsedTarget = new URL(targetUrl); } catch {}
     if (!parsedTarget || !["http:", "https:"].includes(parsedTarget.protocol)) {
-      return new Response(pageChrome(title, desc, `<article class="wrap"><p class="blk-p">${lang === "ne" ? "यो लिंक उपलब्ध छैन।" : "This link is unavailable."}</p></article>`, settings, lang, { noindex: true }), {
+      return new Response(pageChrome(title, desc, `<article class="wrap"><p class="blk-p">${lang === "ne" ? "यो लिंक उपलब्ध छैन।" : "This link is unavailable."}</p></article>`, settings, lang, { noindex: true, siteNotice }), {
         status: 400,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
@@ -5507,10 +5748,11 @@ async function renderAnyPage(page, env, u) {
         pathname: "/" + encodeURIComponent(page.slug),
         hasNepaliVariant: hasNeLink,
         image: page.thumbnail_image || "",
+        siteNotice,
       }), {
         headers: {
           "content-type": "text/html; charset=utf-8",
-          "cache-control": "public, max-age=60",
+          "cache-control": "public, max-age=0, must-revalidate",
         },
       });
     }
@@ -5532,11 +5774,12 @@ async function renderAnyPage(page, env, u) {
       desc,
       image: page.thumbnail_image || "",
     });
-    const embedHtml = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc || "")}">${embedSeoTags}<style>*{box-sizing:border-box}html,body{margin:0;padding:0;background:#faf9f6;color:#111827;font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}.glk-bar{position:sticky;top:0;z-index:20;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#0f172a;color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}.glk-btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border-radius:7px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0}.glk-btn:hover{background:rgba(255,255,255,.2)}.glk-title{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.glk-frame{display:block;width:100%;height:calc(100vh - 44px);min-height:500px;border:0;background:#fff}.glk-fallback{padding:8px 12px;text-align:center;font-size:12px;color:#525d70;background:#f1efe9;border-top:1px solid #e5e3dc}</style></head><body><header class="glk-bar"><a class="glk-btn" href="${backHref}" aria-label="Back">←</a><div class="glk-title">${escapeHtml(title)}</div><a class="glk-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${openLabel}</a></header><iframe class="glk-frame" src="${escapeHtml(safeUrl)}" title="${escapeHtml(title)}" allow="fullscreen; autoplay; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"></iframe><div class="glk-fallback">${fallbackNote}</div>${commentsOn ? widget : ""}${noteFooter}</body></html>`;
+    const embedNoticeBar = siteNotice ? renderSiteNoticeBarHtml(siteNotice, lang) : "";
+    const embedHtml = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(desc || "")}">${embedSeoTags}<style>*{box-sizing:border-box}html,body{margin:0;padding:0;background:#faf9f6;color:#111827;font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}.glk-bar{position:sticky;top:0;z-index:20;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#0f172a;color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}.glk-btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border-radius:7px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0}.glk-btn:hover{background:rgba(255,255,255,.2)}.glk-title{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.glk-frame{display:block;width:100%;height:calc(100vh - 44px);min-height:500px;border:0;background:#fff}.glk-fallback{padding:8px 12px;text-align:center;font-size:12px;color:#525d70;background:#f1efe9;border-top:1px solid #e5e3dc}</style></head><body><header class="glk-bar"><a class="glk-btn" href="${backHref}" aria-label="Back">←</a><div class="glk-title">${escapeHtml(title)}</div><a class="glk-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${openLabel}</a></header>${embedNoticeBar}<iframe class="glk-frame" src="${escapeHtml(safeUrl)}" title="${escapeHtml(title)}" allow="fullscreen; autoplay; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"></iframe><div class="glk-fallback">${fallbackNote}</div>${commentsOn ? widget : ""}${noteFooter}</body></html>`;
     return new Response(embedHtml, {
       headers: {
         "content-type": "text/html; charset=utf-8",
-        "cache-control": "public, max-age=60",
+        "cache-control": "public, max-age=0, must-revalidate",
       },
     });
   }
@@ -5547,10 +5790,11 @@ async function renderAnyPage(page, env, u) {
     pathname: "/" + encodeURIComponent(page.slug),
     hasNepaliVariant: hasNeBlocks,
     image: page.thumbnail_image || "",
+    siteNotice,
   }), {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=60",
+      "cache-control": "public, max-age=0, must-revalidate",
     },
   });
 }

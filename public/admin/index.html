@@ -542,6 +542,8 @@ function initAdminPwa(){
         if(h==='#comments'){_inboxTab='all';_inboxFilter={app_id:'',source:'feedback',status:''};tab('inbox');}
         else if(h==='#security'){_settingsTab='security';tab('settings');}
         else if(h==='#apps'){_inboxTab='all';_inboxFilter={app_id:'',source:'alert',status:''};tab('inbox');}
+        else if(h==='#alerts'){_inboxTab='all';_inboxFilter={app_id:'',source:'alert',status:''};tab('inbox');}
+        else if(h==='#inbox'){_inboxTab='all';_inboxFilter={app_id:'',source:'',status:''};tab('inbox');}
         else{_inboxTab='all';_inboxFilter={app_id:'',source:'contact',status:''};tab('inbox');}
       }
     });
@@ -686,7 +688,7 @@ function showApp(email){
   initAdminPwa();
   const saved=getRoute();
   const h=location.hash;
-  const initialTab=h==='#alerts'?'alerts':h==='#messages'?'messages':h==='#email'?'email':h==='#comments'?'comments':h==='#menus'?'menus':h==='#links'?'usefulLinks':h==='#security'?'security':h==='#settings'?'settings':h==='#departments'?'departments':h==='#apps'?'apps':(saved.tab||'apps');
+  const initialTab=h==='#inbox'?'inbox':h==='#alerts'?'alerts':h==='#messages'?'messages':h==='#email'?'email':h==='#comments'?'comments':h==='#menus'?'menus':h==='#links'?'usefulLinks':h==='#security'?'security':h==='#settings'?'settings':h==='#departments'?'departments':h==='#apps'?'apps':(saved.tab||'apps');
   tab(initialTab);
 }
 const titles={apps:'',notices:'Notices',inbox:'Inbox',settings:'Settings'};
@@ -3393,7 +3395,7 @@ Verify every request under /api/hub/admin/* using HMAC-SHA256:
          ]
        }]
      }
-  3. POST /api/hub/admin/action -> accepts { action, id, payload } for ALL create/edit/resolve/toggle/delete actions, updates D1/R2, and returns { ok: true, message: "Saved" }.
+  3. POST /api/hub/admin/action -> accepts { action, id, payload } for ALL create/edit/resolve/toggle/delete actions (and optional { action: "sync_config", id, payload } sent automatically when Granshi Central updates Maintenance or Notices), updates D1/R2, and returns { ok: true, message: "Saved" }.
 
 PART 3 — Clean Removal of Standalone Admin UI (after verifying in Granshi Central):
 - Keep public pages, D1, R2, and the /api/hub/admin/* Worker endpoints intact.
@@ -3444,12 +3446,20 @@ async function drawPropToolsPanel(body,a,bridgeSecretReady,refresh){
 
   let activeSection='',searchQ='',statusFilter='',cachedSummary=null;
 
+  const syncAppLiveStatus=nextSt=>{
+    if(!nextSt)return;
+    a.status=nextSt;
+    const dot=$('#view .prop-crumb .sdot');
+    if(dot)dot.className='sdot '+(hubStatusLabel(a).dot||'');
+  };
+
   const runBridgeAction=async(action,id,payload)=>{
     const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/action',{
       method:'POST',body:JSON.stringify({action,id:id??null,payload:payload||{}})
     });
+    if(r?.app_status)syncAppLiveStatus(r.app_status);
     showToast(r.result?.message||'Done','ok');
-    loadLive(true);
+    await loadLive(true);
   };
 
   const openSectionForm=f=>openFormSheet({
@@ -3499,7 +3509,7 @@ async function drawPropToolsPanel(body,a,bridgeSecretReady,refresh){
     actions:[
       {label:_hubShowAllSections?'Hide shared sections (recommended)':'Show all remote sections',onClick:()=>{_hubShowAllSections=!_hubShowAllSections;activeSection='';loadLive(false);}},
       {label:'Test Bridge Connection',onClick:async()=>{
-        try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/test',{method:'POST',body:'{}'});showToast(r.ok?(r.message||'Connected ✓'):(r.error||'Failed'),r.ok?'ok':'err');}
+        try{const r=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/test',{method:'POST',body:'{}'});if(r?.app_status)syncAppLiveStatus(r.app_status);showToast(r.ok?(r.message||'Connected ✓'):(r.error||'Failed'),r.ok?'ok':'err');}
         catch(e){showToast(e.message,'err');}
       }},
       {label:'Developer Setup (Prompt & Code)',onClick:()=>openDeveloperSetupSheet(a)},
@@ -3512,7 +3522,7 @@ async function drawPropToolsPanel(body,a,bridgeSecretReady,refresh){
     const area=$('#tlLiveArea',body);if(!area)return;
     let sumErr='',itemErr='',itemRes=null;
     if(!cachedSummary||reloadSummary){
-      try{const sr=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/summary');cachedSummary=sr?.summary||{};}
+      try{const sr=await api('/admin/apps/'+encodeURIComponent(a.app_id)+'/bridge/summary');if(sr?.app_status)syncAppLiveStatus(sr.app_status);cachedSummary=sr?.summary||{};}
       catch(e){sumErr=e.message;}
     }
     if(sumErr&&!cachedSummary){
@@ -3910,10 +3920,12 @@ async function drawUnifiedAllStream(body,onChange){
         it.status==='unread'?{label:'Mark Read',onClick:async()=>{
           if(src==='alert')await api('/admin/hub/events/'+id+'/status',{method:'POST',body:JSON.stringify({status:'read'})});
           else if(src==='contact')await api('/admin/read/'+id,{method:'POST'});
+          else if(src==='feedback')await api('/admin/comments/'+id+'/status',{method:'POST',body:JSON.stringify({status:'read'})});
           onChange();
         }}:null,
-        src==='alert'&&it.status!=='resolved'?{label:'Mark Resolved',onClick:async()=>{
-          await api('/admin/hub/events/'+id+'/status',{method:'POST',body:JSON.stringify({status:'resolved'})});
+        (src==='alert'||src==='feedback')&&it.status!=='resolved'?{label:'Mark Resolved',onClick:async()=>{
+          if(src==='alert')await api('/admin/hub/events/'+id+'/status',{method:'POST',body:JSON.stringify({status:'resolved'})});
+          else await api('/admin/comments/'+id+'/status',{method:'POST',body:JSON.stringify({status:'resolved'})});
           onChange();
         }}:null,
         canReply?{label:'Reply via Email',onClick:()=>openFormSheet({
