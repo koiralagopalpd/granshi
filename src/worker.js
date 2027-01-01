@@ -1445,6 +1445,12 @@ function sanitizeZipToolInternalLinks(html, currentSlug) {
     const mapped = LEGACY_DEPT_REDIRECTS[low] || low;
     return `${pre}/${encodeURIComponent(mapped)}${qs || ""}${tail}`;
   });
+  // Rewrite verified legacy page slug hrefs (e.g. class="g-lang" links inside ZIP tools) directly to canonical target
+  out = out.replace(/(\bhref=["'])\/([a-z0-9-]+)(\?lang=ne)?(["'#])/gi, (m, pre, slugPart, qs, tail) => {
+    const mapped = LEGACY_SLUG_REDIRECTS[String(slugPart || "").toLowerCase()];
+    if (!mapped) return m;
+    return `${pre}${mapped}${qs || ""}${tail}`;
+  });
   return out;
 }
 
